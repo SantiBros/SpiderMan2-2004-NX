@@ -25,6 +25,16 @@ swing through New York.
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/S4I32A0WMU)
 
+<img src="docs/images/thanks-1000.jpg" width="100%" alt="Community milestone: 1,000+ downloads and counting. Thank you! To everyone who played the port, tested it on their console, reported a bug with their logs folder or shared it: this milestone is yours.">
+
+**Thank you, web-slingers! 🕸️**<br>
+Release after release, the port has now reached 1,000 downloads. Every `logs` folder, every test on another console,
+every photo of a bug and every share made the next version better.
+
+If you're enjoying the port, a ⭐ on this repository helps more players find it. And if something breaks, open an
+[issue](../../issues) with your `logs` folder: that's where the next fix begins.<br>
+**See you swinging through New York!**
+
 </div>
 
 > [!IMPORTANT]

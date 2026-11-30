@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """make_art.py <fonts dir> <banner picture> <social picture> <out dir>: the README's art, in the style of the
-NFS Most Wanted 2012 port's. make_art.py steps <fonts dir> <out dir>: only the install steps.
+NFS Most Wanted 2012 port's. make_art.py steps <fonts dir> <out dir>: only the install steps. make_art.py thanks
+<fonts dir> <out dir>: only the downloads milestone's thank-you.
 
   banner.jpg            2560x800, the title over a frame of the game fading into the dark
   social-preview.jpg    1280x640, for GitHub's social preview (Settings, General, Social preview)
   install-steps.png     2400x760, the four install steps (and install-steps.es.png, in Spanish)
+  thanks-1000.jpg       2400x720, the thank-you for 1,000 downloads (and thanks-1000.es.jpg, in Spanish)
 
 The pictures are frames from the port's PC test build (cap/gl_*.tga). The font is Barlow Condensed (SIL Open Font
 License 1.1), not included: the fonts dir holds BarlowCondensed-<weight>-<normal|italic>.ttf, e.g. from the
@@ -82,6 +84,23 @@ def badge(d, x, y, text, f, filled, pad_x=26, h=70):
     return x + w
 
 
+# the downloads milestone, on the banner, the social preview and the thank-you
+MILESTONE = {"en": "1,000+", "es": "1000+"}
+
+
+def milestone_badge(d, x, y, f, pad_x=26, h=70):
+    """its number in red and DOWNLOADS in white, outlined in red"""
+    num, word = MILESTONE["en"], "DOWNLOADS"
+    gap = d.textlength(" ", font=f)
+    w = int(d.textlength(num, font=f) + gap + d.textlength(word, font=f)) + 2 * pad_x
+    d.rectangle([x, y, x + w, y + h], fill=BG, outline=RED, width=2)
+    bbox = d.textbbox((0, 0), num + " " + word, font=f)
+    ty = y + (h - (bbox[3] - bbox[1])) // 2 - bbox[1]
+    d.text((x + pad_x, ty), num, font=f, fill=RED)
+    d.text((x + pad_x + d.textlength(num, font=f) + gap, ty), word, font=f, fill=WHITE)
+    return x + w
+
+
 def red_rule(img, y, x0, x1, thick, fade_from):
     """a red line that fades out toward x1"""
     d = ImageDraw.Draw(img)
@@ -113,7 +132,8 @@ def banner(picture, out):
     by = 642
     x = badge(d, x0, by, "STATIC RECOMPILATION", bf, True) + 20
     x = badge(d, x, by, "5 LANGUAGES", bf, False) + 20
-    badge(d, x, by, "BRING YOUR OWN COPY", bf, False)
+    x = badge(d, x, by, "BRING YOUR OWN COPY", bf, False) + 20
+    milestone_badge(d, x, by, bf)
     red_rule(img, by + 34, 0, x0 - 24, 3, 0)
     red_rule(img, by + 100, 0, x0 + 380, 2, 60)
     red_rule(img, H - 10, 0, W, 10, int(W * 0.55))
@@ -139,7 +159,8 @@ def social(picture, out):
     d.text((x, 322), "FOR NINTENDO SWITCH", font=font(700, True, 56), fill=LIGHT)
     bf = font(700, False, 27)
     x = badge(d, x0, 446, "STATIC RECOMPILATION", bf, True, 18, 50) + 14
-    badge(d, x, 446, "BRING YOUR OWN COPY", bf, False, 18, 50)
+    x = badge(d, x, 446, "BRING YOUR OWN COPY", bf, False, 18, 50) + 14
+    milestone_badge(d, x, 446, bf, 18, 50)
     d.text((x0, 532), "github.com/SantiBros/SpiderMan2-2004-NX", font=font(500, False, 30), fill=GRAY)
     red_rule(img, H - 8, 0, W, 8, int(W * 0.5))
     img.save(os.path.join(out, "social-preview.jpg"), quality=92)
@@ -275,6 +296,94 @@ def steps(lang, out):
     img.save(os.path.join(out, "install-steps.png" if lang == "en" else f"install-steps.{lang}.png"), optimize=True)
 
 
+THANKS = {
+    "en": {"kicker": "COMMUNITY MILESTONE", "word": "DOWNLOADS", "more": "AND COUNTING", "title": "THANK YOU!",
+           "text": [("To everyone who played the port, tested it on their console, reported a bug with their ", 0),
+                    ("logs", 1), (" folder or shared it: this milestone is yours.", 0)],
+           "tags": ["PLAYED", "TESTED", "REPORTED", "SHARED"]},
+    "es": {"kicker": "UN LOGRO DE LA COMUNIDAD", "word": "DESCARGAS", "more": "Y CONTANDO", "title": "¡GRACIAS!",
+           "text": [("A todos los que jugaron el port, lo probaron en su consola, reportaron un error con su carpeta ", 0),
+                    ("logs", 1), (" o lo compartieron: este logro es de ustedes.", 0)],
+           "tags": ["JUGARON", "PROBARON", "REPORTARON", "COMPARTIERON"]},
+}
+
+
+def web(d, cx, cy, radius, color, width):
+    """a spider web's threads in the corner at (cx, cy), opening down and to the left"""
+    import math
+    spokes = [math.radians(a) for a in range(92, 182, 11)]
+    for a in spokes:
+        d.line([(cx, cy), (cx + radius * math.cos(a), cy + radius * math.sin(a))], fill=color, width=width)
+    r = 70
+    while r < radius:
+        pts = []
+        for i in range(len(spokes) - 1):
+            a0, a1 = spokes[i], spokes[i + 1]
+            p0 = (cx + r * math.cos(a0), cy + r * math.sin(a0))
+            p1 = (cx + r * math.cos(a1), cy + r * math.sin(a1))
+            mid = (a0 + a1) / 2
+            sag = (cx + r * 0.9 * math.cos(mid), cy + r * 0.9 * math.sin(mid))  # each thread sags toward the middle
+            for k in range(9):
+                t = k / 8
+                pts.append(((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * sag[0] + t * t * p1[0],
+                            (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * sag[1] + t * t * p1[1]))
+        d.line(pts, fill=color, width=width, joint="curve")
+        r = int(r * 1.32 + 30)
+
+
+def thanks(lang, out):
+    T = THANKS[lang]
+    W, H = 2400, 720
+    img = Image.new("RGB", (W, H), BG)
+    glow = Image.new("RGB", (W, H), (24, 30, 50))
+    img.paste(glow, (0, 0), fade_mask(W, H, -W, int(W * 0.7), 1.0).transpose(Image.FLIP_LEFT_RIGHT))
+    # the right side: a panel with a web in its corner, past a slanted red edge
+    split = 1380
+    right = Image.new("RGB", (W, H), (16, 20, 34))
+    rd = ImageDraw.Draw(right)
+    web(rd, W + 30, -30, 900, (30, 37, 60), 3)
+    mask = Image.new("L", (W, H))
+    ImageDraw.Draw(mask).polygon([(split + 70, 0), (W, 0), (W, H), (split - 70, H)], fill=255)
+    img.paste(right, (0, 0), mask)
+    d = ImageDraw.Draw(img)
+    d.polygon([(split + 44, 0), (split + 66, 0), (split - 74, H), (split - 96, H)], fill=RED)
+    d.polygon([(split + 82, 0), (split + 90, 0), (split - 50, H), (split - 58, H)], fill=(120, 20, 32))
+    # the number, with speed lines and a red echo behind it
+    x0 = 120
+    spaced(d, (x0, 96), T["kicker"], font(700, False, 40), RED, 10)
+    num = MILESTONE[lang]
+    nf = font(900, True, 300)
+    digits, plus = num[:-1], num[-1]
+    for dx, c in [(-42, (70, 16, 26)), (-26, (110, 20, 32)), (-12, (160, 24, 38))]:
+        d.text((x0 + dx, 168), digits, font=nf, fill=c)
+    for y, length in [(258, 900), (300, 1000), (380, 860), (448, 940)]:
+        red_rule(img, y, x0 - 60, x0 + length, 2, x0 + int(length * 0.4))
+    d = ImageDraw.Draw(img)
+    d.text((x0, 168), digits, font=nf, fill=WHITE)
+    px = x0 + int(d.textlength(digits, font=nf)) + 6
+    d.text((px, 168), plus, font=nf, fill=RED)
+    wf = font(900, True, 150)
+    d.text((x0, 470), T["word"], font=wf, fill=RED)
+    d.text((x0 + int(d.textlength(T["word"], font=wf)) + 28, 548), T["more"], font=font(900, True, 64), fill=WHITE)
+    # the thanks
+    tx = split + 150
+    d.text((tx, 110), T["title"], font=font(900, True, 150), fill=WHITE)
+    body = {0: font(500, False, 42), 1: font(700, False, 42)}
+    y = 320
+    for line in wrap_runs(d, T["text"], body, W - tx - 110):
+        xx = tx
+        for text, bold in line:
+            d.text((xx, y), text, font=body[bold], fill=WHITE if bold else LIGHT)
+            xx += d.textlength(text, font=body[bold])
+        y += 56
+    x = tx
+    tf = font(700, False, 34)
+    for i, tag in enumerate(T["tags"]):
+        x = badge(d, x, y + 34, tag, tf, i == 0, 20, 58) + 14
+    red_rule(img, H - 8, 0, W, 8, int(W * 0.5))
+    img.save(os.path.join(out, "thanks-1000.jpg" if lang == "en" else f"thanks-1000.{lang}.jpg"), quality=90)
+
+
 PICTURE_CROP = {}
 
 if __name__ == "__main__":
@@ -283,6 +392,12 @@ if __name__ == "__main__":
         os.makedirs(out, exist_ok=True)
         for lang in STEPS:
             steps(lang, out)
+        sys.exit(0)
+    if len(sys.argv) == 4 and sys.argv[1] == "thanks":
+        FONTS, out = sys.argv[2:4]
+        os.makedirs(out, exist_ok=True)
+        for lang in THANKS:
+            thanks(lang, out)
         sys.exit(0)
     if len(sys.argv) < 5:
         sys.exit(__doc__)
@@ -294,3 +409,5 @@ if __name__ == "__main__":
     social(social_pic, out)
     for lang in STEPS:
         steps(lang, out)
+    for lang in THANKS:
+        thanks(lang, out)

@@ -25,6 +25,16 @@ en tu móvil) y balancéate por Nueva York.
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/S4I32A0WMU)
 
+<img src="docs/images/thanks-1000.es.jpg" width="100%" alt="Un logro de la comunidad: más de 1000 descargas y contando. ¡Gracias! A todos los que jugaron el port, lo probaron en su consola, reportaron un error con su carpeta logs o lo compartieron: este logro es de ustedes.">
+
+**¡Gracias, lanzarredes! 🕸️**<br>
+Versión tras versión, el port ya llegó a las 1000 descargas. Cada carpeta `logs`, cada prueba en otra consola, cada
+foto de un error y cada vez que lo compartieron hicieron mejor la siguiente versión.
+
+Si estás disfrutando el port, una ⭐ en este repositorio ayuda a que más jugadores lo encuentren. Y si algo falla,
+abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente corrección.<br>
+**¡Nos vemos columpiándonos por Nueva York!**
+
 </div>
 
 > [!IMPORTANT]
