@@ -297,24 +297,28 @@ def steps(lang, out):
 
 
 THANKS = {
-    "en": {"kicker": "COMMUNITY MILESTONE", "word": "DOWNLOADS", "more": "AND COUNTING", "title": "THANK YOU!",
+    "en": {"kicker": "COMMUNITY MILESTONE", "ribbon": ("DOWNLOADS", "AND COUNTING"), "title": "THANK YOU!",
            "text": [("To everyone who played the port, tested it on their console, reported a bug with their ", 0),
                     ("logs", 1), (" folder or shared it: this milestone is yours.", 0)],
            "tags": ["PLAYED", "TESTED", "REPORTED", "SHARED"]},
-    "es": {"kicker": "UN LOGRO DE LA COMUNIDAD", "word": "DESCARGAS", "more": "Y CONTANDO", "title": "¡GRACIAS!",
+    "es": {"kicker": "UN LOGRO DE LA COMUNIDAD", "ribbon": ("DESCARGAS", "Y CONTANDO"), "title": "¡GRACIAS!",
            "text": [("A todos los que jugaron el port, lo probaron en su consola, reportaron un error con su carpeta ", 0),
                     ("logs", 1), (" o lo compartieron: este logro es de ustedes.", 0)],
            "tags": ["JUGARON", "PROBARON", "REPORTARON", "COMPARTIERON"]},
 }
 
 
-def web(d, cx, cy, radius, color, width):
-    """a spider web's threads in the corner at (cx, cy), opening down and to the left"""
+def mix(a, b, t):
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def web(d, cx, cy, radius, color, width, start, end, step=11):
+    """a spider web's threads from (cx, cy), its spokes from angle start to end (degrees, clockwise from the right)"""
     import math
-    spokes = [math.radians(a) for a in range(92, 182, 11)]
+    spokes = [math.radians(a) for a in range(start, end + 1, step)]
     for a in spokes:
         d.line([(cx, cy), (cx + radius * math.cos(a), cy + radius * math.sin(a))], fill=color, width=width)
-    r = 70
+    r = radius * 0.08
     while r < radius:
         pts = []
         for i in range(len(spokes) - 1):
@@ -328,59 +332,150 @@ def web(d, cx, cy, radius, color, width):
                 pts.append(((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * sag[0] + t * t * p1[0],
                             (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * sag[1] + t * t * p1[1]))
         d.line(pts, fill=color, width=width, joint="curve")
-        r = int(r * 1.32 + 30)
+        r = r * 1.3 + radius * 0.04
+
+
+def skyline(d, W, H, K, seed, clear=()):
+    """a night city's rooftops along the bottom: a far row, then a near one with water towers and lit windows (none
+    in the clear rectangles, under text)"""
+    import random
+    rng = random.Random(seed)
+    # a tall stepped tower with a spire, behind the rest
+    x, w, top, color = 1010, 150, 250, (17, 21, 38)
+    for inset, y0 in [(0, top + 130), (14, top + 56), (30, top), (48, top - 34)]:
+        d.rectangle([(x + inset) * K, y0 * K, (x + w - inset) * K, H * K], fill=color)
+    d.line([((x + w / 2) * K, (top - 120) * K), ((x + w / 2) * K, (top - 34) * K)], fill=color, width=4 * K)
+    for wy in range(top + 14, H - 14, 24):
+        for wx in range(x + 38, x + w - 44, 16):
+            if rng.random() < 0.07:
+                d.rectangle([wx * K, wy * K, (wx + 6) * K, (wy + 12) * K], fill=(40, 47, 72))
+    for lo, hi, color, lit, chance in [(105, 210, (17, 21, 38), (40, 47, 72), 0.08),
+                                       (40, 122, (10, 12, 22), (96, 84, 52), 0.1)]:
+        x = -30
+        while x < W:
+            w = rng.randint(70, 180)
+            top = H - rng.randint(lo, hi)
+            d.rectangle([x * K, top * K, (x + w) * K, H * K], fill=color)
+            roof = rng.random()
+            if roof < 0.22 and w > 100:  # a water tower on its legs
+                tx = x + rng.randint(14, w - 54)
+                for lx in (tx + 4, tx + 26):
+                    d.line([(lx * K, (top - 16) * K), (lx * K, top * K)], fill=color, width=3 * K)
+                d.rectangle([tx * K, (top - 46) * K, (tx + 30) * K, (top - 16) * K], fill=color)
+                d.polygon([((tx - 3) * K, (top - 46) * K), ((tx + 33) * K, (top - 46) * K),
+                           ((tx + 15) * K, (top - 62) * K)], fill=color)
+            elif roof < 0.38:  # a setback with an antenna
+                sx0, sx1 = x + w * 0.25, x + w * 0.75
+                d.rectangle([sx0 * K, (top - 26) * K, sx1 * K, top * K], fill=color)
+                ax = (sx0 + sx1) / 2
+                d.line([(ax * K, (top - 70) * K), (ax * K, (top - 26) * K)], fill=color, width=3 * K)
+            elif roof < 0.52:  # a step back
+                d.rectangle([(x + 14) * K, (top - 22) * K, (x + w - 14) * K, top * K], fill=color)
+            for wy in range(top + 16, H - 14, 24):
+                for wx in range(x + 12, x + w - 16, 20):
+                    if rng.random() < chance and not any(c[0] < wx < c[2] and c[1] < wy < c[3] for c in clear):
+                        d.rectangle([wx * K, wy * K, (wx + 8) * K, (wy + 12) * K], fill=lit)
+            x += w + rng.randint(-14, 2)
 
 
 def thanks(lang, out):
+    """the thank-you, as a comic panel over the city at night: the number hangs from a web line, a speech balloon
+    says thanks, and the rooftops run along the bottom"""
+    import math
+    from PIL import ImageFilter
     T = THANKS[lang]
-    W, H = 2400, 720
-    img = Image.new("RGB", (W, H), BG)
-    glow = Image.new("RGB", (W, H), (24, 30, 50))
-    img.paste(glow, (0, 0), fade_mask(W, H, -W, int(W * 0.7), 1.0).transpose(Image.FLIP_LEFT_RIGHT))
-    # the right side: a panel with a web in its corner, past a slanted red edge
-    split = 1380
-    right = Image.new("RGB", (W, H), (16, 20, 34))
-    rd = ImageDraw.Draw(right)
-    web(rd, W + 30, -30, 900, (30, 37, 60), 3)
-    mask = Image.new("L", (W, H))
-    ImageDraw.Draw(mask).polygon([(split + 70, 0), (W, 0), (W, H), (split - 70, H)], fill=255)
-    img.paste(right, (0, 0), mask)
+    W, H, K = 2400, 720, 2  # drawn at twice the size, then made smaller, for smooth lines
+    sky = Image.new("RGB", (1, H))
+    for y in range(H):
+        sky.putpixel((0, y), mix((6, 8, 17), (22, 28, 50), y / H))
+    img = sky.resize((W * K, H * K))
+    glow = Image.new("L", (W * K, H * K))
+    ImageDraw.Draw(glow).ellipse([60 * K, 60 * K, 1000 * K, 640 * K], fill=110)
+    img.paste(Image.new("RGB", img.size, (34, 42, 72)), (0, 0), glow.filter(ImageFilter.GaussianBlur(120 * K)))
     d = ImageDraw.Draw(img)
-    d.polygon([(split + 44, 0), (split + 66, 0), (split - 74, H), (split - 96, H)], fill=RED)
-    d.polygon([(split + 82, 0), (split + 90, 0), (split - 50, H), (split - 58, H)], fill=(120, 20, 32))
-    # the number, with speed lines and a red echo behind it
-    x0 = 120
-    spaced(d, (x0, 96), T["kicker"], font(700, False, 40), RED, 10)
+    # comic dots in the top right, behind the balloon
+    for row, gy in enumerate(range(0, int(H * 0.78), 22)):
+        for gx in range(int(W * 0.45), W + 22, 22):
+            ox = gx + (11 if row % 2 else 0)
+            r = 6.5 * (1 - math.hypot(W - ox, gy) / 1050)
+            if r > 0.8:
+                d.ellipse([(ox - r) * K, (gy - r) * K, (ox + r) * K, (gy + r) * K], fill=(28, 34, 58))
+    web(d, -10 * K, -10 * K, 620 * K, (36, 43, 70), 2 * K, -4, 94)
+    skyline(d, W, H, K, 2004, [(100, 430, 960, 620), (1280, 380, 2320, 630)])
+    # the number, extruded like a comic's title, hanging from a web line and swinging a little
     num = MILESTONE[lang]
-    nf = font(900, True, 300)
     digits, plus = num[:-1], num[-1]
-    for dx, c in [(-42, (70, 16, 26)), (-26, (110, 20, 32)), (-12, (160, 24, 38))]:
-        d.text((x0 + dx, 168), digits, font=nf, fill=c)
-    for y, length in [(258, 900), (300, 1000), (380, 860), (448, 940)]:
-        red_rule(img, y, x0 - 60, x0 + length, 2, x0 + int(length * 0.4))
+    nf = font(900, True, 330 * K)
+    nx, ny = 170 * K, 96 * K
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ld = ImageDraw.Draw(layer)
+    px = nx + ld.textlength(digits, font=nf) + 8 * K
+    depth = 16
+    for i in range(depth, 0, -1):
+        t = 1 - i / depth
+        ld.text((nx + i * K, ny + i * K), digits, font=nf, fill=mix((70, 10, 20), (176, 24, 40), t))
+        ld.text((px + i * K, ny + i * K), plus, font=nf, fill=mix((36, 6, 14), (104, 14, 26), t))
+    ld.text((nx, ny), digits, font=nf, fill=WHITE, stroke_width=3 * K, stroke_fill=BG)
+    ld.text((px, ny), plus, font=nf, fill=RED, stroke_width=3 * K, stroke_fill=BG)
+    bb = ld.textbbox((nx, ny), digits, font=nf)
+    ax, ay = (bb[0] + bb[2]) // 2, bb[1] + 6 * K
+    d.line([(ax, 0), (ax, ay + 10 * K)], fill=(214, 219, 232), width=3 * K)
+    layer = layer.rotate(3, resample=Image.BICUBIC, center=(ax, ay))
+    img.paste(layer, (0, 0), layer)
     d = ImageDraw.Draw(img)
-    d.text((x0, 168), digits, font=nf, fill=WHITE)
-    px = x0 + int(d.textlength(digits, font=nf)) + 6
-    d.text((px, 168), plus, font=nf, fill=RED)
-    wf = font(900, True, 150)
-    d.text((x0, 470), T["word"], font=wf, fill=RED)
-    d.text((x0 + int(d.textlength(T["word"], font=wf)) + 28, 548), T["more"], font=font(900, True, 64), fill=WHITE)
-    # the thanks
-    tx = split + 150
-    d.text((tx, 110), T["title"], font=font(900, True, 150), fill=WHITE)
-    body = {0: font(500, False, 42), 1: font(700, False, 42)}
-    y = 320
-    for line in wrap_runs(d, T["text"], body, W - tx - 110):
-        xx = tx
+    # the ribbon under it, with a comic's offset shadow, and the milestone's name
+    word, more = T["ribbon"]
+    rf, rf2 = font(900, True, 70 * K), font(900, True, 46 * K)
+    rx0, ry0, ry1, skew, pad = 140 * K, 452 * K, 540 * K, 26 * K, 40 * K
+    rx1 = rx0 + pad + d.textlength(word, font=rf) + 22 * K + d.textlength(more, font=rf2) + pad
+    for (ox, oy), c in [((9 * K, 9 * K), (84, 12, 22)), ((0, 0), RED)]:
+        d.polygon([(rx0 + skew + ox, ry0 + oy), (rx1 + skew + ox, ry0 + oy), (rx1 + ox, ry1 + oy), (rx0 + ox, ry1 + oy)],
+                  fill=c)
+    wb = d.textbbox((0, 0), word, font=rf)
+    ty = (ry0 + ry1) // 2 - (wb[3] - wb[1]) // 2 - wb[1]
+    d.text((rx0 + pad, ty), word, font=rf, fill=WHITE)
+    mb = d.textbbox((0, 0), more, font=rf2)
+    d.text((rx0 + pad + d.textlength(word, font=rf) + 22 * K, ty + wb[3] - mb[3]), more, font=rf2, fill=BG)
+    spaced(d, (rx0 + 4 * K, 566 * K), T["kicker"], font(700, False, 34 * K), RED, 9 * K)
+    # the speech balloon, tilted, with its tail toward the number
+    tf = font(900, True, 124 * K)
+    tw = d.textlength(T["title"], font=tf) / K
+    bw, bh, bcx, bcy = tw + 230, 250, 1800, 190
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    bd = ImageDraw.Draw(layer)
+    for (ox, oy), c in [((12, 12), RED), ((0, 0), WHITE)]:
+        bd.ellipse([(bcx - bw / 2 + ox) * K, (bcy - bh / 2 + oy) * K, (bcx + bw / 2 + ox) * K, (bcy + bh / 2 + oy) * K],
+                   fill=c)
+        tail = [(bcx - bw * 0.30, bcy + bh * 0.30), (bcx - bw * 0.13, bcy + bh * 0.44), (1385, 372)]
+        bd.polygon([((x + ox) * K, (y + oy) * K) for x, y in tail], fill=c)
+    hb = bd.textbbox((0, 0), T["title"], font=tf)
+    bd.text(((bcx - tw / 2) * K, bcy * K - (hb[1] + hb[3]) // 2), T["title"], font=tf, fill=BG)
+    layer = layer.rotate(3, resample=Image.BICUBIC, center=(bcx * K, bcy * K))
+    img.paste(layer, (0, 0), layer)
+    d = ImageDraw.Draw(img)
+    # the thanks, and who it's for
+    tx = 1300
+    for size in (40, 38, 36):  # the largest that keeps it to two lines
+        body = {0: font(500, False, size * K), 1: font(700, False, size * K)}
+        lines = wrap_runs(d, T["text"], body, (W - 90 - tx) * K)
+        if len(lines) <= 2:
+            break
+    y = 408
+    for line in lines:
+        xx = tx * K
         for text, bold in line:
-            d.text((xx, y), text, font=body[bold], fill=WHITE if bold else LIGHT)
+            d.text((xx, y * K), text, font=body[bold], fill=WHITE if bold else LIGHT)
             xx += d.textlength(text, font=body[bold])
-        y += 56
-    x = tx
-    tf = font(700, False, 34)
+        y += 54
+    x, y = tx * K, (y + 24) * K
+    gf = font(700, False, 32 * K)
     for i, tag in enumerate(T["tags"]):
-        x = badge(d, x, y + 34, tag, tf, i == 0, 20, 58) + 14
-    red_rule(img, H - 8, 0, W, 8, int(W * 0.5))
+        if i:
+            cx, cy, s = x + 18 * K, y + 20 * K, 7 * K
+            d.polygon([(cx, cy - s), (cx + s, cy), (cx, cy + s), (cx - s, cy)], fill=RED)
+            x += 36 * K
+        x = spaced(d, (x, y), tag, gf, WHITE, 3 * K)
+    img = img.resize((W, H), Image.LANCZOS)
     img.save(os.path.join(out, "thanks-1000.jpg" if lang == "en" else f"thanks-1000.{lang}.jpg"), quality=90)
 
 
