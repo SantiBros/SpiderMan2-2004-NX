@@ -3,13 +3,16 @@
 #include <switch.h>
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
+#include <sys/stat.h>
 
 #include <algorithm>
 #include <atomic>
+#include <cstdio>
 #include <mutex>
 #include <vector>
 
 #include "core/log.h"
+#include "gl/dk_gl.h"
 #include "gl/gl_api.h"
 #include "gl/gl_backend.h"
 #include "switch/state.h"
@@ -31,7 +34,8 @@ std::string g_info = "none";
 // framebuffer mode
 Framebuffer g_fb;
 
-// GL mode
+// GL mode: through deko3d (gl/dk_gl.cpp, g_dk) or EGL and Mesa
+bool g_dk = false;
 EGLDisplay g_dpy = EGL_NO_DISPLAY;
 EGLSurface g_surface = EGL_NO_SURFACE;
 EGLContext g_ctx = EGL_NO_CONTEXT;
@@ -184,6 +188,12 @@ bool InitFramebuffer() {
 }
 
 void CloseGl() {
+    if (g_dk) {
+        dkgl::Shutdown();
+        g_dk = false;
+        g_main_gl = false;
+        return;
+    }
     if (g_dpy == EGL_NO_DISPLAY) return;
     eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     if (g_ctx != EGL_NO_CONTEXT) eglDestroyContext(g_dpy, g_ctx);
@@ -254,21 +264,103 @@ bool InitGl(std::string& why) {
     return true;
 }
 
+// GL through deko3d: the functions from gl/dk_gl.cpp, the window's swapchain made there
+bool InitDk(std::string& why) {
+    if (!dkgl::Init(why)) return false;
+    mkdir("cache", 0777);
+    dkgl::SetShaderCache("cache/deko3d.cache");
+    const char* missing = nullptr;
+    if (!glapi::Load([](const char* name) { return dkgl::GetProcAddress(name); }, &missing)) {
+        why = std::string("deko3d: GL function ") + (missing ? missing : "?") + " missing";
+        dkgl::Shutdown();
+        return false;
+    }
+    g_dk = true;
+    g_main_gl = true;
+    why = "deko3d (the Switch's own graphics API, no Mesa)";
+    g_canvas.assign(size_t(kWidth) * kHeight, kBack);
+    return true;
+}
+
+std::string g_dk_why;  // why deko3d did not start, when it was asked for
+
 }  // namespace
 
-void Init(bool gl) {
+void Init(Renderer r) {
     if (g_mode != Mode::None) return;
-    std::string why = "not tried (R held at start)";
-    if (gl && InitGl(why)) {
-        g_info = why;
-        g_mode = Mode::Gl;
-        return;
+    std::string why = "not tried (R held at start, or the CPU renderer chosen)";
+    if (r == Renderer::Deko3d) {
+        std::string dk;
+        if (InitDk(dk)) {
+            g_info = dk;
+            g_mode = Mode::Gl;
+            return;
+        }
+        g_dk_why = dk;
+        why = "deko3d: " + dk;
+    }
+    if (r != Renderer::Cpu) {
+        std::string gl;
+        if (InitGl(gl)) {
+            g_info = r == Renderer::Deko3d ? gl + " (deko3d did not start: " + g_dk_why + ")" : gl;
+            g_mode = Mode::Gl;
+            return;
+        }
+        why += why.empty() ? gl : "; " + gl;
     }
     if (InitFramebuffer()) {
         g_info = "framebuffer, CPU renderer (GL: " + why + ")";
         g_mode = Mode::Framebuffer;
     }
 }
+
+bool UsingDeko3d() { return g_mode == Mode::Gl && g_dk; }
+
+namespace {
+constexpr const char* kDeko3dCheck = "cache/deko3d.check";
+bool g_dk_checking = false;
+uint64_t g_dk_first_picture = 0;  // when the game first drew, in ns
+}  // namespace
+
+bool Deko3dCheckFound() {
+    FILE* f = std::fopen(kDeko3dCheck, "rb");
+    if (!f) return false;
+    std::fclose(f);
+    std::remove(kDeko3dCheck);
+    return true;
+}
+
+void Deko3dCheckStart() {
+    mkdir("cache", 0777);
+    if (FILE* f = std::fopen(kDeko3dCheck, "wb")) {
+        std::fputs("deko3d started; removed once the game has drawn for a minute\n", f);
+        std::fclose(f);
+        g_dk_checking = true;
+    }
+}
+
+void Deko3dCheckQuit() {
+    if (UsingDeko3d() && dkgl::Failed()) {
+        CurrentSettings().deko3d_failed = true;
+        SaveSettings();
+        LOGW("screen: deko3d reported a GPU error: OpenGL from the next start, until deko3d is chosen again");
+    }
+    if (g_dk_checking) std::remove(kDeko3dCheck);
+    g_dk_checking = false;
+}
+
+namespace {
+// the renderer's thread, at each frame with the game's picture
+void Deko3dCheckFrame() {
+    if (!g_dk_checking) return;
+    uint64_t now = armTicksToNs(armGetSystemTick());
+    if (!g_dk_first_picture) g_dk_first_picture = now;
+    if (now - g_dk_first_picture < 60'000'000'000ull || dkgl::Failed()) return;
+    std::remove(kDeko3dCheck);
+    g_dk_checking = false;
+    LOGI("screen: deko3d drew the game for a minute: the check is done");
+}
+}  // namespace
 
 const std::string& ScreenInfo() { return g_info; }
 
@@ -302,7 +394,7 @@ void Pump() {
         if (!g_main_gl) return;
         if (g_gl_wanted) {
             // the renderer's thread takes the context from here on
-            eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+            if (!g_dk) eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
             g_main_gl = false;
             g_gl_released = true;
             return;
@@ -325,7 +417,8 @@ void Pump() {
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glr::DrawImage(g_canvas.data(), kWidth, kHeight, kWidth, kHeight, text);
         DrawLayersGl(mine, changed);
-        eglSwapBuffers(g_dpy, g_surface);
+        if (g_dk) dkgl::SwapBuffers();
+        else eglSwapBuffers(g_dpy, g_surface);
         return;
     }
     if (mode != Mode::Framebuffer) return;
@@ -383,6 +476,40 @@ int Canvas::Text(int x, int y, const std::string& s, uint32_t color, int scale) 
 }
 
 int TextWidth(const std::string& s, int scale) { return int(s.size()) * 16 * scale; }
+
+std::string Cp437(const std::string& utf8) {
+    struct Map {
+        uint32_t cp;
+        char c;
+    };
+    static const Map kMap[] = {
+        {0xE1, '\xA0'}, {0xE9, '\x82'}, {0xED, '\xA1'}, {0xF3, '\xA2'}, {0xFA, '\xA3'}, {0xF1, '\xA4'}, {0xD1, '\xA5'},
+        {0xFC, '\x81'}, {0xDC, '\x9A'}, {0xC9, '\x90'}, {0xA1, '\xAD'}, {0xBF, '\xA8'}, {0xE7, '\x87'}, {0xC7, '\x80'},
+        {0xE0, '\x85'}, {0xE8, '\x8A'}, {0xEC, '\x8D'}, {0xF2, '\x95'}, {0xF9, '\x97'}, {0xE2, '\x83'}, {0xEA, '\x88'},
+        {0xEE, '\x8C'}, {0xF4, '\x93'}, {0xFB, '\x96'}, {0xE4, '\x84'}, {0xEB, '\x89'}, {0xEF, '\x8B'}, {0xF6, '\x94'},
+        {0xC4, '\x8E'}, {0xD6, '\x99'}, {0xDF, '\xE1'}, {0xB7, '\xFA'}, {0xC1, 'A'},     {0xCD, 'I'},     {0xD3, 'O'},
+        {0xDA, 'U'},     {0xC0, 'A'},     {0xC8, 'E'},     {0x2019, '\''},  {0x2014, '-'},   {0x2013, '-'},   {0x2026, '.'},
+    };
+    std::string out;
+    for (size_t i = 0; i < utf8.size();) {
+        uint8_t c = uint8_t(utf8[i]);
+        uint32_t cp = c;
+        size_t len = 1;
+        if (c >= 0xF0 && i + 3 < utf8.size()) cp = (c & 7u) << 18 | (utf8[i + 1] & 0x3Fu) << 12 | (utf8[i + 2] & 0x3Fu) << 6 | (utf8[i + 3] & 0x3Fu), len = 4;
+        else if (c >= 0xE0 && i + 2 < utf8.size()) cp = (c & 15u) << 12 | (utf8[i + 1] & 0x3Fu) << 6 | (utf8[i + 2] & 0x3Fu), len = 3;
+        else if (c >= 0xC0 && i + 1 < utf8.size()) cp = (c & 31u) << 6 | (utf8[i + 1] & 0x3Fu), len = 2;
+        i += len;
+        if (cp < 0x80) {
+            out += char(cp);
+            continue;
+        }
+        char m = '?';
+        for (const Map& e : kMap)
+            if (e.cp == cp) m = e.c;
+        out += m;
+    }
+    return out;
+}
 
 void SetOverlay(int layer, const Canvas& c, int x, int y) {
     if (layer < 0 || layer >= kLayers) return;
@@ -445,6 +572,8 @@ bool GlTake() {
             said = true;
         }
     }
+    // deko3d's context belongs to no thread: whoever calls it, one at a time
+    if (g_dk) return true;
     if (!eglMakeCurrent(g_dpy, g_surface, g_surface, g_ctx)) {
         LOGE("screen: the GL context did not become current on the renderer's thread (EGL error %X)", unsigned(eglGetError()));
         return false;
@@ -453,7 +582,7 @@ bool GlTake() {
 }
 
 void GlRelease() {
-    if (g_mode == Mode::Gl) eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    if (g_mode == Mode::Gl && !g_dk) eglMakeCurrent(g_dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
 }
 
 namespace {
@@ -479,6 +608,7 @@ void PresentedText(uint32_t draws) {
     g_stats.draws.fetch_add(draws, std::memory_order_relaxed);
     if (g_game) {
         g_stats.shown.fetch_add(1, std::memory_order_relaxed);
+        Deko3dCheckFrame();
         return;
     }
     if (draws) {
@@ -509,14 +639,38 @@ void PresentedText(uint32_t draws) {
 }
 }  // namespace
 
-void GlSwap() { eglSwapBuffers(g_dpy, g_surface); }
+void GlSwap() {
+    if (g_dk) dkgl::SwapBuffers();
+    else eglSwapBuffers(g_dpy, g_surface);
+}
 
 void GlSwapInterval(uint32_t blanks) {
     if (g_mode != Mode::Gl) return;
+    if (g_dk) {
+        dkgl::SwapInterval(blanks);
+        LOGI("screen: a frame every %u vertical blanks", blanks);
+        return;
+    }
     if (!eglSwapInterval(g_dpy, EGLint(blanks)))
         LOGW("screen: swap interval %u refused (EGL error %X)", blanks, unsigned(eglGetError()));
     else
         LOGI("screen: a frame every %u vertical blanks", blanks);
+}
+
+bool GlFallBackToOpenGl() {
+    if (g_mode != Mode::Gl || !g_dk) return false;
+    LOGW("screen: the renderer did not start on deko3d: OpenGL through Mesa instead");
+    CloseGl();
+    std::string why;
+    if (!InitGl(why)) {
+        LOGE("screen: OpenGL did not start either: %s", why.c_str());
+        return false;  // still Mode::Gl, with nothing open: GlFallBack goes to the framebuffer
+    }
+    // current on this thread, the renderer's: the main thread draws nothing with it any more
+    g_main_gl = false;
+    g_gl_released = true;
+    g_info = why + " (deko3d did not start)";
+    return true;
 }
 
 void GlFallBack() {

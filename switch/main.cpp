@@ -33,6 +33,7 @@
 #include "kernel/kernel.h"
 #include "switch/clocks.h"
 #include "switch/folders.h"
+#include "switch/notices.h"
 #include "switch/menu.h"
 #include "switch/rumble.h"
 #include "switch/saves.h"
@@ -153,11 +154,33 @@ int main(int argc, char** argv) {
     appletSetFocusHandlingMode(AppletFocusHandlingMode_SuspendHomeSleepNotify);
     sw::LoadSettings();
     const sw::Settings& settings = sw::StartSettings();
-    // held at start, for this start only: L no sound, R the CPU renderer, ZR the GPU renderer on the game's own thread
+    // held at start, for this start only: L no sound, R the CPU renderer, ZL OpenGL in place of deko3d (if deko3d's
+    // picture is wrong, a way to the debug menu's Renderer), ZR the GPU renderer on the game's own thread
     uint64_t held = HeldAtStart();
     sw::g_no_sound = held & HidNpadButton_L;
     sw::menu::ApplyPicture(settings);
-    sw::Init(settings.gpu_renderer && !(held & HidNpadButton_R));
+    // deko3d, unless a start on it stopped before its first minute was over (sw::Deko3dCheck): then OpenGL, until
+    // deko3d is chosen again in the debug menu
+    sw::Renderer renderer = (held & HidNpadButton_R) ? sw::Renderer::Cpu : settings.renderer;
+    std::string renderer_note;
+    if (renderer == sw::Renderer::Deko3d && (held & HidNpadButton_ZL)) {
+        renderer = sw::Renderer::OpenGl;
+        renderer_note = "OpenGL for this start (ZL held)";
+    }
+    if (renderer == sw::Renderer::Deko3d) {
+        bool stopped = sw::Deko3dCheckFound();
+        if (stopped && !settings.deko3d_failed) {
+            sw::CurrentSettings().deko3d_failed = true;
+            sw::SaveSettings();
+        }
+        if (stopped || settings.deko3d_failed) {
+            renderer_note = stopped ? "the last start on deko3d stopped in its first minute: OpenGL this time and until deko3d is chosen again"
+                                    : "deko3d stopped in its first minute once: OpenGL until deko3d is chosen again in the debug menu";
+            renderer = sw::Renderer::OpenGl;
+        }
+    }
+    sw::Init(renderer);
+    if (sw::UsingDeko3d()) sw::Deko3dCheckStart();
     gpu::g_render_thread = sw::UsingGl() && settings.render_thread && !(held & HidNpadButton_ZR);
 
     AppletType at = appletGetAppletType();
@@ -189,6 +212,7 @@ int main(int argc, char** argv) {
     svcGetInfo(&cores, InfoType_CoreMask, CUR_PROCESS_HANDLE, 0);
     LOGI("switch: core mask %llX, sound %s, built for %s SHA-1 %s", (unsigned long long)cores,
          sw::g_no_sound ? "off (L held)" : "on", IMAGE_XBE, kImageSha1);
+    if (!renderer_note.empty()) LOGW("switch: %s", renderer_note.c_str());
     LOGI("switch: screen %s, %s", sw::ScreenInfo().c_str(),
          gpu::g_render_thread ? "render thread"
          : !sw::UsingGl()     ? "no render thread"
@@ -206,7 +230,9 @@ int main(int argc, char** argv) {
          settings.resolution, int(settings.screen), settings.sharp ? "sharp" : "smooth", int(settings.crt), settings.anisotropy, int(settings.rumble),
          settings.buttons == sw::Buttons::Switch ? "Switch layout" : "Xbox layout",
          settings.cpu_hz / 1000000, settings.gpu_hz / 1000000, settings.mem_hz / 1000000, int(settings.counter),
-         settings.volume, settings.gpu_renderer ? "GPU" : "CPU", settings.render_thread ? "on" : "off",
+         settings.volume,
+         settings.renderer == sw::Renderer::Cpu ? "CPU" : settings.renderer == sw::Renderer::OpenGl ? "OpenGL" : "deko3d",
+         settings.render_thread ? "on" : "off",
          settings.startup_log ? "on" : "off");
 
     // the player's copy: in game/, or beside the .nro
@@ -278,6 +304,12 @@ int main(int argc, char** argv) {
     sw::update::SetGame(copy.xbe, copy.same_release);
     if (copy.disc) kernel::MountDisc(std::move(copy.disc));
     if (app::kGame.init) app::kGame.init();
+    // the achievements, outside the port's folder as the saves' copy is, so an update or another folder keeps them
+    {
+        std::error_code ec;
+        std::filesystem::create_directories("sdmc:/config/SpiderMan2Xbox", ec);
+        sw::notices::Start("sdmc:/config/SpiderMan2Xbox/achievements.txt");
+    }
     if (!kernel::Boot(std::move(copy.xbe), IMAGE_XBE, copy.folder.string(), folders.cache.string()))
         Fail("The game did not start", "See the newest file in " + dir + "/logs");
     sw::StartSaveBackup(folders);
@@ -291,6 +323,7 @@ int main(int argc, char** argv) {
     while (appletMainLoop() && !sw::QuitRequested() && !sw::update::RestartRequested()) {
         svcSleepThread(16'000'000);
         sw::menu::Update();
+        sw::notices::Update();
         uint64_t now = armTicksToNs(armGetSystemTick());
         if (settings.startup_log && !sw::ShowingGame() && now - last_text > 250'000'000ull) {
             std::string recent;
@@ -310,6 +343,7 @@ int main(int argc, char** argv) {
         sw::Pump();
     }
     LOGI("switch: quitting");
+    sw::Deko3dCheckQuit();
     sw::rumble::Stop();
     // what the game was still writing onto the card, then the saves' copy brought up to date
     kernel::FlushOpenFiles();

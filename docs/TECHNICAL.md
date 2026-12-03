@@ -158,6 +158,32 @@ Two backends take the draws:
   changes since that list's shader generator as text replaced in its programs. The list is named by the shader
   generator's version only (`sm2nx glsl list 2, shaders N`): the GLSL is the same whatever the driver, so a port
   built with another Mesa keeps it.
+- **deko3d** (from 0.5.0, the Switch's default): the GPU renderer as it is, its GL calls answered by
+  [`gl/dk_gl.cpp`](../gl/dk_gl.cpp), the subset of OpenGL 4.6 it uses written on deko3d, the Switch's own graphics
+  API, instead of going through Mesa. Buffers, textures and shader code live in a few heaps of deko3d memory
+  (first fit, aligned for the GPU); commands go into command memory in batches, each fenced, with what a batch still
+  uses freed only when its fence has passed; GL's implicit ordering becomes barriers where a target is read after
+  being drawn into, or written after being read. Textures are deko3d images with descriptors in one big image
+  descriptor set and samplers deduplicated by their state; RGBA8 is stored as BGRA8, the console's colour order.
+  The window is deko3d's swapchain of three images. Queries count samples with the GPU's report counter; read-backs
+  copy into CPU-cached memory and wait.
+
+  Shaders: GLSL as GL would take it is made fit for deko3d ([`gl/dk_glsl.cpp`](../gl/dk_glsl.cpp)): varyings get
+  locations by name (vertex shader's order first), loose uniforms go into a std140 block at binding 13 (pushed with
+  `dkCmdBufPushConstants` when one changes), samplers keep their bindings, and the version becomes 450. Each stage
+  is then compiled to DKSH on the console by [libuam](https://github.com/averne/libuam) (deko3d's UAM compiler as a
+  library, built by [`tools/switch/build_libuam.sh`](../tools/switch/build_libuam.sh) and linked as one object whose
+  only global symbols are its `uam_` functions, as switch-mesa carries another copy of Mesa's GLSL compiler). The
+  compiled programs are kept in `cache/deko3d.cache`, keyed by their text. [`tools/test/dk_shaders.cpp`](../tools/test/dk_shaders.cpp)
+  checks on a PC, with a host build of libuam, that every program of a shader list and the renderer's own passes
+  compile.
+
+  OpenGL stays as the backup: [`switch/screen.cpp`](../switch/screen.cpp) tries deko3d first and EGL with Mesa
+  when it doesn't start; the renderer's first frame falls back the same way (`GlFallBackToOpenGl`). A start on
+  deko3d writes `cache/deko3d.check`, removed after a minute of the game's picture or at a clean quit: found at the
+  next start, it means that start stopped early (a crash, a hang, closed from HOME), so the settings remember
+  deko3d failed and OpenGL draws until deko3d is chosen again in the debug menu; a GPU error reported at quit does
+  the same.
 - The CPU **reference renderer** ([`sdk/harness/reference_renderer.cpp`](../sdk/harness/reference_renderer.cpp)),
   which draws into guest memory in software, register combiners and vertex programs included. It is exact enough
   to compare against and slow (seconds per city frame). The test build uses it, and the Switch falls back to it
@@ -171,9 +197,11 @@ Two backends take the draws:
 | File | What it does |
 |---|---|
 | `main.cpp` | Checks the launch mode (title takeover), loads `settings.ini`, reads the console's language, finds the game (`kernel/game_source`), asks before a different release, mounts the disc image, boots the game, and keeps the applet alive, running the debug menu. Until the game draws, the start screen says "Loading..." (or, with the start-up log on, shows the newest log lines). Quitting (+ and −) takes no lock the game could hold. |
-| `screen.cpp` | The 1280×720 window. With GL (the default): an EGL window surface and an OpenGL 4.3 core context; the main thread draws the text screens (libnx's console font, as an image) until the renderer takes the context, then the renderer puts the status text over the frames until the game draws its own picture. Without: libnx's framebuffer, presented by the main thread, with the reference renderer's frames scaled to the screen's height. Two overlay layers (the frame-rate counter and the debug menu), RGBA pictures the main thread draws on the CPU, are blended over every frame: by the renderer's thread with `glr::DrawOverlay` after the frame, or into the framebuffer. |
-| `menu.cpp` | The debug menu (ZL + ZR + −): its own pad state on the main thread, so it works whatever the game does; the game's controller reads nothing while it is open, nor the − of the combination, nor the buttons that closed it until they are let go. The touch screen picks rows and steps values. The frame-rate counter is counted from the frames presented, every half second. |
-| `settings.cpp` | `settings.ini` beside the `.nro`: language, voices, resolution, screen, upscaling, texture filtering, vibration, buttons, clocks, counter, volume, renderer, render thread, start-up log; written whole (a new file, then renamed) at every change. The buttons held at start override it for that start. The picture settings reach the renderer's thread and the game's through atomics (`state.h`) and change in play. |
+| `screen.cpp` | The 1280×720 window. With deko3d (the default): `gl/dk_gl.cpp`'s context on the window, OpenGL's calls going to deko3d; with GL: an EGL window surface and an OpenGL 4.3 core context; the main thread draws the text screens (libnx's console font, as an image) until the renderer takes the context, then the renderer puts the status text over the frames until the game draws its own picture. Without: libnx's framebuffer, presented by the main thread, with the reference renderer's frames scaled to the screen's height. Four overlay layers (the frame-rate counter, the debug menu, the notices and photo mode's bar), RGBA pictures the main thread draws on the CPU, are blended over every frame: by the renderer's thread with `glr::DrawOverlay` after the frame, or into the framebuffer. |
+| `notices.cpp` | The notices at the top of the screen (an achievement unlocked, with its icon; the HUD hidden or shown; photo mode refused) one after another, waiting while the debug menu is open, and photo mode's bar with its controls and filter, in the game's text language. The HUD's choice is saved in `settings.ini` as it changes. |
+| `icons.cpp` | The achievements' 16×16 icons (`achievement_icons.h`, made by [`tools/art/achievement_icons.py`](../tools/art/achievement_icons.py)) drawn on a tile, in colour or grey. |
+| `menu.cpp` | The debug menu (ZL + ZR + −): its own pad state on the main thread, so it works whatever the game does; the game's controller reads nothing while it is open, nor the − of the combination, nor the buttons that closed it until they are let go. The touch screen picks rows and steps values. The frame-rate counter is counted from the frames presented, every half second. Its Achievements row shows the list in the panel's place. |
+| `settings.cpp` | `settings.ini` beside the `.nro`: language, voices, resolution, screen, upscaling, texture filtering, vibration, buttons, clocks, counter, volume, renderer, render thread, start-up log, the HUD, whether deko3d failed; written whole (a new file, then renamed) at every change. The buttons held at start override it for that start. The picture settings reach the renderer's thread and the game's through atomics (`state.h`) and change in play. |
 | `clocks.cpp` | CPU, GPU and memory clocks through `clkrst` (`pcv` before 8.0.0), as the NFS Most Wanted port does: only the rates of Nintendo's performance configurations, the configuration's own clocks found through `apm:sys`, put back twice a second after the system resets them (docking, sleep, performance mode changes), given back while out of focus (the focus mode notifies the port of the HOME menu) and at exit; while custom clocks are in use the exit is locked so that closing from HOME first restores them. |
 | `backend.cpp` | The GPU renderer's host (the window, the context, the swap), falling back to the reference renderer when GL doesn't start; the reference renderer paced for the Switch (60 frames a second, a frame drawn when as long as the last drawing has passed, at least half a second). Held at start: R the reference renderer, ZR the GPU renderer on the game's thread (no render thread). |
 | `audio.cpp` | audout at 48 kHz, four 20 ms buffers filled by DirectSound's mixer, at the settings' volume; L at start turns it off. |
@@ -323,6 +351,35 @@ Things the PC test build couldn't show, found on the console or by reading libnx
   leaving corners at screen positions in the billions (which x86 skipped by accident and ARM drew as smears).
 - **Plain `char` is unsigned on ARM.** The generated code never uses it.
 
+## The port's own features
+
+[`src/game/features.cpp`](../src/game/features.cpp) runs from the pad hook (`app::GameInfo::pad`, every time the
+game reads its controller) and from a hook on the game's render (`0x0026E050`, once a frame, with a context to call
+the game's code with), both on the game's thread.
+
+- **The HUD.** The game's debug options (the object at `[0x00501450]`, a byte a flag from +4) include one the retail
+  game still reads before drawing its interface: flag `0x32`, checked before the HUD (`0x001DCC90`, called from the
+  render) and the messages' box (`0x0026ADC0`). Set, neither is drawn; menus and the pause screen are drawn apart.
+  **−** + **R3** sets it; **−** held is kept from the game, and a short press reaches it when let go.
+- **Photo mode** (**−** + **L3**). Only where the game can pause (a level running, no frontend screen, no cutscene,
+  not paused): the game's own `game::pause` (`0x0026ACA0` on `[0x00500E90]`, what the pause screen calls; undone by
+  `0x0025F300`) stops the world without the pause screen. The camera: the current camera object (`[0x004F9B14]`)
+  keeps its matrices in a block at +4 (world to view at +0x40 and +0x140, view to world at +0x80, projection at
+  +0xC0), filled through `camera::set_matrix(slot, matrix)` (`0x00253D80`); the render works the culling planes out
+  from +0x80, so a view put in through it moves everything together. Photo mode sets its own view through it each
+  frame, swaps its own in when the game sets one, and narrows the field of view the render gives the renderer
+  (`0x00343E30`, from `0x0026BF20`) for the zoom, never wider than the game's. The camera is kept within 20 units of
+  where it started, as the city is streamed around the game's own camera. The filters are drawn in the present
+  pass (`photoFilter` in `kPresentCrtFragment`) through `glr::g_photo_filter`. Leaving puts the game's view back,
+  unpauses, and keeps the buttons from the game until they are let go.
+- **Achievements** ([`src/game/achievements.cpp`](../src/game/achievements.cpp)). The game's awards are 40 script
+  variables in a row (`gv_employee_of_the_month` ... `gv_game_master`, 0 until the game gives the award), read by
+  name from the game's two sorted tables of `{name, value address}` (`[0x004FE5B8]`, `[0x004FE5BC]`,
+  [`src/game/gamevars.cpp`](../src/game/gamevars.cpp)), as are the statistics the port's own achievements count
+  (`gv_number_of_swings`, `gv_longest_combo`, ...). Read once a second; kept in
+  `sdmc:/config/SpiderMan2Xbox/achievements.txt` (name, the time it was unlocked, progress), written as a new file
+  then renamed. More than three unlocked by one reading (a save that has them loaded) make one notice.
+
 ## Test builds
 
 - **PC test build** ([`sdk/harness`](../sdk/harness/README.md)): the runtime and the game code on Linux, headless,
@@ -422,11 +479,15 @@ src/game/language.cpp  the game in the console's language (game.ini's SKU, the E
 src/game/widescreen.cpp  the game's own 16:9 camera, widened
 src/game/swing_log.cpp   each web swing's direction and animations, in the log
 src/game/debug_hooks.cpp hooks that only log, for the test build
-gl/                  the GPU renderer: OpenGL 4.3 (loader, GLSL translation, the backend)
-switch/              the Switch program: start-up, screen, debug menu, settings, clocks, renderer host, sound,
-                     controls, rumble, watch, crash handler, in-app updates
+src/game/features.cpp  the HUD button and photo mode
+src/game/achievements.cpp, gamevars.cpp  the achievements, from the game's script variables
+gl/                  the GPU renderer: OpenGL 4.3 (loader, GLSL translation, the backend), and dk_gl/dk_glsl: the
+                     same GL calls on deko3d, its GLSL made fit for deko3d
+switch/              the Switch program: start-up, screen, debug menu, notices and achievement icons, settings,
+                     clocks, renderer host, sound, controls, rumble, watch, crash handler, in-app updates
+tools/switch/        libuam (deko3d's shader compiler) built for the Switch
 tools/xbe/           the PC tools build (xbe_recomp, xbe_symbols, xbe_extract)
-tools/test/          the disc image tests
+tools/test/          the disc image tests, and dk_shaders (every shader compiled for deko3d on the PC)
 tools/analysis/      Python scripts that survey an XBE (header, imports, functions)
 tools/make_release.sh  the release zip
 tools/edition_patch.py  another edition's default.xbe made into the supported one (the European Fr/De/Es)
@@ -434,7 +495,8 @@ tools/lock_nro.py    the release's .nro locked with the supported default.xbe's 
                      0.3.1 with the whole file), and unlocked; `code` prints an xbe's game code SHA-1
 tools/make_installer_site.sh  the installer page's site (gh-pages) and the release's locked .nro and symbols
 installer/           the installer page: unlocks the .nro in the browser with the player's own game
-tools/art/           the README's banner, social preview and install steps (make_art.py), and clips
+tools/art/           the README's banner, social preview and install steps (make_art.py), clips, and the
+                     achievements' icons (achievement_icons.py)
 sdk/                 Xbox XBE Recomp with the changes above (MIT, TGP482)
 docs/                this documentation
 assets/ generated/ build-switch/ build-tools/ out/   your copy and what is made from it (ignored by git)

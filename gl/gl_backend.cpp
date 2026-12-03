@@ -38,6 +38,8 @@
 
 namespace glr {
 
+std::atomic<uint8_t> g_photo_filter{0};
+
 using namespace gpu;
 
 namespace {
@@ -805,8 +807,37 @@ layout(binding = 0) uniform sampler2D img;
 layout(binding = 1) uniform sampler2D lut;
 uniform vec4 opts;  // x gamma, y filter (0 bilinear, 1 box, 2 Catmull-Rom), z box taps per axis, w 1: a CRT's tube
 uniform vec4 step;  // xy: a screen pixel in uv; z the scanlines' period in screen pixels
-uniform vec4 crt;   // x the CRT filter: 0 off, 1 light, 2 strong
+uniform vec4 crt;   // x the CRT filter: 0 off, 1 light, 2 strong; y photo mode's filter (photoFilter)
 layout(location = 0) out vec4 o;
+// photo mode's filters (crt.y): 1 black and white, 2 sepia, 3 comic (flat colours, ink lines, halftone dots),
+// 4 vintage film, 5 noir, 6 vivid
+vec3 photoFilter(vec3 c, vec2 t, vec2 u) {
+    float f = crt.y;
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    vec2 e = u * 2.0 - 1.0;
+    float vig = 1.0 - smoothstep(0.6, 1.5, length(e * vec2(1.0, 0.85)));
+    if (f == 1.0) return vec3(clamp((l - 0.5) * 1.1 + 0.5, 0.0, 1.0));
+    if (f == 2.0) return clamp(vec3(l * 1.07 + 0.05, l * 0.94 + 0.02, l * 0.72), 0.0, 1.0) * mix(0.85, 1.0, vig);
+    if (f == 3.0) {
+        vec2 px = 1.0 / vec2(textureSize(img, 0));
+        float lx = dot(textureLod(img, t + vec2(px.x, 0.0), 0.0).rgb - textureLod(img, t - vec2(px.x, 0.0), 0.0).rgb, vec3(0.333));
+        float ly = dot(textureLod(img, t + vec2(0.0, px.y), 0.0).rgb - textureLod(img, t - vec2(0.0, px.y), 0.0).rgb, vec3(0.333));
+        float edge = smoothstep(0.08, 0.22, length(vec2(lx, ly)));
+        vec3 q = floor(clamp(mix(vec3(l), c, 1.5), 0.0, 1.0) * 4.0 + 0.5) / 4.0;
+        vec2 cell = fract(gl_FragCoord.xy / 6.0) - 0.5;
+        // (step() is hidden by the uniform of that name)
+        float dots = (length(cell) <= 0.35 * (1.0 - l) && l <= 0.55) ? 1.0 : 0.0;
+        return q * (1.0 - 0.25 * dots) * (1.0 - edge);
+    }
+    if (f == 4.0) {
+        vec3 v = mix(vec3(l), c, 0.55) * vec3(1.08, 1.0, 0.84) + vec3(0.04, 0.03, 0.0);
+        float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+        return clamp(v * mix(0.7, 1.0, vig) + grain * 0.05, 0.0, 1.0);
+    }
+    if (f == 5.0) return vec3(smoothstep(0.12, 0.85, l) * mix(0.55, 1.0, vig));
+    if (f == 6.0) return clamp((mix(vec3(l), c, 1.45) - 0.5) * 1.12 + 0.5, 0.0, 1.0);
+    return c;
+}
 // the CRT filter's curved glass (strong): the picture bulges out, its edges and corners bent in
 vec2 curve(vec2 u) {
     vec2 c = u * 2.0 - 1.0;
@@ -883,6 +914,7 @@ void main() {
         ivec3 i = clamp(ivec3(c.rgb * 255.0 + 0.5), ivec3(0), ivec3(255));
         c.rgb = vec3(texelFetch(lut, ivec2(i.r, 0), 0).r, texelFetch(lut, ivec2(i.g, 0), 0).g, texelFetch(lut, ivec2(i.b, 0), 0).b);
     }
+    if (crt.y > 0.0) c.rgb = photoFilter(c.rgb, t, u);
     if (crt.x > 0.0) {
         c.rgb = crtLook(c.rgb, t, u);
         // past the curved glass's edge: the dark bezel
@@ -3048,12 +3080,12 @@ void GlBackend::PresentFrame(Target& t, uint32_t sw, uint32_t sh) {
     // the game's lines), 4 at 1080. With the CRT filter or the tube, the CRT program; else the plain one
     bool tube = vw < float(sw) && (pic_.sides == Picture::Sides::Tv || pic_.sides == Picture::Sides::Tv2000) && sides_;
     float tube_kind = pic_.sides == Picture::Sides::Tv2000 ? 2.0f : 1.0f;
-    uint32_t crt = std::min<uint32_t>(pic_.crt, 2);
-    if ((tube || crt) && present_crt_prog_) {
+    uint32_t crt = std::min<uint32_t>(pic_.crt, 2), photo = pic_.filter;
+    if ((tube || crt || photo) && present_crt_prog_) {
         glUseProgram(present_crt_prog_);
         glUniform4f(crt_opts_, gamma_ ? 1.0f : 0.0f, filter, taps, tube ? tube_kind : 0.0f);
         glUniform4f(crt_step_, 1.0f / vw, 1.0f / vh, std::max(2.0f, std::floor(vh / 240.0f)), 0.0f);
-        glUniform4f(crt_crt_, float(crt), 0.0f, 0.0f, 0.0f);
+        glUniform4f(crt_crt_, float(crt), float(photo), 0.0f, 0.0f);
         FullScreen(present_crt_prog_);
         return;
     }
@@ -3066,6 +3098,7 @@ void GlBackend::PresentFrame(Target& t, uint32_t sw, uint32_t sh) {
 // the host's picture: a new render scale makes every target again at it, its contents drawn over
 void GlBackend::ApplyPicture() {
     pic_ = host_->GetPicture();
+    if (uint8_t f = g_photo_filter.load(std::memory_order_relaxed)) pic_.filter = f;
     uint32_t height = pic_.height ? pic_.height : guest_h_;
     if (!max_texture_) glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max_texture_);  // once: this runs every frame
     height = std::clamp<uint32_t>(height, guest_h_, uint32_t(std::max<GLint>(max_texture_, 4096)) * guest_h_ / 4096);

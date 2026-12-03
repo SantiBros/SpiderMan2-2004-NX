@@ -2,12 +2,14 @@
 // variable is set.
 #if !defined(__SWITCH__)
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
 #include "core/log.h"
 #include "cpu/x86_ops.h"
 #include "kernel/kernel.h"
+#include "kernel/memory.h"
 
 X86_EXTERN_FUNC(__imp__sub_00397CB4);
 
@@ -81,6 +83,97 @@ X86_FUNC(sub_0028E810) {
     ctx.ecx = pad;
     kernel::CallGuest(ctx, 0x287900, {bits});
     ctx = saved;
+}
+
+// a file "liststack" in the run folder: the next 1500 quads (0x0034CD10) and strings (0x00351010) put on the render
+// list, each with the game code addresses on the stack (its callers), into liststack.txt; for finding who draws what
+namespace {
+void ListStack(X86Context& ctx, const char* kind) {
+    static long left = 0;
+    static uint32_t polls = 0;
+    if (!left && (++polls & 255) == 0) {
+        if (FILE* f = std::fopen("liststack", "rb")) {
+            std::fclose(f);
+            std::remove("liststack");
+            left = 1500;
+        }
+    }
+    if (!left) return;
+    left--;
+    static FILE* out = std::fopen("liststack.txt", "a");
+    if (!out) return;
+    std::fprintf(out, "%s", kind);
+    int found = 0;
+    for (uint32_t i = 0; i < 400 && found < 14; i++) {
+        uint32_t at = ctx.esp + i * 4;
+        if (!mem::IsCommitted(at)) break;
+        uint32_t v = kernel::R32(at);
+        if (v >= 0x11000 && v < 0x3BE8A0) std::fprintf(out, " %X", v), found++;
+    }
+    std::fprintf(out, "\n");
+    if (!left) std::fflush(out);
+}
+}  // namespace
+
+X86_EXTERN_FUNC(__imp__sub_0034CD10);
+X86_FUNC(sub_0034CD10) {
+    ListStack(ctx, "quad");
+    __imp__sub_0034CD10(ctx, base);
+}
+
+X86_EXTERN_FUNC(__imp__sub_00351010);
+X86_FUNC(sub_00351010) {
+    ListStack(ctx, "text");
+    __imp__sub_00351010(ctx, base);
+}
+
+// a file "viewlog" in the run folder: the next 120 world-to-view matrices set (0x00343EF0, the matrix itself;
+// 0x00343F20, a camera's matrix it inverts), each with its callers and the matrix's rows, into viewlog.txt
+namespace {
+void ViewLog(X86Context& ctx, const char* kind) {
+    static long left = 0;
+    static uint32_t polls = 0;
+    if (!left && (++polls & 63) == 0) {
+        if (FILE* f = std::fopen("viewlog", "rb")) {
+            std::fclose(f);
+            std::remove("viewlog");
+            left = 120;
+        }
+    }
+    if (!left) return;
+    left--;
+    static FILE* out = std::fopen("viewlog.txt", "a");
+    if (!out) return;
+    uint32_t m = kernel::R32(ctx.esp + 4);
+    std::fprintf(out, "%s m %08X cam %08X:", kind, m, kernel::R32(0x4F9B14));
+    int found = 0;
+    for (uint32_t i = 0; i < 300 && found < 8; i++) {
+        uint32_t at = ctx.esp + i * 4;
+        if (!mem::IsCommitted(at)) break;
+        uint32_t v = kernel::R32(at);
+        if (v >= 0x11000 && v < 0x3BE8A0) std::fprintf(out, " %X", v), found++;
+    }
+    if (m && mem::IsCommitted(m))
+        for (int r = 0; r < 4; r++) {
+            float f[4];
+            std::memcpy(f, kernel::HostPtr(m + uint32_t(r) * 16), 16);
+            std::fprintf(out, " | %.3f %.3f %.3f %.3f", f[0], f[1], f[2], f[3]);
+        }
+    std::fprintf(out, "\n");
+    if (!left) std::fflush(out);
+}
+}  // namespace
+
+X86_EXTERN_FUNC(__imp__sub_00343EF0);
+X86_FUNC(sub_00343EF0) {
+    ViewLog(ctx, "w2v");
+    __imp__sub_00343EF0(ctx, base);
+}
+
+X86_EXTERN_FUNC(__imp__sub_00343F20);
+X86_FUNC(sub_00343F20) {
+    ViewLog(ctx, "cam");
+    __imp__sub_00343F20(ctx, base);
 }
 
 #endif  // !__SWITCH__

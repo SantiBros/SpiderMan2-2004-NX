@@ -29,14 +29,15 @@ copies on the Windows side. `.gitattributes` keeps both files in Windows line en
 
 | Step | What it does |
 |---|---|
-| 1. Tools | Checks git, CMake, Ninja, a C++20 compiler, wget and devkitPro (`$DEVKITPRO`, `/opt/devkitpro` by default, with `switch-dev` and `switch-mesa`). Where `apt-get` is, it offers to install what is missing: the packages, devkitPro's `install-devkitpro-pacman` (with the `/etc/mtab` link WSL may lack), then `dkp-pacman -S --needed switch-dev switch-mesa`. Then it builds the PC tools in `build-tools/` from [`tools/xbe`](../tools/xbe): `xbe_recomp`, `xbe_extract` and `xbe_symbols`. CMake downloads Zydis and toml++ the first time. |
+| 1. Tools | Checks git, CMake, Ninja, a C++20 compiler, wget and devkitPro (`$DEVKITPRO`, `/opt/devkitpro` by default, with `switch-dev`, `deko3d`, `switch-mesa` and `dkp-meson-scripts`), and meson, bison, flex and Python's mako while libuam isn't built. Where `apt-get` is, it offers to install what is missing: the packages, devkitPro's `install-devkitpro-pacman` (with the `/etc/mtab` link WSL may lack), then `dkp-pacman -S --needed switch-dev switch-mesa deko3d dkp-meson-scripts`. It builds [libuam](https://github.com/averne/libuam), deko3d's shader compiler, into `$DEVKITPRO/portlibs/switch` the first time ([`tools/switch/build_libuam.sh`](../tools/switch/build_libuam.sh), a fixed commit; `build-libuam.log`). Then it builds the PC tools in `build-tools/` from [`tools/xbe`](../tools/xbe): `xbe_recomp`, `xbe_extract` and `xbe_symbols`. CMake downloads Zydis and toml++ the first time. |
 | 2. default.xbe | Takes it from the folder, or copies it out of the disc image with `xbe_extract` (the port's own disc reader), checks its SHA-1 against the supported release, and puts it in `assets/default.xbe`. |
 | 3. Recompile | `xbe_recomp config/game.toml --xdk sdk/xdk` writes `generated/game/`: 128 partitions of C++, `x86_func_mapping.cpp` and `image_symbols.h`. |
-| 4. The .nro | [`switch/build.sh`](../switch/build.sh) compiles the generated code and the host code (with the GPU renderer in [`gl/`](../gl)) with devkitA64, links Mesa's OpenGL from `switch-mesa`, and makes `build-switch/SpiderMan2Xbox.nro` (with its `.elf` and `.map`). |
+| 4. The .nro | [`switch/build.sh`](../switch/build.sh) compiles the generated code and the host code (with the GPU renderer in [`gl/`](../gl)) with devkitA64, links deko3d, libuam (as one object whose only global symbols are its `uam_` functions: switch-mesa carries another copy of Mesa's GLSL compiler) and Mesa's OpenGL from `switch-mesa`, and makes `build-switch/SpiderMan2Xbox.nro` (with its `.elf` and `.map`). |
 | 5. SD card folder | `out/sd/switch/SpiderMan2Xbox/` with the `.nro`, `README.txt` and `game/` (with the game in it, with `--copy-game`). |
 
 Logs: `build-tools.log`, `build-recomp.log`, `build-switch.log`. Tested with Ubuntu 24.04 (also under WSL 2),
-CMake 3.28, Ninja 1.11, GCC 13 and devkitA64 (GCC 16.1) with libnx and switch-mesa 20.1. `JOBS=N` sets the number of compile jobs
+CMake 3.28, Ninja 1.11, GCC 13 and devkitA64 (GCC 16.1) with libnx 4.12, deko3d, switch-mesa 20.1 and libuam
+(`f8c9eef`). `JOBS=N` sets the number of compile jobs
 (all cores by default).
 
 `assets/`, `generated/`, `build-switch/`, `out/` and `SD card/` hold your copy of the game or code made from it. They are
@@ -129,6 +130,18 @@ frame `f - 1` is `REFAT`'s frame `f`; draws count from 1 there and from 0 in the
 | `DUMPTRIS=n`, `DUMPTRIS=stencil` | That draw's triangles, or every stencil draw's, as the vertex stage left them, to `dump_tris_<draw>.txt`. |
 | `DRAWLIST=1` | In `REFAT`'s frames, a line for every draw: primitive, vertices, target, first texture, blending, alpha and depth tests, fill mode. |
 | `GLDUMPTEX=address` | That texture's levels as the GPU renderer decodes them, to `gltex_<address>_<level>.tga` (uncompressed formats). |
+| `DRAWSTACK="frames"` | In those frames, every draw with the game's code addresses on its guest stack, into `drawstack.txt`. |
+
+Files in the run folder that a running test build acts on (and removes): `cmd` (a press, `BUTTONS [frames]`), `capnow`
+(this frame saved), `dump` (guest memory into `dump_<n>.bin`), `gvars` (every game script variable and its value into
+`gvars_<n>.txt`), `liststack` (the next 1,500 quads and strings put on the render list, with their callers, into
+`liststack.txt`: who draws what of the HUD), `viewlog` (the next 120 world-to-view matrices set, with their callers,
+into `viewlog.txt`). The achievements of a test run are kept in `achievements.txt` in the run folder.
+
+**deko3d's shaders on the PC.** [`tools/test/dk_shaders.cpp`](../tools/test/dk_shaders.cpp), built against a host
+build of libuam, makes every program of a shader list (`cache/shaders.cache` from the GL renderer) and the
+renderer's own passes fit for deko3d and compiles them as the console does, printing any that fail (the command is
+at its top). The deko3d renderer itself only runs on a console.
 
 A recording for clips: `RT=1 GL=1 TIMESCALE=0.15 GLREC="from to"` with a `SCRIPT`, then
 [`tools/art/make_clip.sh`](../tools/art/make_clip.sh) for an animated WebP and

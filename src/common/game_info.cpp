@@ -1,5 +1,7 @@
 #include "app/app.h"
 
+#include "game/features.h"
+
 namespace sm2 {
 void SetUpLanguage();  // src/game/language.cpp
 }
@@ -22,6 +24,6 @@ const app::GameInfo app::kGame = {
     .window = nullptr,                    // the game window is up
     .message = nullptr,                   // window messages first; true takes one
     .ui = nullptr,                        // ImGui drawing each frame
-    .pad = nullptr,                       // changes a polled pad
+    .pad = sm2::Pad,                      // changes a polled pad: the HUD button, photo mode, achievements
     .rumble = nullptr,                    // changes a rumble before it is set
 };

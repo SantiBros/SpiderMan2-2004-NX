@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include "switch/settings.h"
+
 // What the Switch shows, on one 1280x720 window for the whole run. Two ways to draw it:
 // - GL (the default): an EGL window surface. The main thread draws the text screens until the game's renderer takes
 //   the context (GlTake); from then on the renderer draws every frame and puts the status text over them until the
@@ -13,8 +15,10 @@
 // there is no console any more; the text is drawn here with the console's font.
 namespace sw {
 
-// gl: try GL first
-void Init(bool gl);
+// deko3d first, then OpenGL through EGL, then the framebuffer; OpenGL first, then the framebuffer; or the framebuffer
+void Init(Renderer r);
+// the GL functions go to deko3d (gl/dk_gl.cpp)
+bool UsingDeko3d();
 // how the screen is drawn, for the log: "GL: ..." or "framebuffer (...)"
 const std::string& ScreenInfo();
 // the text screen: a title, a block of text and a footer line
@@ -44,10 +48,13 @@ struct Canvas {
     int Text(int x, int y, const std::string& s, uint32_t color, int scale = 1);
 };
 int TextWidth(const std::string& s, int scale = 1);
+// UTF-8 text in the font's code page (437): the accented letters it has, the plain letter for those it hasn't
+std::string Cp437(const std::string& utf8);
 
 // over the game's frames and the text screen, blended by its alpha, at x, y on the 1280x720 screen: layer 0 the
-// frame-rate counter, 1 the debug menu. Any thread; an empty canvas takes the layer away.
-constexpr int kLayers = 2;
+// frame-rate counter, 1 the debug menu, 2 the notices (achievements, the HUD button), 3 photo mode's bar. Any
+// thread; an empty canvas takes the layer away. Drawn in that order, the higher over the lower.
+constexpr int kLayers = 4;
 void SetOverlay(int layer, const Canvas& c, int x, int y);
 
 // GL mode, for the renderer
@@ -61,6 +68,16 @@ void GlPresented(uint32_t draws);
 void GlSwap();
 // a frame every `blanks` vertical blanks, 0 at once (the game's presentation interval)
 void GlSwapInterval(uint32_t blanks);
+// The deko3d check: a file written when a start uses deko3d and removed once the game has drawn for a minute, or at
+// a clean quit. Found at the next start, it means that start stopped (a crash, a hang, closed from HOME) before then.
+bool Deko3dCheckFound();  // and removes it
+void Deko3dCheckStart();
+// at quit: removed, unless the GPU reported an error (then the settings remember deko3d failed)
+void Deko3dCheckQuit();
+
+// the renderer could not start on deko3d: OpenGL through EGL in its place, current on the calling thread; false when
+// that did not start either (or deko3d was not in use)
+bool GlFallBackToOpenGl();
 // the renderer could not start on GL: the window goes back to the framebuffer, for the CPU renderer
 void GlFallBack();
 

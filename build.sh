@@ -16,8 +16,9 @@
 # The .nro holds code made from your copy of the game: it is for you only, never share or upload it.
 #
 # Needs (see docs/BUILDING.md): Linux or Windows with WSL; git, cmake 3.20+, ninja, a C++20 compiler (g++ 11+ or
-# clang 14+), and devkitPro's devkitA64, libnx and switch-tools (the switch-dev group) and switch-mesa (OpenGL for
-# the GPU renderer) under $DEVKITPRO.
+# clang 14+), meson, bison, flex and Python's mako (for libuam), and devkitPro's devkitA64, libnx, deko3d and
+# switch-tools (the switch-dev group), switch-mesa (OpenGL) and dkp-meson-scripts under $DEVKITPRO. libuam, deko3d's
+# shader compiler, is built from its source the first time (tools/switch/build_libuam.sh).
 set -euo pipefail
 
 R=$(cd "$(dirname "$0")" && pwd)
@@ -55,12 +56,19 @@ missing_tools() {
         [ -x "$DEVKITPRO/tools/bin/elf2nro" ] || echo "devkitPro's Switch tools (switch-dev)"
     [ -f "$DEVKITPRO/portlibs/switch/lib/libEGL.a" ] && [ -f "$DEVKITPRO/portlibs/switch/lib/libdrm_nouveau.a" ] ||
         echo "OpenGL for the Switch (switch-mesa)"
+    [ -f "$DEVKITPRO/libnx/lib/libdeko3d.a" ] || echo "deko3d"
+    if [ ! -f "$DEVKITPRO/portlibs/switch/lib/libuam.a" ]; then
+        # to build libuam
+        for t in meson bison flex; do command -v $t > /dev/null || echo "$t"; done
+        python3 -c "import mako" 2> /dev/null || echo "Python's mako (python3-mako)"
+        [ -x "$DEVKITPRO/meson-cross.sh" ] || echo "devkitPro's meson scripts (dkp-meson-scripts)"
+    fi
 }
 # everything from Ubuntu's or Debian's packages and devkitPro's: once, about 10 minutes
 install_tools() {
     say "Installing the tools (once, about 10 minutes). sudo asks for your password: on WSL, the one of your Linux user"
     sudo apt-get update || fail "Ubuntu's package list could not be updated (the lines above say why)"
-    sudo apt-get install -y git cmake ninja-build g++ wget curl ca-certificates ||
+    sudo apt-get install -y git cmake ninja-build g++ wget curl ca-certificates meson bison flex python3-mako ||
         fail "Ubuntu's packages could not be installed (the lines above say why)"
     if ! command -v dkp-pacman > /dev/null; then
         [ -e /etc/mtab ] || sudo ln -s /proc/self/mounts /etc/mtab  # WSL may lack it, devkitPro's installer needs it
@@ -78,7 +86,7 @@ install_tools() {
         command -v dkp-pacman > /dev/null || fail "devkitPro's installer finished but dkp-pacman is not there"
     fi
     sudo dkp-pacman -Sy --noconfirm || fail "devkitPro's package list could not be downloaded (the lines above say why)"
-    sudo dkp-pacman -S --needed --noconfirm switch-dev switch-mesa ||
+    sudo dkp-pacman -S --needed --noconfirm switch-dev switch-mesa deko3d dkp-meson-scripts ||
         fail "devkitPro's Switch tools could not be installed (the lines above say why)"
     export DEVKITPRO=/opt/devkitpro
 }
@@ -111,11 +119,20 @@ if [ -n "$missing" ]; then
   See docs/INSTALL.md#building-the-port to install them by hand."
     else
         fail "install them with your distribution's packages (git cmake ninja g++ wget), then devkitPro
-  (https://devkitpro.org/wiki/Getting_Started) and: sudo dkp-pacman -S switch-dev switch-mesa
+  (https://devkitpro.org/wiki/Getting_Started) and: sudo dkp-pacman -S switch-dev switch-mesa deko3d dkp-meson-scripts
   Open a new terminal afterwards (it sets DEVKITPRO), or run: export DEVKITPRO=/opt/devkitpro"
     fi
 fi
 echo "  devkitA64: $("$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++" -dumpversion), $JOBS jobs"
+# libuam, deko3d's shader compiler, for the Switch: from its source, once (devkitPro has no package of it)
+if [ ! -f "$DEVKITPRO/portlibs/switch/lib/libuam.a" ]; then
+    echo "  Building libuam, deko3d's shader compiler (once, a few minutes)"
+    if [ -w "$DEVKITPRO/portlibs/switch/lib" ]; then
+        bash tools/switch/build_libuam.sh > build-libuam.log 2>&1
+    else
+        sudo -E env PATH="$PATH" bash tools/switch/build_libuam.sh > build-libuam.log 2>&1
+    fi || fail "libuam did not build: see build-libuam.log"
+fi
 
 # the PC tools: xbe_recomp, xbe_extract
 cmake -S tools/xbe -B build-tools -G Ninja -DCMAKE_BUILD_TYPE=Release > build-tools.log 2>&1 &&

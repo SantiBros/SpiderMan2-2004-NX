@@ -17,6 +17,8 @@ enum class Crt { Off, Light, Strong };
 // the face buttons: by position, as on the Xbox's controller (the game's A is the Switch's B, the bottom one), or by
 // letter, as printed on the Switch's (the game's A is the Switch's A)
 enum class Buttons { Xbox, Switch };
+// what draws the game: deko3d (the Switch's own graphics API, through gl/dk_gl.cpp), OpenGL through Mesa, or the CPU
+enum class Renderer { Cpu, OpenGl, Deko3d };
 // a clock setting: 0 the system's own clock, kClockAuto the port's choice for the game (ClocksFor), else Hz
 constexpr uint32_t kClockAuto = 0xFFFFFFFFu;
 
@@ -37,7 +39,9 @@ struct Settings {
     uint32_t mem_hz = kClockAuto;
     Counter counter = Counter::Off;
     uint32_t volume = 100;     // percent of the game's sound
-    bool gpu_renderer = true;  // false: the CPU renderer (the next start)
+    Renderer renderer = Renderer::Deko3d;  // the next start
+    bool deko3d_failed = false;  // deko3d did not get through its first minute: OpenGL until deko3d is chosen again
+    bool hud = true;             // the game's HUD in play (- and R3 change it)
     bool render_thread = true; // the GPU renderer on a thread of its own (the next start)
     bool startup_log = false;  // the newest log lines on screen while the game starts (the next start)
 };

@@ -6,8 +6,11 @@ The original Xbox game, recompiled for the Switch. It is playable: it has been
 played on a Switch Lite in handheld mode, smoothly and with its music, sound
 effects and voices.
 
-  - The picture is drawn by the Switch's graphics chip (OpenGL), every frame.
-    The debug menu's counter (ZL + ZR + -) shows the frame rate.
+  - The picture is drawn by the Switch's graphics chip, every frame, with
+    deko3d (the Switch's own graphics API; OpenGL takes over by itself if it
+    can't start). The debug menu's counter (ZL + ZR + -) shows the frame rate.
+  - New in 0.5.0: photo mode (- and L3), the HUD hidden or shown (- and R3),
+    and 54 achievements with their own icons.
   - Sound goes through the Switch speaker/headphones.
   - Not confirmed on a console yet: playing docked on a TV. Saved games
     didn't load before 0.2.3; they do now.
@@ -77,6 +80,8 @@ Hold while you start it (until the blue screen appears), for that start only,
 to find where a problem comes from:
 
   L    sound off
+  ZL   OpenGL instead of deko3d (if the picture looks wrong with deko3d:
+       then set the debug menu's Renderer to OpenGL)
   R    the old CPU renderer: a still picture every few seconds, without the
        graphics chip
   ZR   the graphics chip fed from the game's own thread (no render thread)
@@ -106,7 +111,38 @@ the Xbox's controller:
 The debug menu's Buttons setting maps them by letter instead (Switch
 layout): A is A, B is B, X is X and Y is Y.
 
+Hold - and press R3 (click the right stick) to hide or show the HUD. Hold -
+and press L3 for photo mode. A quick press of - alone still reaches the game.
+
 Hold + and - together for one second to quit.
+
+
+Photo mode
+----------
+
+Hold - and press L3 while you play (not in menus, cutscenes or loading): the
+game stops, the HUD hides and a free camera takes over.
+
+  left stick       move the camera        right stick   look around
+  ZL / ZR          down / up              L / R         zoom out / in
+  D-pad left/right the filter: none, black and white, sepia, comic,
+                   vintage, noir, vivid
+  D-pad up         hide or show the bar of controls
+  R3               the camera back where it started
+  +  (or - + L3)   back to the game
+  Capture button   saves the picture in the console's album
+
+The camera stays within about 20 metres of where photo mode opened.
+
+
+Achievements
+------------
+
+The game's 40 awards and 14 of the port's own (1,000 web swings, a 20-hit
+combo, photo mode and its filters...), each with its own icon. A notice shows
+each one as it unlocks; the debug menu's Achievements row lists them all. They
+are kept in sdmc:/config/SpiderMan2Xbox/achievements.txt, for every save on
+the console.
 
 
 4. Debug menu
@@ -142,6 +178,7 @@ same, B or + close it. Up/Down picks a setting, Left/Right or A changes it
                       the Switch Lite has none of its own)
   Buttons             Xbox layout (by position, the default) or Switch
                       layout (by letter: A is A, B is B...)
+  HUD                 shown or hidden (- and R3 change it while you play)
   CPU / GPU / memory  auto (the default: 1785 MHz CPU, 1600 MHz memory,
   clock               the GPU by the picture), stock, or rates Nintendo's
                       own profiles use (up to 1785 / 768 / 1600 MHz); the
@@ -149,9 +186,13 @@ same, B or + close it. Up/Down picks a setting, Left/Right or A changes it
                       when you quit
   Frame-rate counter  off, FPS, full (top left)
   Sound volume        100% to 25%, off
-  Renderer            GPU or CPU - from the next start
+  Renderer            deko3d (the default), OpenGL or CPU - from the next
+                      start; if a start on deko3d stops in its first
+                      minute, the next uses OpenGL until deko3d is chosen
+                      again
   Render thread       on or off - from the next start
   Start-up log        the log on the start screen - from the next start
+  Achievements        A shows the list: Up/Down scroll, B back
   Update              A asks GitHub for the newest version; a newer one is
                       downloaded from its release, unlocked on the console
                       with your game's default.xbe and put in place of this
@@ -173,7 +214,8 @@ and crash.txt if there is one), plus a photo of the screen if something looks
 wrong or it stops. Every 5 seconds the log has a "perf:" line that says how
 fast it runs and where the time goes, and a "hitch:" line marks each stutter.
 cache/shaders.cache keeps the shaders the game needed, so the next start
-builds them before you need them: leave it there (a new version of the port
+builds them before you need them (cache/deko3d.cache keeps them compiled for
+deko3d): leave them there (a new version of the port
 keeps it, and brings it up to date by itself). If the console had to be restarted, also send the newest
 files in sdmc:/atmosphere/crash_reports/ and sdmc:/atmosphere/fatal_reports/
 if they are from that time.

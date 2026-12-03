@@ -4,6 +4,7 @@
 // console surfaces become GL textures the draws render into, every one scaled alike when the picture is drawn bigger
 // than the console's, read back to guest memory (at its size) when the CPU locks them and uploaded again when the CPU
 // writes them; textures are decoded from guest memory and kept while their bytes stay the same.
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -34,6 +35,8 @@ struct Picture {
     // mipmapped textures read with this much anisotropic filtering (1: none), sharper at grazing angles: streets,
     // building fronts
     uint32_t anisotropy = 1;
+    // photo mode's filter over the picture: 0 none, 1 black and white, 2 sepia, 3 comic, 4 vintage, 5 noir, 6 vivid
+    uint8_t filter = 0;
 };
 
 // what the renderer needs from the platform; every call on the thread that draws. The renderer is set up on the
@@ -70,5 +73,8 @@ void DrawImage(const uint32_t* rgba, uint32_t w, uint32_t h, uint32_t screen_w, 
 // platform's overlays; each slot (0 to 3) keeps its own texture, upload false draws its last image again
 void DrawOverlay(int slot, const uint32_t* rgba, uint32_t w, uint32_t h, int x, int y, uint32_t screen_w,
                  uint32_t screen_h, bool upload = true);
+
+// photo mode's filter while it is open (src/game/features.cpp; any thread): over the host's Picture::filter, 0 none
+extern std::atomic<uint8_t> g_photo_filter;
 
 }  // namespace glr

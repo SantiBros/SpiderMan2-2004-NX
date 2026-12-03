@@ -157,7 +157,7 @@ similar names):
 
 1. **The build tools:**
    ```sh
-   sudo apt install git cmake ninja-build g++ wget
+   sudo apt install git cmake ninja-build g++ wget meson bison flex python3-mako
    ```
 2. **devkitPro's Switch tools** ([devkitPro's instructions](https://devkitpro.org/wiki/devkitPro_pacman)):
    ```sh
@@ -165,10 +165,11 @@ similar names):
    chmod +x ./install-devkitpro-pacman
    sudo ./install-devkitpro-pacman
    sudo dkp-pacman -Sy
-   sudo dkp-pacman -S switch-dev switch-mesa
+   sudo dkp-pacman -S switch-dev switch-mesa deko3d dkp-meson-scripts
    ```
-   Press Enter to take all the packages it offers. `switch-mesa` is OpenGL for the Switch, which the GPU renderer
-   draws with.
+   Press Enter to take all the packages it offers. `deko3d` is the Switch's graphics API, which the port draws
+   with; `switch-mesa` is OpenGL for the Switch, its backup. The builder makes libuam, deko3d's shader compiler,
+   from its source the first time (meson, bison, flex and python3-mako are for that).
 
 ### On Windows, by hand
 
@@ -323,7 +324,7 @@ folder their `hdd/` would sit beside your `save/`, and a newer version could go 
 
 | What you see | What to do |
 |---|---|
-| **The builder stops while installing the tools** ("the build stopped" right after Ubuntu's packages) | It could not download devkitPro's tools; since 0.2.3 it says why, and tries three times. Check that Linux is online, then start the builder again; a VPN, antivirus or network that blocks `apt.devkitpro.org` causes it too, so try another network. By hand, in Ubuntu: `wget https://apt.devkitpro.org/install-devkitpro-pacman`, `chmod +x install-devkitpro-pacman`, `sudo ./install-devkitpro-pacman`, `sudo dkp-pacman -S switch-dev switch-mesa`, then the builder again. |
+| **The builder stops while installing the tools** ("the build stopped" right after Ubuntu's packages) | It could not download devkitPro's tools; since 0.2.3 it says why, and tries three times. Check that Linux is online, then start the builder again; a VPN, antivirus or network that blocks `apt.devkitpro.org` causes it too, so try another network. By hand, in Ubuntu: `wget https://apt.devkitpro.org/install-devkitpro-pacman`, `chmod +x install-devkitpro-pacman`, `sudo ./install-devkitpro-pacman`, `sudo dkp-pacman -S switch-dev switch-mesa deko3d dkp-meson-scripts`, then the builder again. |
 | **Game not found** | Your game isn't in `switch/SpiderMan2Xbox/game/`, or it is in a form the port doesn't read. The screen lists the files it found and why each can't be used. See [the formats](#the-formats-the-port-reads). |
 | **The data folder is missing** | The contents of `data` are directly in `game/`. Make a folder named `data` there and move `game.ini`, `movies`, `packs` and `sound` into it. |
 | **A different release of the game** | Your copy's game code isn't the one the port was built from (the screen names its regions, SHA-1 and game code). It would most likely crash: press **+** to go back. The builder normally catches this; this happens when the `.nro` was built from another copy. |

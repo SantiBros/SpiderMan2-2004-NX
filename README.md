@@ -57,6 +57,15 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
 > long pauses while shaders were built, which 0.3.1 fixes.
 
 > [!TIP]
+> **New in 0.5.0: photo mode, a button for the HUD, 54 achievements and the deko3d renderer.** Hold **−** and press
+> **L3** to stop the game and fly a free camera around the scene, with zoom and six filters (black and white, sepia,
+> comic, vintage, noir, vivid); the Switch's Capture button saves the picture. Hold **−** and press **R3** to hide or
+> show the HUD while you play. The game's 40 awards are now achievements, with 14 more of the port's own, each with a
+> pixel-art icon: a notice pops up as each one unlocks, and the debug menu lists them all. And the port now draws with
+> **deko3d**, the Switch's own graphics API, which asks less of the CPU than OpenGL; if it can't start, the port uses
+> OpenGL by itself.
+
+> [!TIP]
 > **New in 0.4.1: the European French, German and Spanish disc works.** "Spider-Man 2 (Europe) (Fr,De,Es)" is a
 > later build of the game than the US one, so 0.4.0 turned it away; now the installer page and the port make its
 > `default.xbe` into the supported one with a small patch, locked with your own game, and play its own voices and
@@ -165,6 +174,26 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
     <td colspan="2" align="center"><sub>New in 0.3.1: 4:3 on a 2000s CRT TV</sub></td>
   </tr>
   <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/photo-mode.jpg" alt="Photo mode: the game stopped on a rooftop seen from a free camera, in sepia, with the controls in a bar at the bottom" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>New in 0.5.0: photo mode (− + L3), a free camera with zoom and filters; Up hides the bar</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/photo-filters.jpg" alt="The same rooftop in photo mode's six filters: black and white, sepia, comic, vintage, noir and vivid" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Photo mode's six filters</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/achievement-unlocked.jpg" alt="A notice at the top of the screen: achievement unlocked, Friend to Children, with a balloon icon"></td>
+    <td width="50%"><img src="docs/images/screenshots/achievements.jpg" alt="The debug menu's list of achievements, each with its pixel-art icon, the unlocked ones in colour with the day"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.5.0: an achievement unlocked</sub></td>
+    <td align="center"><sub>Every achievement, in the debug menu</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/screenshots/title.jpg" alt="The title screen, PRESS START TO BEGIN"></td>
     <td width="50%"><img src="docs/images/screenshots/title-es.jpg" alt="The title screen in Spanish, PRESIONAR START PARA EMPEZAR"></td>
   </tr>
@@ -202,9 +231,10 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
   translated to C++ ahead of time and compiled for the Switch's ARM processor. The Xbox's kernel,
   Direct3D 8, DirectSound and controller interfaces are rebuilt as native Switch code
   ([how it works](#how-it-works)).
-- **Drawn by the Switch's GPU.** The game's Direct3D 8 drawing becomes OpenGL for the Switch's graphics
-  chip: its vertex programs and pixel combiners are translated to shaders, its textures decoded once and
-  kept, on a render thread beside the game's.
+- **Drawn by the Switch's GPU, with deko3d.** The game's Direct3D 8 drawing goes to the Switch's graphics chip
+  through deko3d, the console's own graphics API: its vertex programs and pixel combiners are translated to shaders
+  and compiled on the console, its textures decoded once and kept, on a render thread beside the game's. OpenGL
+  stays as a backup: if deko3d can't start, or a start on it stops early, the port uses OpenGL by itself.
 - **At 480p, 720p or 1080p.** Every surface the game draws is made bigger alike, so the whole picture is
   sharper, movies included, with sharper upscaling and anisotropic filtering if you like.
 - **Full screen without stretching.** The game's own hidden 16:9 camera: the wide view shows more of the city at
@@ -212,6 +242,12 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
   HUD a tenth bigger. The cutscenes fill the width. Or keep 4:3, with black, blurred, spider-web or suit-coloured
   sides, or on a 2000s or a 70s CRT TV.
 - **Vibration** on Joy-Con and the Pro Controller, at the strength you choose, and never left running.
+- **[Photo mode](#photo-mode)** (**−** + **L3**): the game stops and a free camera flies around the scene, with zoom
+  and six filters; the HUD and the port's help hide for a clean picture, and the Switch's Capture button saves it.
+- **Hide the HUD** (**−** + **R3**) whenever you like, for clean views of the city; the choice is kept.
+- **[Achievements](#achievements)**: the game's 40 awards and 14 of the port's own, each with its own pixel-art icon.
+  A notice shows each one as it unlocks, and the debug menu lists them all, with the day each was unlocked or how far
+  along it is.
 - **Your copy in the format you have.** The US edition, or the European French, German and Spanish one. A disc
   image (`.iso` or `.xiso`, a trimmed XISO or a full disc dump), the compressed `.cci` (Cerbios) and `.cso` (StellarOS) images that Repackinator makes, any of
   them split into parts for a FAT32 card, or the files from the disc.
@@ -344,12 +380,51 @@ asks for is where it is on the Xbox controller:
 Prefer the Switch's letters? The [debug menu](#debug-menu)'s **Buttons** setting has a **Switch layout**: the
 game's A is the Switch's A, B is B, X is X and Y is Y.
 
+Hold **−** and press **R3** (click the right stick) to hide or show the HUD; hold **−** and press **L3** for
+[photo mode](#photo-mode). A quick press of **−** alone still reaches the game.
+
 Hold **+ and −** together for one second to quit. Hold **ZL + ZR** and press **−** for the port's
 [debug menu](#debug-menu).
 
 To find where a problem comes from, hold one of these while the port starts: **L** turns the sound off,
-**R** uses the old CPU renderer (a still picture every few seconds, without the graphics chip), **ZR** keeps
-the graphics work on the game's own thread (no render thread). They last for that start only.
+**ZL** draws with OpenGL instead of deko3d, **R** uses the old CPU renderer (a still picture every few seconds,
+without the graphics chip), **ZR** keeps the graphics work on the game's own thread (no render thread). They last
+for that start only. If the picture looks wrong with deko3d, start once holding **ZL** and set the debug menu's
+**Renderer** to OpenGL (and please [tell us](#help-wanted-testers)).
+
+## Photo mode
+
+Hold **−** and press **L3** while you play (not in menus, cutscenes or loading): the game stops where it is, the HUD
+hides and a free camera takes over. A bar at the bottom shows the controls:
+
+| Control | What it does |
+|---|---|
+| Left stick | Move the camera |
+| Right stick | Look around |
+| **ZL** / **ZR** | Down / up |
+| **L** / **R** | Zoom out / in (up to 4x) |
+| D-pad left / right | The filter: none, black and white, sepia, comic, vintage, noir, vivid |
+| D-pad up | Hide or show the bar, for a clean picture |
+| **R3** | The camera back where it started |
+| **+**, or **−** + **L3** | Back to the game |
+| Capture button | Saves the picture in the console's album |
+
+The camera stays within about 20 metres of where photo mode opened, as the game only has the city around its own
+camera loaded. Opening photo mode and trying every filter unlock two of the port's achievements.
+
+## Achievements
+
+The game's own 40 awards (its pause menu's Awards: every pizza delivered, every token found, 25 balloons returned,
+the bosses beaten, the hero point ranks...) become achievements the moment the game gives them, and the port adds 14
+of its own from the game's statistics and from photo mode: 1,000 web swings, 1,000 jumps, a 20-hit combo, 10
+knocked-out enemies hung from lampposts, a swing from a helicopter, 100 bullets dodged, 10 falls into the water, 100
+pedestrians bumped into, 10 pizzas delivered, 1,000 enemies beaten, 50% and 100% of the game, photo mode and its
+filters. Each has a pixel-art icon of its own.
+
+A notice at the top of the screen shows each one as it unlocks, in the game's language (English, or Spanish when the
+game's text is Spanish). The debug menu's **Achievements** row lists them all: unlocked ones in colour with the day,
+the others in grey with how far along they are. They are kept in `sdmc:/config/SpiderMan2Xbox/achievements.txt`, for
+every save on the console; loading a save that already has awards unlocks them at once, with a single notice.
 
 ## Debug menu
 
@@ -368,22 +443,24 @@ game gets no input (press **+** first if you want the game paused). Changes are 
 | CRT filter | Off, Light, Strong | The picture as on an old CRT television, with any Screen choice: scanlines, the screen's red, green and blue stripes, a soft glow on bright parts and darker edges; Strong also curves the glass. |
 | Texture filtering | Standard, Anisotropic 4x, 8x, 16x | Streets and building fronts seen at a slant stay sharp in the distance. Much more work for the graphics chip in the city: if the frame rate drops, go back to Standard. |
 | Buttons | Xbox layout, Switch layout | Xbox layout maps the buttons by position, as on the Xbox's controller (the game's A is the bottom button, the Switch's B). Switch layout maps them by letter: the game's A is the Switch's A, B is B, X is X, Y is Y. |
+| HUD | Shown, Hidden | The game's HUD in play: health, the map, the prompts and the game's messages. **−** + **R3** changes it while you play. |
 | Vibration | Off, Low, Medium, High | The game's rumble on Joy-Con or a Pro Controller (the Switch Lite has no rumble of its own). A rumble the game leaves on stops after 2 seconds, and none runs while the menu is open or in the HOME menu. |
 | CPU clock | Auto (1785 MHz), Stock (1020 MHz), 1224, 1428, 1581, 1785 MHz | The game's translated code and the graphics driver run on the CPU. Auto keeps it at 1785 MHz while the game runs. |
 | GPU clock | Auto, Stock, 307.2, 384, 460.8, 614.4, 768 MHz | The graphics chip. Auto is 460.8 MHz (the highest Nintendo uses in handheld mode) at 480p in handheld mode, 768 MHz at 720p and docked. |
 | Memory clock | Auto (1600 MHz), Stock, 1331.2, 1600 MHz | 1600 MHz is the docked memory clock; Nintendo uses it in handheld mode too. |
 | Frame-rate counter | Off, FPS, Full | In the top left corner. Full adds the time of a frame, the draw calls, the clocks and the memory. |
 | Sound volume | 100% to 25%, Off | The game's sound, before the console's own volume. |
-| Renderer | GPU, CPU | CPU is many times slower: only to tell whether a fault in the picture comes from the GPU renderer. From the next start. |
+| Renderer | deko3d, OpenGL, CPU | deko3d is the Switch's own graphics API, with less work for the CPU than OpenGL. If a start on it stops in its first minute (a crash or a freeze), the next start uses OpenGL until you choose deko3d again. OpenGL is the renderer of 0.4.1 and before; CPU is many times slower, only to tell whether a fault in the picture comes from the GPU. From the next start. |
 | Render thread | On, Off | The graphics work on a core of their own (the sound has a third). From the next start. |
 | Start-up log | Off, On | The newest log lines on the start screen while the game loads, for a photo when it doesn't start. From the next start. |
+| Achievements | A: the list | Every achievement with its icon: the unlocked ones in colour with the day, the others with how far along they are. **Up/Down** scroll, **Left/Right** a page, **B** back. |
 | Update | A: check, install, restart | Asks GitHub for the newest version. A newer one is downloaded from its release (it counts among the release's downloads), unlocked here with your game's `default.xbe` like the installer page does, and put in place of the `.nro` (the old one kept as `SpiderMan2Xbox.nro.old`); A again restarts the port with it. Your saves and settings stay. Needs the internet. |
 
 The clocks only offer rates Nintendo's own performance profiles use. The console's own clocks come back
 while the port is in the HOME menu and when it closes, and the port puts yours back after docking or sleep.
 "Restore recommended settings" puts everything back to the defaults (the console's language, Auto voices, 480p, 4:3 with
-black sides, smooth upscaling, standard filtering, medium vibration, the Xbox button layout, Auto clocks, no counter, full volume, the GPU
-renderer on its own thread). The picture settings, the clocks and the vibration change at once, while you play. The
+black sides, smooth upscaling, standard filtering, medium vibration, the Xbox button layout, the HUD shown, Auto clocks, no
+counter, full volume, deko3d on its own thread). The picture settings, the clocks and the vibration change at once, while you play. The
 Auto clocks use more battery than the console's own: choose Stock for a longer battery life.
 
 ## Status
@@ -397,7 +474,8 @@ Auto clocks use more battery than the console's own: choose Stock for a longer b
 | Reading your copy: disc images and files | ✅ All formats checked byte for byte against the extracted files, on PC and ARM |
 | Playing on a Switch | ✅ Played on a Switch Lite, in handheld mode |
 | Speed | 🧪 0.1.0 played smoothly on a Switch Lite at 480p; 0.2.0 and 0.2.1 were reported slow, above all in 16:9, where their logs show the game waiting for the SD card. 0.2.2 removes 16:9's writes to the card and 0.2.3 takes every write to the card off the game's threads (Auto clocks, a lighter 16:9 and render scale came in 0.2.1); in 4:3 at 720p a tester's 0.2.1 held 30 frames a second. 0.3.0 was reported much slower: its log shows 28–30 frames a second between long pauses while shaders were built, after its shader list was thrown away; 0.3.1 keeps the list and drops a per-frame GPU measurement: to be confirmed on a console |
-| Picture | ✅ The Switch's GPU through OpenGL, every frame |
+| Picture | 🧪 New in 0.5.0: deko3d, the Switch's own graphics API, with OpenGL as an automatic backup. Every shader the game uses compiles for deko3d on a computer; not yet tried on a console. OpenGL (0.4.1's renderer, still in the debug menu): ✅ every frame |
+| Photo mode, HUD button, achievements | 🧪 New in 0.5.0: tried on a computer with the US game; not yet on a console |
 | 720p, 1080p, 16:9 | 🧪 New in 0.2.0, lighter in 0.2.1, the 16:9 map right in 0.3.0, the minimap, the cutscenes and the close view in 0.4.0; how fast they run on a console is to be measured |
 | Updates from the port | 🧪 New in 0.4.0: checked against GitHub and with locked files on a computer; not yet tried on a console |
 | Installer page | ✅ New in 0.3.0: unlocks the port in the browser, checked with every disc image format and split images; every version from 0.0.8 to 0.3.1 in its menu |
@@ -431,6 +509,8 @@ Reports in English or Spanish help most, with the `logs` folder:
 
 | What | How to help |
 |---|---|
+| ⚡ **deko3d** (new in 0.5.0) | Does the picture look right, and is it faster than OpenGL (the debug menu's counter, in the same place with each **Renderer**)? If it shows nothing or looks wrong, start holding **ZL** (OpenGL) and send the `logs` folder. |
+| 📸 **Photo mode, HUD, achievements** (new in 0.5.0) | Does − + L3 stop the game with the free camera, and does + bring it back? Do the achievements unlock when the game gives its awards? |
 | 📺 **Docked** | Play with the console in the dock, on a TV, and tell how it runs (the debug menu's counter shows the frame rate). |
 | 🖼️ **720p, 1080p, 16:9** | Try the new resolutions and screen shapes, the 16:9 close view too: the frame rate in a busy street, and anything that looks out of place (a HUD piece or a marker off where it should be in 16:9). |
 | 📳 **Vibration** | With Joy-Con or a Pro Controller: does it feel right, and does it ever keep going on its own? |
@@ -456,8 +536,8 @@ program. The Switch then runs the game's logic as its own code.
 
 What the game asks the Xbox for (the kernel, files, threads, Direct3D 8, DirectSound, the controllers) is
 answered by the port's own code, written for the Switch. The picture works much like a modern emulator's
-graphics: the game's Direct3D commands for the Xbox's GPU are turned into OpenGL for the Switch's GPU, with
-its shaders translated. See [How it works](docs/TECHNICAL.md).
+graphics: the game's Direct3D commands for the Xbox's GPU are turned into deko3d (or OpenGL) commands for the
+Switch's GPU, with its shaders translated. See [How it works](docs/TECHNICAL.md).
 </details>
 
 <details>
@@ -613,8 +693,10 @@ The game is the x86 program `default.xbe`, made for the Xbox's Pentium III and i
    timers, files (the disc's or the disc image's), Direct3D 8 with its push buffers and vertex programs,
    DirectSound and the controllers, as native code.
 3. **Fits the Xbox's 4 GB address space** into the memory a Switch homebrew program can have, in 256 MB slices.
-4. **Draws** the game's Direct3D commands with OpenGL on the Switch's GPU (Mesa's driver, from devkitPro): the
-   vertex programs and pixel combiners become shaders, the textures are decoded from the game's memory once.
+4. **Draws** the game's Direct3D commands on the Switch's GPU with deko3d, the console's own graphics API: the
+   vertex programs and pixel combiners become GLSL shaders, compiled for the GPU on the console by
+   [libuam](https://github.com/averne/libuam), and the textures are decoded from the game's memory once. OpenGL
+   (Mesa's driver, from devkitPro) is the backup.
 
 More in [docs/TECHNICAL.md](docs/TECHNICAL.md): the recompiler, the Switch layer, the disc image formats, the
 development tools and the source layout.
@@ -622,7 +704,8 @@ development tools and the source layout.
 ## Building from source
 
 `build.sh` does everything: it builds the PC tools, recompiles your `default.xbe` and builds the `.nro` with
-[devkitPro](https://devkitpro.org/wiki/Getting_Started)'s `switch-dev` tools and `switch-mesa` (OpenGL):
+[devkitPro](https://devkitpro.org/wiki/Getting_Started)'s `switch-dev` tools, `deko3d`, `switch-mesa` (OpenGL) and
+[libuam](https://github.com/averne/libuam), which it builds the first time:
 
 ```sh
 bash build.sh --copy-game "/path/to/your/Spider-Man 2.iso"     # or the game's folder, or default.xbe
@@ -653,8 +736,11 @@ Standing on the shoulders of others:
   and [**xemu**](https://github.com/xemu-project/xemu): finding the XDK's functions, and the reference for how the
   Xbox and its GPU behave.
 - [**libnx**](https://github.com/switchbrew/libnx) and the switchbrew community, [**devkitPro**](https://devkitpro.org)
-  (devkitA64, switch-tools, and the Switch port of [**Mesa**](https://mesa3d.org) the GPU renderer draws with) and
+  (devkitA64, switch-tools, and the Switch port of [**Mesa**](https://mesa3d.org), the OpenGL backup) and
   [**Atmosphère**](https://github.com/Atmosphere-NX/Atmosphere).
+- [**deko3d**](https://github.com/devkitPro/deko3d) by fincs, the Switch's graphics API the port draws with, and
+  [**libuam**](https://github.com/averne/libuam) by averne, deko3d's shader compiler as a library, which compiles
+  the port's shaders on the console.
 - [**sys-clk**](https://github.com/retronx-team/sys-clk): the clock rates of the Switch's performance configurations,
   which the debug menu's clock settings keep to.
 - The disc image formats: [**extract-xiso**](https://github.com/XboxDev/extract-xiso),

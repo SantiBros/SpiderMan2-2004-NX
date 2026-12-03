@@ -1,7 +1,8 @@
 #!/bin/bash
 # build.sh: SpiderMan2Xbox.nro from generated/game, the code xbe_recomp made from the player's own default.xbe.
 #   env: DEVKITPRO (/opt/devkitpro), JOBS (nproc), OUT (build-switch)
-# Needs devkitA64, libnx, switch-tools and switch-mesa (the GPU renderer's OpenGL). The .nro holds code derived from
+# Needs devkitA64, libnx, deko3d, switch-tools, switch-mesa (OpenGL, the second renderer) and libuam (deko3d's shader
+# compiler, tools/switch/build_libuam.sh). The .nro holds code derived from
 # the game: it is for the person who owns that copy, never to be shared.
 set -e
 R=$(cd "$(dirname "$0")/.." && pwd)
@@ -19,6 +20,8 @@ INC="-isystem $DKP/libnx/include -I$R/sdk/runtime -I$GEN"
 PORTLIBS=$DKP/portlibs/switch
 [ -f "$GEN/x86_func_mapping.cpp" ] || { echo "no recompiled code in $GEN: run xbe_recomp on your default.xbe first"; exit 1; }
 [ -f "$PORTLIBS/lib/libEGL.a" ] || { echo "OpenGL for the Switch is missing: install it with  sudo dkp-pacman -S switch-mesa"; exit 1; }
+[ -f "$DKP/libnx/lib/libdeko3d.a" ] || { echo "deko3d is missing: install it with  sudo dkp-pacman -S deko3d"; exit 1; }
+[ -f "$PORTLIBS/lib/libuam.a" ] || { echo "libuam is missing: build it with  bash tools/switch/build_libuam.sh"; exit 1; }
 mkdir -p "$OUT/gen" "$OUT/host"
 
 # recompiled code: each partition rebuilt when it is newer than its object
@@ -67,9 +70,17 @@ done
 wait
 
 [ -n "$NO_LINK" ] && exit 0
+# libuam carries its own copy of Mesa's GLSL compiler, as switch-mesa's libEGL does (another version): linked as one
+# object whose only global symbols are its uam_ functions (its COMDAT groups made plain sections first, or the final
+# link would drop them for Mesa's), so neither sees the other's
+if [ ! "$OUT/uam_private.o" -nt "$PORTLIBS/lib/libuam.a" ]; then
+    aarch64-none-elf-ld -r --force-group-allocation --whole-archive "$PORTLIBS/lib/libuam.a" -o "$OUT/uam_all.o"
+    aarch64-none-elf-objcopy -w --keep-global-symbol='uam_*' "$OUT/uam_all.o" "$OUT/uam_private.o"
+    rm -f "$OUT/uam_all.o"
+fi
 echo "link"
 $CXX -specs=$DKP/libnx/switch.specs $ARCH -Wl,--gc-sections -Wl,-Map,"$OUT/SpiderMan2Xbox.map" -o "$OUT/SpiderMan2Xbox.elf" \
-    "${objs[@]}" "$OUT"/gen/*.o -L$PORTLIBS/lib -L$DKP/libnx/lib -lEGL -lglapi -ldrm_nouveau -lnx
+    "${objs[@]}" "$OUT/uam_private.o" "$OUT"/gen/*.o -L$PORTLIBS/lib -L$DKP/libnx/lib -ldeko3d -lEGL -lglapi -ldrm_nouveau -lnx
 nacptool --create "Spider-Man 2 (Xbox)" "SantiBros" "$VERSION" "$OUT/SpiderMan2Xbox.nacp"
 elf2nro "$OUT/SpiderMan2Xbox.elf" "$OUT/SpiderMan2Xbox.nro" --icon="$R/switch/icon.jpg" --nacp="$OUT/SpiderMan2Xbox.nacp"
 ls -l "$OUT/SpiderMan2Xbox.nro"

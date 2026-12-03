@@ -5,13 +5,17 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
+#include <ctime>
 #include <functional>
 #include <string>
 #include <vector>
 
 #include "core/log.h"
+#include "game/achievements.h"
+#include "game/features.h"
 #include "game/language.h"
 #include "switch/clocks.h"
+#include "switch/icons.h"
 #include "switch/rumble.h"
 #include "switch/screen.h"
 #include "switch/settings.h"
@@ -40,7 +44,7 @@ struct Choice {
     std::string text;
     std::string note;  // in orange while it is chosen: what it costs
 };
-enum class Kind { Setting, Update, Restore, Close };
+enum class Kind { Setting, Achievements, Update, Restore, Close };
 struct Item {
     Kind kind = Kind::Setting;
     std::string label;
@@ -63,6 +67,8 @@ std::string g_flash;
 uint64_t g_flash_until = 0;
 bool g_dirty = true;                   // the menu needs drawing again
 uint64_t g_next_live = 0;              // the live numbers' next update
+bool g_list = false;                   // the achievements' list in place of the settings
+int g_list_top = 0;                    // its first row shown
 
 // the live numbers, every half a second
 struct Live {
@@ -266,6 +272,18 @@ void Build() {
                "Switch's B). Switch layout: by letter, so the game's A is the Switch's A, B is B, X is X and Y is Y.";
     g_items.push_back(btn);
 
+    Item hud;
+    hud.label = "HUD";
+    hud.get = [](const Settings& s) { return uint32_t(s.hud); };
+    hud.set = [](Settings& s, uint32_t v) {
+        s.hud = v != 0;
+        sm2::SetHudHidden(!s.hud);
+    };
+    hud.choices = {{1, "Shown", ""}, {0, "Hidden", "Health, the map, the prompts and the game's messages are not drawn."}};
+    hud.help = "The game's HUD in play. In the game, hold - and press R3 to hide or show it; - and L3 open photo "
+               "mode, which hides it too.";
+    g_items.push_back(hud);
+
     const char* above = "Above the console's own clock: more heat and battery use.";
     Item cpu;
     cpu.label = "CPU clock";
@@ -338,12 +356,23 @@ void Build() {
 
     Item ren;
     ren.label = "Renderer";
-    ren.get = [](const Settings& s) { return uint32_t(s.gpu_renderer); };
-    ren.set = [](Settings& s, uint32_t v) { s.gpu_renderer = v != 0; };
+    ren.get = [](const Settings& s) { return uint32_t(s.renderer); };
+    // choosing deko3d again tries it again after it failed
+    ren.set = [](Settings& s, uint32_t v) {
+        s.renderer = Renderer(v);
+        if (s.renderer == Renderer::Deko3d) s.deko3d_failed = false;
+    };
     ren.next_start = true;
-    ren.choices = {{1, "GPU", ""},
-                   {0, "CPU", "Many times slower: only to see whether a fault in the picture comes from the GPU renderer."}};
-    ren.help = "What draws the game. Holding R while the port starts picks the CPU renderer for that start only.";
+    const bool dk_off = CurrentSettings().renderer == Renderer::Deko3d && CurrentSettings().deko3d_failed;
+    ren.choices = {{uint32_t(Renderer::Deko3d), dk_off ? "deko3d (OpenGL now)" : "deko3d",
+                    dk_off ? "A start on deko3d stopped in its first minute, so OpenGL draws the game. Choose deko3d "
+                             "again (move away and back) to try it again."
+                           : ""},
+                   {uint32_t(Renderer::OpenGl), "OpenGL",
+                    "The renderer of 0.4.1 and before, through Mesa: slower than deko3d, for comparing."},
+                   {uint32_t(Renderer::Cpu), "CPU", "Many times slower: only to see whether a fault in the picture comes from the GPU renderer."}};
+    ren.help = "What draws the game. deko3d is the Switch's own graphics API: less work for the CPU than OpenGL. "
+               "If a start on it stops early, the next uses OpenGL. Held at start: ZL OpenGL, R the CPU renderer.";
     g_items.push_back(ren);
 
     Item rt;
@@ -366,6 +395,13 @@ void Build() {
                "a photo when the game doesn't start.";
     g_items.push_back(log);
 
+    Item ach;
+    ach.kind = Kind::Achievements;
+    ach.label = "Achievements";
+    ach.help = "The game's 40 awards and the port's own 14, unlocked as you play: A shows them all. Kept in "
+               "sdmc:/config/SpiderMan2Xbox/achievements.txt, for every save on this console.";
+    g_items.push_back(ach);
+
     Item upd;
     upd.kind = Kind::Update;
     upd.label = "Update";
@@ -378,8 +414,8 @@ void Build() {
     restore.kind = Kind::Restore;
     restore.label = "Restore recommended settings";
     restore.help = "The console's language and Auto voices, 480p, 4:3 with black sides, smooth upscaling, standard texture "
-                   "filtering, medium vibration, the Xbox button layout, Auto clocks, no counter, full volume, the "
-                   "GPU renderer on its own thread, no start-up log.";
+                   "filtering, medium vibration, the Xbox button layout, the HUD shown, Auto clocks, no counter, full "
+                   "volume, deko3d on its own thread, no start-up log.";
     g_items.push_back(restore);
 
     Item close;
@@ -440,6 +476,11 @@ void Activate(Item& it) {
         case Kind::Setting:
             Step(it, +1, true);
             break;
+        case Kind::Achievements:
+            g_list = true;
+            g_list_top = 0;
+            g_dirty = true;
+            break;
         case Kind::Update:
             update::Act();
             g_dirty = true;
@@ -448,6 +489,7 @@ void Activate(Item& it) {
             CurrentSettings() = DefaultSettings();
             SaveSettings();
             ApplyLive();
+            sm2::SetHudHidden(!CurrentSettings().hud);
             LOGI("debug menu: the recommended settings back");
             Flash("The recommended settings are back.");
             break;
@@ -459,7 +501,7 @@ void Activate(Item& it) {
 
 bool RestartPending() {
     const Settings &a = CurrentSettings(), &b = StartSettings();
-    return a.language != b.language || a.gpu_renderer != b.gpu_renderer || a.render_thread != b.render_thread ||
+    return a.language != b.language || a.renderer != b.renderer || a.render_thread != b.render_thread ||
            a.startup_log != b.startup_log;
 }
 
@@ -491,9 +533,68 @@ std::string LiveLine() {
     return b;
 }
 
+// the achievements' list, in the menu's panel: the game's awards first, then the port's
+constexpr int kListRows = 12;
+void DrawList() {
+    namespace ach = sm2::achievements;
+    std::vector<ach::Entry> list = ach::List();
+    const int row_h = 44, top = 96, h = top + kListRows * row_h + 64;
+    Canvas c;
+    c.Reset(kPanelW, uint32_t(h), kPanel);
+    c.Rect(0, 0, kPanelW, 4, kRed);
+    c.Rect(0, h - 1, kPanelW, h, kLine);
+    c.Rect(0, 0, 1, h, kLine);
+    c.Rect(kPanelW - 1, 0, kPanelW, h, kLine);
+    int x = c.Text(24, 22, "ACHIEVEMENTS", kWhite, 2);
+    char b[96];
+    std::snprintf(b, sizeof b, "%u of %u unlocked", ach::Unlocked(), ach::Total());
+    c.Text(x + 16, 38, b, kGray);
+    c.Text(24, 62, "Up/Down: scroll   Left/Right: a page   B: back", kGray);
+    const int n = int(list.size());
+    g_list_top = std::clamp(g_list_top, 0, std::max(0, n - kListRows));
+    for (int i = 0; i < kListRows && g_list_top + i < n; i++) {
+        const ach::Entry& e = list[size_t(g_list_top + i)];
+        const int y = top + i * row_h;
+        // its icon on a tile, bordered red (the game's awards) or amber (the port's) once unlocked, grey before
+        uint32_t mark = e.info->game_award ? kRed : kAmber;
+        icons::DrawTile(c, 24, y, e.info->id, 2, e.unlocked, mark);
+        c.Text(74, y + 2, Cp437(ach::Name(*e.info)), e.unlocked ? kWhite : kDim);
+        c.Text(74, y + 21, Cp437(ach::Desc(*e.info)), kGray);
+        std::string status;
+        if (e.unlocked && e.when > 0) {
+            time_t t = time_t(e.when);
+            struct tm tm_ = {};
+            localtime_r(&t, &tm_);
+            std::strftime(b, sizeof b, "%Y-%m-%d", &tm_);
+            status = b;
+        } else if (e.unlocked) {
+            status = "Unlocked";
+        } else if (e.info->goal > 1) {
+            std::snprintf(b, sizeof b, "%u / %u", e.progress, e.info->goal);
+            status = b;
+        }
+        if (!status.empty()) c.Text(kPanelW - 28 - TextWidth(status), y + 2, status, e.unlocked ? mark : kGray);
+    }
+    // more above or below
+    if (g_list_top > 0) c.Text(kPanelW - 44, top - 22, "\x1E", kAmber);
+    if (g_list_top + kListRows < n) c.Text(kPanelW - 44, top + kListRows * row_h - 4, "\x1F", kAmber);
+    c.Rect(20, h - 44, kPanelW - 20, h - 43, kLine);
+    c.Text(28, h - 32, "Red: the game's awards. Amber: the port's.", kGray);
+    const char* combo = "ZL + ZR + -";
+    c.Text(kPanelW - 24 - TextWidth(combo), h - 32, combo, kGray);
+    g_panel_h = h;
+    g_panel_y = std::max(0, (720 - h) / 2);
+    SetOverlay(1, c, g_panel_x, g_panel_y);
+    g_dirty = false;
+}
+
 void Draw() {
+    if (g_list) {
+        DrawList();
+        return;
+    }
     const int n = int(g_items.size());
-    const int row_h = 21, top = 88;
+    const int row_h = 19, top = 88;
     int separators = 0;
     for (int i = 1; i < n; i++)
         if (g_items[i].kind != Kind::Setting && g_items[i - 1].kind == Kind::Setting) separators++;
@@ -548,6 +649,10 @@ void Draw() {
                 c.Text(value_mid - value_half - 8, ty, "<", idx != 0 ? kAmber : kGray);
                 c.Text(value_mid + value_half - 8, ty, ">", idx != int(it.choices.size()) - 1 ? kAmber : kGray);
             }
+        } else if (it.kind == Kind::Achievements) {
+            char v[48];
+            std::snprintf(v, sizeof v, "%u of %u", sm2::achievements::Unlocked(), sm2::achievements::Total());
+            c.Text(value_mid - TextWidth(v) / 2, ty, v, kAmber);
         } else if (it.kind == Kind::Update) {
             std::string v = update::RowText();
             update::State st = update::Current();
@@ -609,6 +714,7 @@ void Open() {
 void Close() {
     if (!g_open) return;
     g_open = false;
+    g_list = false;
     g_block = true;  // until the buttons are let go
     SetOverlay(1, Canvas{}, 0, 0);
     LOGI("debug menu: closed");
@@ -728,7 +834,24 @@ void Update() {
     bool combo_now = (held & combo) == combo && (down & combo);
     if (!g_open) {
         if (combo_now) Open();
-    } else if (combo_now || (down & (HidNpadButton_B | HidNpadButton_Plus))) {
+    } else if (combo_now) {
+        Close();
+    } else if (g_list) {
+        // the achievements: Up/Down a row, Left/Right a page, B or + back to the settings
+        HidAnalogStickState l = padGetStickPos(&pad, 0);
+        const int t = 20000;
+        bool dir[4] = {(held & HidNpadButton_Up) || l.y > t, (held & HidNpadButton_Down) || l.y < -t,
+                       (held & HidNpadButton_Left) || l.x < -t, (held & HidNpadButton_Right) || l.x > t};
+        if (g_rep[0].Fire(dir[0], now)) g_list_top--, g_dirty = true;
+        if (g_rep[1].Fire(dir[1], now)) g_list_top++, g_dirty = true;
+        if (g_rep[2].Fire(dir[2], now)) g_list_top -= kListRows, g_dirty = true;
+        if (g_rep[3].Fire(dir[3], now)) g_list_top += kListRows, g_dirty = true;
+        if (down & (HidNpadButton_B | HidNpadButton_Plus)) g_list = false, g_dirty = true;
+        HidTouchScreenState touch = {};
+        bool touched = hidGetTouchScreenStates(&touch, 1) && touch.count > 0;
+        if (touched && !g_touching) g_touching = true;
+        else if (!touched && g_touching) g_touching = false, g_list = false, g_dirty = true;
+    } else if (down & (HidNpadButton_B | HidNpadButton_Plus)) {
         Close();
     } else {
         const int n = int(g_items.size());

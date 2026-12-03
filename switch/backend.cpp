@@ -134,6 +134,14 @@ public:
         static SwitchHost host;
         inner_ = glr::CreateBackend(&host);
         if (inner_->Init(w, h)) return true;
+        if (sw::UsingDeko3d()) {
+            LOGE("renderer: the GPU renderer did not start on deko3d");
+            inner_.reset();
+            if (sw::GlFallBackToOpenGl()) {
+                inner_ = glr::CreateBackend(&host);
+                if (inner_->Init(w, h)) return true;
+            }
+        }
         LOGE("renderer: the GPU renderer did not start");
         inner_.reset();
         sw::GlFallBack();

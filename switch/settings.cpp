@@ -138,7 +138,12 @@ void LoadSettings() {
             int n = std::atoi(v.c_str());
             if (n >= 0 && n <= 100) s.volume = uint32_t(n);
         } else if (k == "renderer") {
-            s.gpu_renderer = v != "cpu";
+            // "gpu" up to 0.4.1 (OpenGL then): deko3d now
+            s.renderer = v == "cpu" ? Renderer::Cpu : v == "opengl" || v == "gl" ? Renderer::OpenGl : Renderer::Deko3d;
+        } else if (k == "deko3d_failed") {
+            s.deko3d_failed = On(v, false);
+        } else if (k == "hud") {
+            s.hud = v != "hidden" && v != "off";
         } else if (k == "render_thread") {
             s.render_thread = On(v, true);
         } else if (k == "startup_log") {
@@ -184,7 +189,10 @@ void SaveSettings() {
       << "counter=" << (s.counter == Counter::Full ? "full" : s.counter == Counter::Fps ? "fps" : "off")
       << "         # the frame-rate counter: off, fps, full\n"
       << "volume=" << s.volume << "          # percent\n"
-      << "renderer=" << (s.gpu_renderer ? "gpu" : "cpu") << "        # gpu, cpu\n"
+      << "renderer=" << (s.renderer == Renderer::Cpu ? "cpu   " : s.renderer == Renderer::OpenGl ? "opengl" : "deko3d")
+      << "     # deko3d, opengl, cpu\n"
+      << "deko3d_failed=" << (s.deko3d_failed ? "yes" : "no ") << "  # deko3d stopped in its first minute: OpenGL until deko3d is chosen again\n"
+      << "hud=" << (s.hud ? "shown " : "hidden") << "          # the game's HUD in play (- and R3 change it)\n"
       << "render_thread=" << (s.render_thread ? "on" : "off") << "\n"
       << "startup_log=" << (s.startup_log ? "on" : "off") << "     # the log on screen while the game starts\n";
     std::string text = o.str();

@@ -1131,12 +1131,51 @@ HLE_STDCALL(D3DDevice_SetPixelShaderConstant, 3) {
 
 namespace {
 void TraceDraw(const char* kind, const void* vertex, uint32_t stride, uint32_t count);
+// DRAWSTACK="f f ...": each draw of those frames in the log with the code addresses found on the guest stack above
+// it (return addresses, and older ones), to find which of the title's functions drew what (test builds)
+void DrawStack(X86Context& ctx, const char* kind, uint32_t count) {
+#if !defined(__SWITCH__)
+    static const char* env = std::getenv("DRAWSTACK");
+    if (!env) return;
+    static std::vector<uint64_t> frames = [] {
+        std::vector<uint64_t> v;
+        for (const char* p = env; *p;) {
+            char* end;
+            unsigned long long f = std::strtoull(p, &end, 10);
+            if (end == p) break;
+            v.push_back(f);
+            p = end;
+        }
+        return v;
+    }();
+    const uint64_t now = g_presents.load();
+    if (std::find(frames.begin(), frames.end(), now) == frames.end()) return;
+    static uint64_t frame = ~0ull;
+    static uint32_t n = 0;
+    if (frame != now) frame = now, n = 0;
+    char line[512];
+    int len = std::snprintf(line, sizeof line, "drawstack %llu #%u %s %u vs %08X:", (unsigned long long)now, n++, kind, count,
+                            g_state.vs_handle);
+    int found = 0;
+    for (uint32_t i = 0; i < 512 && found < 20 && len < int(sizeof line) - 12; i++) {
+        if (!mem::IsCommitted(ctx.esp + i * 4)) break;  // past the stack's top
+        uint32_t v = R32(ctx.esp + i * 4);
+        if (v >= 0x11000 && v < 0x3BE8A0) len += std::snprintf(line + len, sizeof line - size_t(len), " %X", v), found++;
+    }
+    // into a file of its own: the log keeps 100 lines of one kind in 10 s
+    static FILE* out = std::fopen("drawstack.txt", "a");
+    if (out) std::fprintf(out, "%s\n", line), std::fflush(out);
+#else
+    (void)ctx, (void)kind, (void)count;
+#endif
+}
 // DRAWTRACE set: the draws are traced (test builds), else nothing is worked out for it
 const bool g_drawtrace = std::getenv("DRAWTRACE") != nullptr;
 }
 
 HLE_STDCALL(D3DDevice_DrawVertices, 3) {
     std::lock_guard<std::recursive_mutex> lock(g_lock);
+    DrawStack(ctx, "vb", a[2]);
     Walk(Dev(kDevPush));  // a visibility test begun since the last draw counts this one
     SyncDeferred();
     if (g_drawtrace && g_state.streams[0].vb && g_state.streams[0].stride)
@@ -1147,6 +1186,7 @@ HLE_STDCALL(D3DDevice_DrawVertices, 3) {
 
 HLE_STDCALL(D3DDevice_DrawIndexedVertices, 3) {
     std::lock_guard<std::recursive_mutex> lock(g_lock);
+    DrawStack(ctx, "ib", a[1]);
     Walk(Dev(kDevPush));
     SyncDeferred();
     const uint8_t* indices = a[2] ? static_cast<const uint8_t*>(HostPtr(a[2])) : nullptr;
@@ -1367,6 +1407,7 @@ void Walk(uint32_t end) {
 
 HLE_STDCALL(D3DDevice_DrawVerticesUP, 4) {
     std::lock_guard<std::recursive_mutex> lock(g_lock);
+    DrawStack(ctx, "up", a[1]);
     Walk(Dev(kDevPush));
     DrawUp(a[0], a[1], HostPtr(a[2]), a[3]);
     return 0;
@@ -1385,6 +1426,7 @@ static uint32_t g_push_constant = 0, g_push_slot = 0;
 
 HLE_STDCALL(D3DDevice_EndPush, 1) {
     std::lock_guard<std::recursive_mutex> lock(g_lock);
+    DrawStack(ctx, "push", 0);
     constexpr uint32_t kBeginEnd = 0x17FC, kInlineArray = 0x1818;
     static std::vector<uint32_t> vertices;
     uint32_t prim = 0;
@@ -1531,6 +1573,7 @@ void PushDraw(uint32_t prim, const PushArrays& arr, bool program, const std::vec
 
 HLE_STDCALL(D3DDevice_RunPushBuffer, 2) {
     std::lock_guard<std::recursive_mutex> lock(g_lock);
+    DrawStack(ctx, "pb", 0);
     Walk(Dev(kDevPush));
     SyncDeferred();
     uint32_t pb = a[0], fx = a[1];

@@ -160,7 +160,7 @@ parecidos):
 
 1. **Las herramientas de compilación:**
    ```sh
-   sudo apt install git cmake ninja-build g++ wget
+   sudo apt install git cmake ninja-build g++ wget meson bison flex python3-mako
    ```
 2. **Las herramientas de Switch de devkitPro** ([instrucciones de devkitPro](https://devkitpro.org/wiki/devkitPro_pacman), en inglés):
    ```sh
@@ -168,10 +168,11 @@ parecidos):
    chmod +x ./install-devkitpro-pacman
    sudo ./install-devkitpro-pacman
    sudo dkp-pacman -Sy
-   sudo dkp-pacman -S switch-dev switch-mesa
+   sudo dkp-pacman -S switch-dev switch-mesa deko3d dkp-meson-scripts
    ```
-   Pulsa Enter para aceptar todos los paquetes que ofrece. `switch-mesa` es OpenGL para la Switch, con el que
-   dibuja el renderizador por GPU.
+   Pulsa Enter para aceptar todos los paquetes que ofrece. `deko3d` es la API gráfica de la Switch, con la que
+   dibuja el port; `switch-mesa` es OpenGL para la Switch, su respaldo. El compilador arma libuam, el compilador de
+   shaders de deko3d, desde su código la primera vez (para eso son meson, bison, flex y python3-mako).
 
 ### En Windows, a mano
 
@@ -341,7 +342,7 @@ Los mensajes de la pantalla están en inglés:
 
 | Lo que ves | Qué hacer |
 |---|---|
-| **El compilador se detiene al instalar las herramientas** ("the build stopped" justo después de los paquetes de Ubuntu) | No pudo descargar las herramientas de devkitPro; desde la 0.2.3 dice por qué, y lo intenta tres veces. Comprueba que Linux tenga internet y vuelve a abrir el compilador; una VPN, un antivirus o una red que bloquee `apt.devkitpro.org` también lo causa, así que prueba otra red. A mano, en Ubuntu: `wget https://apt.devkitpro.org/install-devkitpro-pacman`, `chmod +x install-devkitpro-pacman`, `sudo ./install-devkitpro-pacman`, `sudo dkp-pacman -S switch-dev switch-mesa`, y luego el compilador otra vez. |
+| **El compilador se detiene al instalar las herramientas** ("the build stopped" justo después de los paquetes de Ubuntu) | No pudo descargar las herramientas de devkitPro; desde la 0.2.3 dice por qué, y lo intenta tres veces. Comprueba que Linux tenga internet y vuelve a abrir el compilador; una VPN, un antivirus o una red que bloquee `apt.devkitpro.org` también lo causa, así que prueba otra red. A mano, en Ubuntu: `wget https://apt.devkitpro.org/install-devkitpro-pacman`, `chmod +x install-devkitpro-pacman`, `sudo ./install-devkitpro-pacman`, `sudo dkp-pacman -S switch-dev switch-mesa deko3d dkp-meson-scripts`, y luego el compilador otra vez. |
 | **Game not found** | Tu juego no está en `switch/SpiderMan2Xbox/game/`, o está en una forma que el port no lee. La pantalla lista los archivos que encontró y por qué no puede usar cada uno. Mira [los formatos](#los-formatos-que-lee-el-port). |
 | **The data folder is missing** | El contenido de `data` está directamente en `game/`. Crea ahí una carpeta llamada `data` y mueve a ella `game.ini`, `movies`, `packs` y `sound`. |
 | **A different release of the game** | El código de juego de tu copia no es aquel a partir del cual se compiló el port (la pantalla dice sus regiones, su SHA-1 y su código de juego). Lo más probable es que se cierre: pulsa **+** para volver. Normalmente el compilador lo detecta; esto pasa cuando el `.nro` se compiló a partir de otra copia. |

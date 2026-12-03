@@ -3,6 +3,48 @@
 All notable changes to the port. 0.1.0 is the first version played on a Switch; the versions before it were test
 builds.
 
+## [0.5.0]
+
+**Photo mode, a button for the HUD, achievements, and the deko3d renderer.** Hold − and press L3 to stop the game
+under a free camera with zoom and six filters; hold − and press R3 to hide or show the HUD; the game's 40 awards and 14
+of the port's own are achievements, each with its own pixel-art icon; and the port draws with deko3d, the Switch's own
+graphics API, with OpenGL as an automatic backup.
+
+### Added
+- **Photo mode** (**−** + **L3**, while playing). The game's own pause stops the world, without its pause screen,
+  and a free camera takes over: the left stick moves it, the right stick looks, ZL and ZR go down and up, L and R zoom
+  (up to 4x), D-pad left and right pick a filter (black and white, sepia, comic, vintage, noir, vivid), D-pad up hides
+  the bar of controls for a clean picture, R3 puts the camera back, + (or − and L3 again) goes back to the game. The
+  view goes in through the camera's own setter, so the city's culling follows it; the camera stays within about 20
+  metres of where it started, as the game streams the city around its own camera. The HUD hides while it is open,
+  and the Switch's Capture button saves the picture. Asked for in menus, cutscenes or loading, a notice says it only
+  works while playing.
+- **The HUD hidden or shown** with **−** + **R3**, and in the debug menu's new **HUD** row; kept in `settings.ini`.
+  It is the game's own switch for its interface, a debug option the retail game still reads: the health, the map,
+  the prompts and the game's messages go, the menus and the pause screen stay. **−** alone still reaches the game,
+  as a short press when it is let go.
+- **Achievements.** The game's 40 awards (its pause menu's Awards) unlock as the game gives them, read from its own
+  script variables, and the port adds 14 from the game's statistics and photo mode: 1,000 web swings, 1,000 jumps, a
+  20-hit combo, 10 enemies hung from lampposts, swinging from a helicopter, 100 bullets dodged, 10 falls into the
+  water, 100 pedestrians bumped into, 10 pizzas delivered, 1,000 enemies beaten, 50% and 100% of the game, photo
+  mode and every filter. Each has a 16×16 pixel-art icon of its own (`tools/art/achievement_icons.py`). A notice with
+  the icon shows each as it unlocks, in English or, when the game's text is Spanish, in Spanish; the debug menu's
+  **Achievements** row lists them all, the unlocked ones in colour with the day and the others in grey with their
+  progress. They are kept in `sdmc:/config/SpiderMan2Xbox/achievements.txt` for every save on the console; a save
+  that already has awards unlocks them at once, with one notice.
+- **deko3d**, the Switch's own graphics API, draws the game: the GPU renderer's GL calls are answered by a GL layer on
+  deko3d (`gl/dk_gl.cpp`) instead of Mesa, for less work on the CPU. Its GLSL is made fit for deko3d and compiled on
+  the console by libuam, deko3d's shader compiler, and the compiled programs are kept in `cache/deko3d.cache`. Every
+  shader the game uses compiles for deko3d on a computer; deko3d itself is not yet tried on a console.
+- **OpenGL as the backup.** The debug menu's **Renderer** is now deko3d, OpenGL or CPU. If deko3d doesn't start, the
+  port uses OpenGL at once; if a start on deko3d stops in its first minute (a crash, a freeze, closed from HOME), the
+  next start uses OpenGL, and keeps to it until deko3d is chosen again in the menu. **ZL** held at start draws with
+  OpenGL for that start, a way back to the menu if deko3d's picture is wrong.
+
+### Building
+- The builder installs deko3d and devkitPro's meson scripts, and builds libuam (meson, bison, flex and Python's mako)
+  the first time. libnx 4.12.
+
 ## [0.4.1]
 
 **The European French, German and Spanish disc.** Its `default.xbe` turned out to be a later build of the game
