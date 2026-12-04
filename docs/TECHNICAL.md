@@ -113,8 +113,16 @@ Two backends take the draws:
   textures, are sampled through Catmull-Rom in the draw too). A 4:3 frame's sides can be the frame itself, zoomed to
   the screen's width, from a small mip level of a copy, blurred and dimmed, or a spider web drawn in the shader, in
   grey on dark red and blue or in the suit's colours (raised black webbing on red, a seam, blue beyond); a web is
-  drawn once for the screen's size and copied to the bars each frame. Anisotropic filtering goes on every
-  mipmapped linear sampler when asked for.
+  drawn once for the screen's size and copied to the bars each frame. The CRT TVs, comic book pages, the city at
+  night, newspaper pages and the game's interface frame are drawn the same way, all in `kSidesFragment` (its
+  `opts.x`, 2 to 9). `tools/art/side_previews.py` runs that shader on a computer (headless EGL) and keeps each
+  decoration's sides, small, in `switch/side_previews.inc` for the pre-launch menu's preview. Anisotropic filtering
+  goes on every mipmapped linear sampler when asked for.
+
+  **Letterboxed.** With **16:9 in 4:3**, the game draws its 16:9 picture as below (`app::Widescreen()` is true) and
+  `glr::Picture::letterbox` presents it in the 4:3 box instead of across the screen: the present shaders map the
+  middle three quarters of the box's height to the frame (`step.w`, `crt.z`) and draw black above and below, so the
+  CRT filter and the TV's tube cover the whole 4:3 picture, and the sides are drawn as for 4:3.
 
   **The game's 16:9 picture.** The engine has 16:9 display modes the retail game never lists (its start-up code
   fills the mode table with the 4:3 ones only), and its camera takes an aspect: 16:9 there keeps the horizontal
@@ -410,7 +418,49 @@ the game's code with), both on the game's thread.
 - **Original Mode** (`sm2::SetRemaster(false)`, from the pre-launch menu; `XBE_MODE=original` in the test builds):
   the pad hook returns at once, so none of the above runs and the game reads its pad unchanged, and the debug option
   `0x32` is never set. The picture settings the renderer reads are `sw::Effective()`'s: 480p, 4:3 with black sides,
-  smooth upscaling, no CRT filter, standard filtering, and Auto voices; `settings.ini` keeps the Remaster ones.
+  smooth upscaling, no CRT filter, standard filtering, no letterbox, the original HUD, and Auto voices;
+  `settings.ini` keeps the Remaster ones.
+- **HUD styles** ([`src/game/hud_style.cpp`](../src/game/hud_style.cpp), from the pad hook, Remaster Mode). The
+  gauge, its arcs and the emblem are one 256x256 DXT3 texture in the `GAME` region of `amalga_xb.pak`, `I_IGO_GAUGE`:
+  the ring at (0, 146)-(120, 256) drawn as the panel's `gauge_frame`, the emblem at (120, 96)-(184, 160) as
+  `gauge_icon_spidey` in the ring's middle, the health crescent at (160, 210)-(252, 256) over the ring's top half and
+  the meter's bowl at (24, 97)-(116, 143) under it (tinted). The game loads its blocks without the DDS header into
+  contiguous memory (0x82081E80 in the test builds' dumps). The port looks for them a 2 MB slice a frame, 8 bytes of
+  an emblem block every 16 bytes, checks the whole 64 KB against an FNV-1a hash of the game's own, keeps a copy, and
+  writes the chosen style over it, then `gpu::MarkDataDirty` makes the renderer upload it again. Every half second a
+  few blocks are compared: the game's own back (reloaded) is styled again, anything else is looked for again. A style
+  is made from the game's own pixels: regions cleared, recoloured from their brightness, the crescents redrawn from
+  their measured circles (an outer circle at (70, 95.6), radius 46.6, less an ellipse to its left), the mask icon
+  (61, 76) copied round into the ring for the portraits, a sharpen for HD; then a DXT3 encoder (the colours' main
+  axis, refined by least squares; the colour error where seen is about 1 of 255). `tools/test/hud_style_test.cpp`
+  writes every style as a picture. The test builds take `XBE_HUD_STYLE=n`, or `XBE_HUD_STYLE_CYCLE=frames`.
+- **Save states** ([`src/game/states.cpp`](../src/game/states.cpp), from the render hook, both modes). Spider-Man is
+  the game's `HERO` entity (`[0x00601DEC]`, vtable `0x00467BF0`, its name at +0x10); its po, the matrix of rows right,
+  up, forward and position at `[+0x0C]`, moves with him and his skeleton, the camera and the collision follow it. A
+  slot (`states/slotN.sm2s`: "SM2S", version 1, the time, `gv_num_current_story`, `gv_percent_total_complete`, the po
+  and the camera's view to world) is written as a new file then renamed. Loading checks the game is in play (as photo
+  mode does) and the chapter, then writes the po back and moves every exact copy of the old position's 12 bytes in
+  the game's memory (his collision's, the physics', the respawn point `spawn_pt`'s, the frame's copies) to the new
+  one, with the facing where a copy ends a matrix. The game also keeps the way he faces as a pair of equal angles
+  (atan2 of his forward's x and z, at `+0x6B18`) and turns his po back to it each frame, and the chase camera's own
+  angle sits at `+0x6AF8`: both are turned from what they are to what was saved. The camera's position is moved the
+  same way as his, every copy within 2 mm (some of the frame's copies are worked out apart and differ in the last
+  bits), the chase camera's own place among them, so it looks at him from where it did. The test builds save and
+  load slot 1 when a file `state_save` or `state_load` appears. A snapshot of the whole game can't be taken: the
+  translated code keeps the guest's registers in the host's (`__restrict` contexts) and its call chains on the host's
+  stacks.
+
+## The port's menus' languages
+
+[`switch/port_text.cpp`](../switch/port_text.cpp): the debug menu and the pre-launch menu are written in English, and
+`text::Tr()` looks each text up in a table of Spanish, French, German, Italian and Portuguese
+([`switch/port_text_table.inc`](../switch/port_text_table.inc)), made by `tools/text/make_table.py` from
+`tools/text/table_*.py` (the pre-launch menu's Spanish is its own code's `T(en, es)`, the achievements' their own).
+Texts put together from pieces (the update's messages, the menus' "Auto (English)") are matched against the table's
+lines with `%s` and translated part by part (`text::Message()`). The menus ask for their text as they draw, so a
+change of the **Menu language** shows at once. `tools/text/strings.py` lists every text the menus show and fails the
+generator if one lacks a language. The console font (code page 437) lacks ã, õ and most capitals with accents: they
+are made from the plain letters in `Font()` and put in place of unused control characters' glyphs.
 
 ## Test builds
 
@@ -513,6 +563,8 @@ src/game/swing_log.cpp   each web swing's direction and animations, in the log
 src/game/debug_hooks.cpp hooks that only log, for the test build
 src/game/features.cpp  the HUD button and photo mode
 src/game/achievements.cpp, gamevars.cpp  the achievements, from the game's script variables
+src/game/hud_style.cpp the HUD styles, made from the game's own HUD texture
+src/game/states.cpp    the debug menu's save states
 gl/                  the GPU renderer: OpenGL 4.3 (loader, GLSL translation, the backend), and dk_gl/dk_glsl: the
                      same GL calls on deko3d, its GLSL made fit for deko3d
 switch/              the Switch program: start-up, the pre-launch menu and the game's art, screen, debug menu,

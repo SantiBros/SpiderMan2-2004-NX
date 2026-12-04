@@ -10,7 +10,14 @@ enum class Counter { Off, Fps, Full };
 // (Suit, the web in Spider-Man's suit colours, Tv, a 70s CRT television, and Tv2000, a 2000s one, came later: the
 // values are kept). Wide: 16:9 with 4:3's height and more at the sides; WideClose: 16:9 with 4:3's width, closer, and
 // the HUD a tenth bigger
-enum class Screen { Black, Blur, Web, Wide, Suit, Tv, Tv2000, WideClose };
+// (new ones at the end: the values are the debug menu's and the renderer's)
+enum class Screen { Black, Blur, Web, Wide, Suit, Tv, Tv2000, WideClose, Comic, Skyline, Newspaper, Interface };
+// the game's 16:9 picture inside the 4:3 one, letterboxed (black above and below), for a 4:3 television showing the
+// middle of the Switch's picture: as the Xbox's own Letterbox setting did. Off, the wide view, or the close one
+enum class Letterbox { Off, Wide, Close };
+// the HUD's look in play: the game's own, or one of the styles of SM2 Enhanced's video, made at the start from the
+// player's copy's own HUD texture (src/game/hud_style.cpp)
+enum class HudStyle { Original, Game2002, Style2002, Psp2004, PspStyle2004, E3, Hd, HdAlt };
 enum class Rumble { Off, Low, Medium, High };
 // the CRT filter over the picture: off, light, or strong (curved glass too)
 enum class Crt { Off, Light, Strong };
@@ -32,6 +39,8 @@ struct Settings {
                                // code as language's (the next start)
     uint32_t resolution = 480; // the picture drawn this many pixels tall: 480 as the console, 720, 1080
     Screen screen = Screen::Black;
+    Letterbox letterbox = Letterbox::Off;  // with a 4:3 Screen: the game's 16:9 picture letterboxed in it
+    HudStyle hud_style = HudStyle::Original;
     bool sharp = false;        // the picture and the movies enlarged with a sharper filter
     Crt crt = Crt::Off;        // a CRT television's look over the picture
     uint32_t anisotropy = 1;   // textures' anisotropic filtering: 1 none, 2, 4, 8, 16
@@ -49,7 +58,12 @@ struct Settings {
     bool startup_log = false;  // the newest log lines on screen while the game starts (the next start)
     GameMode mode = GameMode::Remaster;  // the one chosen last, where the pre-launch menu starts
     std::string game_file;     // the copy of the game chosen in the pre-launch menu (its file or folder name)
+    uint32_t menu_language = 0;  // the port's menus (the debug menu, the pre-launch menu): 0 Auto (the Language
+                                 // setting's, or the console's: Portuguese too), else 1 English, 3 German, 4 French,
+                                 // 5 Spanish, 6 Italian, 7 Portuguese (the Xbox's codes)
+    uint32_t state_slot = 1;     // the debug menu's save state slot, 1 to kStateSlots
 };
+constexpr uint32_t kStateSlots = 8;
 
 // the recommended ones
 Settings DefaultSettings();

@@ -66,6 +66,7 @@ struct Art {
     Image bar_fade;   // I_BAR_FADE: the pause menu's top bar
     Panel frontend;   // LOADING_SCREEN: the front end (name entry, swing choice)
     Panel pause;      // PM_ALL: the pause menu
+    Image hud;        // I_IGO_GAUGE: the HUD's texture, for its styles' previews (optional)
     bool Ready() const;
 };
 

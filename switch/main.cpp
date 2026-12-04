@@ -9,6 +9,7 @@
 //   cache/                               the rest of the Xbox's hard disk and the shader list: safe to delete
 //   logs/                                sm2_NNN.log, what to send back when something goes wrong
 //   settings.ini                         the debug menu's settings (ZL + ZR + -)
+//   states/                              the debug menu's save states (slot1.sm2s to slot5.sm2s)
 // and a copy of save/ in sdmc:/config/SpiderMan2Xbox/save/, kept up to date (switch/saves)
 #include <switch.h>
 
@@ -37,6 +38,7 @@
 #include "switch/folders.h"
 #include "switch/game_art.h"
 #include "switch/launcher.h"
+#include "switch/port_text.h"
 #include "switch/notices.h"
 #include "switch/menu.h"
 #include "switch/rumble.h"
@@ -102,9 +104,10 @@ bool Ask(const char* title, const std::string& detail) {
 }
 
 // the console's language as the game's code (XC_LANGUAGE: 1 English, 3 German, 4 French, 5 Spanish, 6 Italian),
-// 0 for one the game doesn't have
-uint32_t ConsoleLanguage(std::string& name) {
+// 0 for one the game doesn't have; menus the same with Portuguese (7), which the port's menus have
+uint32_t ConsoleLanguage(std::string& name, uint32_t& menus) {
     uint32_t code = 0;
+    menus = 0;
     name = "unknown";
     if (R_FAILED(setInitialize())) return code;
     u64 lc = 0;
@@ -122,6 +125,8 @@ uint32_t ConsoleLanguage(std::string& name) {
             case SetLanguage_ES419: code = 5; break;
             default: break;
         }
+        menus = code;
+        if (lang == SetLanguage_PT || lang == SetLanguage_PTBR) menus = 7;
     }
     setExit();
     return code;
@@ -247,7 +252,9 @@ int main(int argc, char** argv) {
          sw::g_no_sound ? "off (L held)" : "on", IMAGE_XBE, kImageSha1);
     if (!renderer_note.empty()) LOGW("switch: %s", renderer_note.c_str());
     std::string console_name;
-    uint32_t console = ConsoleLanguage(console_name);
+    uint32_t console_menus = 0;
+    uint32_t console = ConsoleLanguage(console_name, console_menus);
+    sw::text::SetConsole(console_menus ? console_menus : 1);
     sw::menu::SetConsoleLanguage(console ? console : 1);
     sw::launcher::SetConsoleLanguage(console ? console : 1);
     kernel::g_language = sw::CurrentSettings().language ? sw::CurrentSettings().language : console ? console : 1;

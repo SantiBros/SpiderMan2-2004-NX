@@ -32,6 +32,9 @@ std::vector<Event> TakeEvents();
 bool HudHidden();
 void SetHudHidden(bool hidden);
 
+// Spider-Man in play: a level running, not paused, no cutscene, no front-end screen, no photo mode (save states)
+bool InPlay();
+
 // photo mode: the game paused under a free camera, without the HUD, with a filter over the picture
 bool PhotoOn();
 // 0 none, 1 black and white, 2 sepia, 3 comic, 4 vintage, 5 noir, 6 vivid

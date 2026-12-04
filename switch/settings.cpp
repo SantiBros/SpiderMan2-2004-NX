@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <sstream>
 
@@ -54,8 +55,31 @@ const char* ScreenKey(Screen v) {
         case Screen::Tv2000: return "4:3-tv2000";
         case Screen::Wide: return "16:9";
         case Screen::WideClose: return "16:9-close";
+        case Screen::Comic: return "4:3-comic";
+        case Screen::Skyline: return "4:3-skyline";
+        case Screen::Newspaper: return "4:3-newspaper";
+        case Screen::Interface: return "4:3-interface";
         default: return "4:3";
     }
+}
+struct Named {
+    const char* key;
+    uint32_t value;
+};
+constexpr Named kHudStyles[] = {{"original", uint32_t(HudStyle::Original)},   {"2002-game", uint32_t(HudStyle::Game2002)},
+                                {"2002-style", uint32_t(HudStyle::Style2002)}, {"2004-psp", uint32_t(HudStyle::Psp2004)},
+                                {"2004-psp-style", uint32_t(HudStyle::PspStyle2004)}, {"e3", uint32_t(HudStyle::E3)},
+                                {"hd", uint32_t(HudStyle::Hd)}, {"hd-alt", uint32_t(HudStyle::HdAlt)}};
+constexpr Named kMenuLanguages[] = {{"auto", 0}, {"en", 1}, {"de", 3}, {"fr", 4}, {"es", 5}, {"it", 6}, {"pt", 7}};
+const char* KeyOf(const Named* list, size_t n, uint32_t v) {
+    for (size_t i = 0; i < n; i++)
+        if (list[i].value == v) return list[i].key;
+    return list[0].key;
+}
+bool ValueOf(const Named* list, size_t n, const std::string& key, uint32_t& v) {
+    for (size_t i = 0; i < n; i++)
+        if (key == list[i].key) return v = list[i].value, true;
+    return false;
 }
 const char* RumbleKey(Rumble v) {
     switch (v) {
@@ -83,6 +107,8 @@ Settings Effective(const Settings& s) {
     Settings e = s;
     e.resolution = 480;
     e.screen = Screen::Black;
+    e.letterbox = Letterbox::Off;
+    e.hud_style = HudStyle::Original;
     e.sharp = false;
     e.crt = Crt::Off;
     e.anisotropy = 1;
@@ -127,7 +153,22 @@ void LoadSettings() {
             s.screen = v == "16:9" ? Screen::Wide : v == "16:9-close" ? Screen::WideClose : v == "4:3-blur" ? Screen::Blur : v == "4:3-web" ? Screen::Web
                                                                                         : v == "4:3-suit" ? Screen::Suit
                                                                                         : v == "4:3-tv"   ? Screen::Tv
-                                                                                        : v == "4:3-tv2000" ? Screen::Tv2000 : Screen::Black;
+                                                                                        : v == "4:3-tv2000" ? Screen::Tv2000
+                                                                                        : v == "4:3-comic" ? Screen::Comic
+                                                                                        : v == "4:3-skyline" ? Screen::Skyline
+                                                                                        : v == "4:3-newspaper" ? Screen::Newspaper
+                                                                                        : v == "4:3-interface" ? Screen::Interface : Screen::Black;
+        } else if (k == "letterbox") {
+            s.letterbox = v == "wide" || v == "on" ? Letterbox::Wide : v == "close" ? Letterbox::Close : Letterbox::Off;
+        } else if (k == "hud_style") {
+            uint32_t h;
+            if (ValueOf(kHudStyles, std::size(kHudStyles), v, h)) s.hud_style = HudStyle(h);
+        } else if (k == "menu_language") {
+            uint32_t m;
+            if (ValueOf(kMenuLanguages, std::size(kMenuLanguages), v, m)) s.menu_language = m;
+        } else if (k == "state_slot") {
+            int n = std::atoi(v.c_str());
+            if (n >= 1 && n <= int(kStateSlots)) s.state_slot = uint32_t(n);
         } else if (k == "upscaling") {
             s.sharp = v == "sharp";
         } else if (k == "crt") {
@@ -203,7 +244,12 @@ void SaveSettings() {
       << "voices=" << voices << "          # auto (the language's, if your copy has them), en, es, fr, de, it\n"
       << "resolution=" << s.resolution << "p" << (s.resolution < 1000 ? "      " : "     ")
       << "# 480p (the console's), 720p, 1080p\n"
-      << "screen=" << ScreenKey(s.screen) << "    # 4:3, 4:3-blur, 4:3-web, 4:3-suit, 4:3-tv2000, 4:3-tv (70s), 16:9, 16:9-close\n"
+      << "screen=" << ScreenKey(s.screen) << "    # 4:3, 4:3-blur, 4:3-web, 4:3-suit, 4:3-tv2000, 4:3-tv (70s), 4:3-comic,\n"
+         "                     # 4:3-skyline, 4:3-newspaper, 4:3-interface, 16:9, 16:9-close\n"
+      << "letterbox=" << (s.letterbox == Letterbox::Wide ? "wide " : s.letterbox == Letterbox::Close ? "close" : "off  ")
+      << "      # with a 4:3 screen, the 16:9 picture letterboxed in it: off, wide, close\n"
+      << "hud_style=" << KeyOf(kHudStyles, std::size(kHudStyles), uint32_t(s.hud_style))
+      << "   # original, 2002-game, 2002-style, 2004-psp, 2004-psp-style, e3, hd, hd-alt\n"
       << "upscaling=" << (s.sharp ? "sharp" : "smooth") << "  # smooth, sharp\n"
       << "crt=" << (s.crt == Crt::Light ? "light " : s.crt == Crt::Strong ? "strong" : "off   ") << "       # the CRT filter: off, light, strong\n"
       << "anisotropic=" << (s.anisotropy > 1 ? std::to_string(s.anisotropy) + "x" : std::string("off"))
@@ -223,7 +269,10 @@ void SaveSettings() {
       << "render_thread=" << (s.render_thread ? "on" : "off") << "\n"
       << "startup_log=" << (s.startup_log ? "on" : "off") << "     # the log on screen while the game starts\n"
       << "mode=" << (s.mode == GameMode::Original ? "original" : "remaster") << "       # the last one chosen at start: original, remaster\n"
-      << "game_file=" << s.game_file << "\n";
+      << "game_file=" << s.game_file << "\n"
+      << "menu_language=" << KeyOf(kMenuLanguages, std::size(kMenuLanguages), s.menu_language)
+      << "    # the port's menus: auto, en, es, fr, de, it, pt\n"
+      << "state_slot=" << s.state_slot << "         # the debug menu's save state slot, 1 to " << kStateSlots << "\n";
     std::string text = o.str();
     std::string tmp = std::string(kFile) + ".new";
     FILE* f = std::fopen(tmp.c_str(), "wb");

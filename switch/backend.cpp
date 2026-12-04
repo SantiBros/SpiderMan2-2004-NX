@@ -111,13 +111,19 @@ public:
         // the handheld screen has 720 rows: 1080p there would only be drawn to be shrunk, for half the frame rate
         if (p.height > 720 && appletGetOperationMode() != AppletOperationMode_Console) p.height = 720;
         int screen = sw::g_screen.load(std::memory_order_relaxed);
-        p.wide = screen == int(sw::Screen::Wide) || screen == int(sw::Screen::WideClose);
-        if (screen == int(sw::Screen::WideClose)) p.hud = app::kCloseHud;
+        p.wide = app::Widescreen();
+        // a 4:3 Screen with the 16:9 picture letterboxed in it
+        p.letterbox = p.wide && screen != int(sw::Screen::Wide) && screen != int(sw::Screen::WideClose);
+        if (app::WideClose()) p.hud = app::kCloseHud;
         p.sides = screen == int(sw::Screen::Blur) ? glr::Picture::Sides::Blur
                   : screen == int(sw::Screen::Web) ? glr::Picture::Sides::Web
                   : screen == int(sw::Screen::Suit) ? glr::Picture::Sides::Suit
                   : screen == int(sw::Screen::Tv)   ? glr::Picture::Sides::Tv
                   : screen == int(sw::Screen::Tv2000) ? glr::Picture::Sides::Tv2000
+                  : screen == int(sw::Screen::Comic) ? glr::Picture::Sides::Comic
+                  : screen == int(sw::Screen::Skyline) ? glr::Picture::Sides::Skyline
+                  : screen == int(sw::Screen::Newspaper) ? glr::Picture::Sides::Newspaper
+                  : screen == int(sw::Screen::Interface) ? glr::Picture::Sides::Interface
                                                     : glr::Picture::Sides::Black;
         p.sharp_movies = sw::g_sharp.load(std::memory_order_relaxed);
         p.crt = uint8_t(sw::g_crt.load(std::memory_order_relaxed));

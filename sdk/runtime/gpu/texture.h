@@ -50,6 +50,8 @@ bool CopySurfaceMemory(const Surface& src, const Surface& dst, uint32_t count, u
 
 // the title locked a resource, the next bind re-uploads it
 void MarkDirty(uint32_t resource);
+// the same by the data's address: the port wrote into a texture's memory (src/game/hud_style.cpp)
+void MarkDataDirty(uint32_t data_va);
 uint64_t DirtyEpoch(uint32_t data_va);
 
 // vertex declarations and pixel shader constant routing, both follow the XDK's definitions

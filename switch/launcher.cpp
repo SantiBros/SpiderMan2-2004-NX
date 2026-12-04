@@ -15,6 +15,8 @@
 #include "switch/art_draw.h"
 #include "switch/clocks.h"
 #include "switch/icons.h"
+#include "switch/launcher_preview.h"
+#include "switch/port_text.h"
 
 namespace sw::launcher {
 
@@ -42,23 +44,21 @@ constexpr char kGlyphUpDown = '/', kGlyphLeftRight = '.';
 
 constexpr float kScale = 1.5f, kSideX = 160.0f;  // 640x480 to the middle of 1280x720
 
-enum Tab { kFiles, kGraphics, kPerformance, kAchievements, kOptions, kTabs };
+// Screen & HUD (0.5.0): the picture's shape and sides, the CRT filter and the HUD, beside a preview of them
+enum Tab { kFiles, kGraphics, kScreen, kPerformance, kAchievements, kOptions, kTabs };
 
-bool Spanish() {
-    uint32_t code = CurrentSettings().language ? CurrentSettings().language : g_console_language;
-    return code == 5;
-}
-const char* T(const char* en, const char* es) { return Spanish() ? es : en; }
-
-const char* LanguageName(uint32_t code) {
-    switch (code) {
-        case 3: return "Deutsch";
-        case 4: return "Français";
-        case 5: return "Español";
-        case 6: return "Italiano";
-        default: return "English";
+// the menu's text: written here in English and Spanish, the other languages from the port's table
+// (switch/port_text); the Menu language setting chooses
+bool Spanish() { return text::Current() == text::kEs; }
+const char* T(const char* en, const char* es) {
+    switch (text::Current()) {
+        case text::kEn: return en;
+        case text::kEs: return es;
+        default: return text::Tr(en);
     }
 }
+
+const char* LanguageName(uint32_t code) { return text::NativeName(text::FromCode(code)); }
 
 std::string Mhz(uint32_t hz) {
     char b[24];
@@ -73,12 +73,13 @@ Renderer EffectiveRenderer(const Settings& s) {
     return s.renderer == Renderer::Deko3d && s.deko3d_failed ? Renderer::OpenGl : s.renderer;
 }
 
-// a copy's kind ("CCI in 2 parts, whole disc") in Spanish
+// a copy's kind ("CCI in 2 parts, whole disc") in the menu's language
 std::string KindText(const std::string& kind) {
-    if (!Spanish()) return kind;
+    if (text::Current() == text::kEn) return kind;
     std::string s = kind;
-    auto swap = [&](const char* a, const char* b) {
-        for (size_t at; (at = s.find(a)) != std::string::npos;) s.replace(at, std::strlen(a), b);
+    auto swap = [&](const char* a, const char* es) {
+        const char* to = T(a, es);
+        for (size_t at = 0; (at = s.find(a, at)) != std::string::npos; at += std::strlen(to)) s.replace(at, std::strlen(a), to);
     };
     swap("folder", "carpeta");
     swap(" parts", " partes");
@@ -271,26 +272,6 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         res.help = T("How many pixels the game is drawn with.", "Con cuántos píxeles se dibuja el juego.");
         rows.push_back(res);
 
-        Row scr;
-        scr.label = T("Screen", "Pantalla");
-        scr.remaster = true;
-        scr.get = [](const Settings& s) { return uint32_t(s.screen); };
-        scr.set = [](Settings& s, uint32_t v) { s.screen = Screen(v); };
-        scr.opts = {{uint32_t(Screen::Black), T("4:3, black sides", "4:3, lados negros"), ""},
-                    {uint32_t(Screen::Blur), T("4:3, blurred sides", "4:3, lados borrosos"), ""},
-                    {uint32_t(Screen::Web), T("4:3, web sides", "4:3, lados de telaraña"), ""},
-                    {uint32_t(Screen::Suit), T("4:3, suit sides", "4:3, lados del traje"), ""},
-                    {uint32_t(Screen::Tv2000), T("4:3, 2000s TV", "4:3, TV de los 2000"), ""},
-                    {uint32_t(Screen::Tv), T("4:3, 70s TV", "4:3, TV de los 70"), ""},
-                    {uint32_t(Screen::Wide), T("16:9, wide view", "16:9, vista amplia"),
-                     T("The game's own hidden 16:9 camera: more of the city at the sides.",
-                       "La cámara 16:9 oculta del propio juego: más ciudad a los lados.")},
-                    {uint32_t(Screen::WideClose), T("16:9, close view", "16:9, vista cercana"),
-                     T("The game's camera across the width: everything a third bigger.",
-                       "La cámara del juego a lo ancho: todo un tercio más grande.")}};
-        scr.help = T("The picture's shape and what goes at its sides.", "La forma de la imagen y lo que va a sus lados.");
-        rows.push_back(scr);
-
         Row up;
         up.label = T("Upscaling", "Escalado");
         up.remaster = true;
@@ -300,17 +281,6 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         up.help = T("How the picture is enlarged to the screen: Sharp keeps more detail, Smooth is softer, as on a TV.",
                     "Cómo se agranda la imagen a la pantalla: Nítido conserva más detalle, Suave es más blando, como en una TV.");
         rows.push_back(up);
-
-        Row crt;
-        crt.label = T("CRT filter", "Filtro CRT");
-        crt.remaster = true;
-        crt.get = [](const Settings& s) { return uint32_t(s.crt); };
-        crt.set = [](Settings& s, uint32_t v) { s.crt = Crt(v); };
-        crt.opts = {{uint32_t(Crt::Off), T("Off", "No"), ""}, {uint32_t(Crt::Light), T("Light", "Suave"), ""},
-                    {uint32_t(Crt::Strong), T("Strong", "Fuerte"), ""}};
-        crt.help = T("The picture as on an old CRT television: scanlines and the tube's glow.",
-                     "La imagen como en un televisor CRT antiguo: líneas de barrido y el brillo del tubo.");
-        rows.push_back(crt);
 
         Row af;
         af.label = T("Texture filtering", "Filtrado de texturas");
@@ -324,6 +294,78 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         af.help = T("Streets seen at a slant stay sharp in the distance.", "Las calles vistas de lado se ven nítidas a lo lejos.");
         rows.push_back(af);
 
+        Row fps;
+        fps.label = T("Frame-rate counter", "Contador de FPS");
+        fps.get = [](const Settings& s) { return uint32_t(s.counter); };
+        fps.set = [](Settings& s, uint32_t v) { s.counter = Counter(v); };
+        fps.opts = {{uint32_t(Counter::Off), T("Off", "No"), ""}, {uint32_t(Counter::Fps), "FPS", ""},
+                    {uint32_t(Counter::Full), T("Full", "Completo"), ""}};
+        fps.help = T("In the top left corner, beside the picture, in both modes.",
+                     "En la esquina superior izquierda, junto a la imagen, en los dos modos.");
+        rows.push_back(fps);
+        return rows;
+    }
+    if (t == kScreen) {
+        Row scr;
+        scr.label = T("Screen", "Pantalla");
+        scr.remaster = true;
+        scr.get = [](const Settings& s) { return uint32_t(s.screen); };
+        scr.set = [](Settings& s, uint32_t v) { s.screen = Screen(v); };
+        scr.opts = {{uint32_t(Screen::Black), T("4:3, black sides", "4:3, lados negros"), ""},
+                    {uint32_t(Screen::Blur), T("4:3, blurred sides", "4:3, lados borrosos"), ""},
+                    {uint32_t(Screen::Web), T("4:3, web sides", "4:3, lados de telaraña"), ""},
+                    {uint32_t(Screen::Suit), T("4:3, suit sides", "4:3, lados del traje"), ""},
+                    {uint32_t(Screen::Tv2000), T("4:3, 2000s TV", "4:3, TV de los 2000"), ""},
+                    {uint32_t(Screen::Tv), T("4:3, 70s TV", "4:3, TV de los 70"), ""},
+                    {uint32_t(Screen::Comic), T("4:3, comic book", "4:3, cómic"),
+                     T("Comic book pages: panels in ink, colours printed in dots, speed lines, an impact burst.",
+                       "Páginas de cómic: viñetas en tinta, colores impresos en puntos, líneas de velocidad, un impacto.")},
+                    {uint32_t(Screen::Skyline), T("4:3, city at night", "4:3, ciudad de noche"),
+                     T("New York at night: the moon, lit windows, searchlights and the river.",
+                       "Nueva York de noche: la luna, ventanas encendidas, reflectores y el río.")},
+                    {uint32_t(Screen::Newspaper), T("4:3, newspaper", "4:3, periódico"),
+                     T("Newspaper pages on a desk: the masthead, headlines, columns and a photo of the rooftops.",
+                       "Páginas de periódico en una mesa: la cabecera, titulares, columnas y una foto de las azoteas.")},
+                    {uint32_t(Screen::Interface), T("4:3, game interface", "4:3, interfaz del juego"),
+                     T("A frame in the game's own menus' navy and steel, with yellow trim.",
+                       "Un marco con el azul marino y el acero de los menús del juego, con detalles amarillos.")},
+                    {uint32_t(Screen::Wide), T("16:9, wide view", "16:9, vista amplia"),
+                     T("The game's own hidden 16:9 camera: more of the city at the sides.",
+                       "La cámara 16:9 oculta del propio juego: más ciudad a los lados.")},
+                    {uint32_t(Screen::WideClose), T("16:9, close view", "16:9, vista cercana"),
+                     T("The game's camera across the width: everything a third bigger.",
+                       "La cámara del juego a lo ancho: todo un tercio más grande.")}};
+        scr.help = T("The picture's shape and what goes at its sides.", "La forma de la imagen y lo que va a sus lados.");
+        rows.push_back(scr);
+
+        Row lb;
+        lb.label = T("16:9 in 4:3", "16:9 en 4:3");
+        lb.remaster = true;
+        lb.get = [](const Settings& s) { return uint32_t(s.letterbox); };
+        lb.set = [](Settings& s, uint32_t v) { s.letterbox = Letterbox(v); };
+        const bool wide = CurrentSettings().screen == Screen::Wide || CurrentSettings().screen == Screen::WideClose;
+        const char* lb_note = wide ? T("Screen is 16:9 now: this works with a 4:3 Screen.", "Pantalla está en 16:9: esto va con una Pantalla 4:3.") : "";
+        lb.opts = {{uint32_t(Letterbox::Off), T("Off", "No"), ""},
+                   {uint32_t(Letterbox::Wide), T("Wide view", "Vista amplia"),
+                    wide ? lb_note : T("The game's 16:9 picture inside the 4:3 one: nothing stretched or cut.",
+                                       "La imagen 16:9 del juego dentro de la 4:3: nada estirado ni cortado.")},
+                   {uint32_t(Letterbox::Close), T("Close view", "Vista cercana"),
+                    wide ? lb_note : T("The close 16:9 view, letterboxed the same way.", "La vista 16:9 cercana, con bandas igual.")}};
+        lb.help = T("For a 4:3 TV showing the middle of the Switch's picture, as the Xbox's Letterbox setting.",
+                    "Para una TV 4:3 que muestra el centro de la imagen de la Switch, como el ajuste Letterbox de Xbox.");
+        rows.push_back(lb);
+
+        Row crt;
+        crt.label = T("CRT filter", "Filtro CRT");
+        crt.remaster = true;
+        crt.get = [](const Settings& s) { return uint32_t(s.crt); };
+        crt.set = [](Settings& s, uint32_t v) { s.crt = Crt(v); };
+        crt.opts = {{uint32_t(Crt::Off), T("Off", "No"), ""}, {uint32_t(Crt::Light), T("Light", "Suave"), ""},
+                    {uint32_t(Crt::Strong), T("Strong", "Fuerte"), ""}};
+        crt.help = T("The picture as on an old CRT television: scanlines and the tube's glow.",
+                     "La imagen como en un televisor CRT antiguo: líneas de barrido y el brillo del tubo.");
+        rows.push_back(crt);
+
         Row hud;
         hud.label = "HUD";
         hud.remaster = true;
@@ -334,15 +376,27 @@ std::vector<Row> Menu::Impl::Rows(int t) {
                      "En el juego, mantén - y pulsa R3 para ocultarlo o mostrarlo; - y L3 abren el modo foto.");
         rows.push_back(hud);
 
-        Row fps;
-        fps.label = T("Frame-rate counter", "Contador de FPS");
-        fps.get = [](const Settings& s) { return uint32_t(s.counter); };
-        fps.set = [](Settings& s, uint32_t v) { s.counter = Counter(v); };
-        fps.opts = {{uint32_t(Counter::Off), T("Off", "No"), ""}, {uint32_t(Counter::Fps), "FPS", ""},
-                    {uint32_t(Counter::Full), T("Full", "Completo"), ""}};
-        fps.help = T("In the top left corner, beside the picture, in both modes.",
-                     "En la esquina superior izquierda, junto a la imagen, en los dos modos.");
-        rows.push_back(fps);
+        Row hs;
+        hs.label = T("HUD style", "Estilo del HUD");
+        hs.remaster = true;
+        hs.get = [](const Settings& s) { return uint32_t(s.hud_style); };
+        hs.set = [](Settings& s, uint32_t v) { s.hud_style = HudStyle(v); };
+        hs.opts = {{uint32_t(HudStyle::Original), "Original", ""},
+                   {uint32_t(HudStyle::Game2002), T("2002 Game", "Juego 2002"),
+                    T("The 2002 game's: a portrait with a web-line bar, flat colours.", "El del juego de 2002: un retrato con una barra de telaraña, colores planos.")},
+                   {uint32_t(HudStyle::Style2002), T("2002 Style", "Estilo 2002"),
+                    T("The ring dark grey with the mask in it, thicker arcs.", "El anillo gris oscuro con la máscara dentro, arcos más gruesos.")},
+                   {uint32_t(HudStyle::Psp2004), "2004 PSP",
+                    T("The 2004 PSP game's: the mask in a thin ring, health in green.", "El del juego de PSP de 2004: la máscara en un anillo fino, la salud en verde.")},
+                   {uint32_t(HudStyle::PspStyle2004), T("2004 PSP Style", "Estilo PSP 2004"),
+                    T("The game's ring with the mask in it, health in green.", "El anillo del juego con la máscara dentro, la salud en verde.")},
+                   {uint32_t(HudStyle::E3), "E3",
+                    T("The E3 build's: a silver ring with the emblem in it, salmon red health.", "El de la versión del E3: un anillo plateado con el emblema dentro, la salud rojo salmón.")},
+                   {uint32_t(HudStyle::Hd), "HD", T("The game's own HUD, cleaner and sharper.", "El HUD del propio juego, más limpio y nítido.")},
+                   {uint32_t(HudStyle::HdAlt), T("HD, red", "HD, rojo"), T("The HD HUD with its ring in red.", "El HUD HD con el anillo en rojo.")}};
+        hs.help = T("The HUD's look, as the HUD packs made for the game, drawn from your copy's own HUD.",
+                    "El aspecto del HUD, como los packs de HUD hechos para el juego, dibujado a partir del de tu copia.");
+        rows.push_back(hs);
         return rows;
     }
     if (t == kPerformance) {
@@ -432,6 +486,16 @@ std::vector<Row> Menu::Impl::Rows(int t) {
                       "Los menús y subtítulos del juego. Auto sigue el idioma de la consola.");
         rows.push_back(lang);
 
+        Row ml;
+        ml.label = T("Menu language", "Idioma de los menús");
+        ml.get = [](const Settings& s) { return s.menu_language; };
+        ml.set = [](Settings& s, uint32_t v) { s.menu_language = v; };
+        ml.opts = {{0, std::string("Auto (") + LanguageName(text::CodeOf(text::Auto())) + ")", ""}};
+        for (uint32_t code : {1u, 5u, 4u, 3u, 6u, 7u}) ml.opts.push_back({code, LanguageName(code), ""});
+        ml.help = T("This menu's and the debug menu's language. Auto: the game's language, or the console's.",
+                    "El idioma de este menú y del menú de depuración. Auto: el del juego, o el de la consola.");
+        rows.push_back(ml);
+
         Row voices;
         voices.label = T("Voices", "Voces");
         voices.remaster = true;
@@ -496,6 +560,8 @@ std::vector<Row> Menu::Impl::Rows(int t) {
             CurrentSettings() = DefaultSettings();
             CurrentSettings().mode = keep.mode;
             CurrentSettings().game_file = keep.game_file;
+            CurrentSettings().menu_language = keep.menu_language;
+            CurrentSettings().state_slot = keep.state_slot;
             SaveSettings();
             flash = T("Recommended settings restored", "Ajustes recomendados restaurados");
         };
@@ -823,11 +889,11 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
     }
 
     // the settings: the pause menu's tabs at the top, its heading, its list
-    static const char* kTabEn[kTabs] = {"Game file", "Graphics", "Performance", "Achievements", "Options"};
-    static const char* kTabEs[kTabs] = {"Archivo", "Gráficos", "Rendimiento", "Logros", "Opciones"};
-    static const char* kHeadEn[kTabs] = {"Game file", "Graphics", "Performance", "Achievements", "Options"};
-    static const char* kHeadEs[kTabs] = {"Archivo del juego", "Gráficos", "Rendimiento", "Logros", "Opciones"};
-    auto tab_name = [&](int t) { return Up(Spanish() ? kTabEs[t] : kTabEn[t], neue); };
+    static const char* kTabEn[kTabs] = {"Game file", "Graphics", "Screen & HUD", "Performance", "Achievements", "Options"};
+    static const char* kTabEs[kTabs] = {"Archivo", "Gráficos", "Pantalla y HUD", "Rendimiento", "Logros", "Opciones"};
+    static const char* kHeadEn[kTabs] = {"Game file", "Graphics", "Screen & HUD", "Performance", "Achievements", "Options"};
+    static const char* kHeadEs[kTabs] = {"Archivo del juego", "Gráficos", "Pantalla y HUD", "Rendimiento", "Logros", "Opciones"};
+    auto tab_name = [&](int t) { return Up(T(kTabEn[t], kTabEs[t]), neue); };
     const int prev = (tab + kTabs - 1) % kTabs, next = (tab + 1) % kTabs;
     auto centred = [&](const art::Font& f, const std::string& s, float cx, float y, uint32_t c, float size) {
         float w = art::TextWidth(f, s, size);
@@ -839,13 +905,14 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
     centred(neue, tab_name(tab), 320, 46, kWhite, fit(tab_name(tab), 104));
     hot.push_back({centred(neue, tab_name(next), 478, 46, kGrey, fit(tab_name(next), 150)), kNextTab});
 
-    std::string head = Up(Spanish() ? kHeadEs[tab] : kHeadEn[tab], serp);
+    std::string head = Up(T(kHeadEn[tab], kHeadEs[tab]), serp);
     p.TextOutlined(serp, 320 - art::TextWidth(serp, head) / 2, 74, head, kWhite, kEdge);
 
     std::string sub;
     char buf[96];
     if (tab == kFiles) sub = T("Your copy of the game", "Tu copia del juego");
     else if (tab == kGraphics) sub = T("API and picture", "API e imagen");
+    else if (tab == kScreen) sub = T("Its shape, its sides and the HUD", "Su forma, sus lados y el HUD");
     else if (tab == kPerformance) sub = T("The Switch's clocks", "Los relojes de la Switch");
     else if (tab == kOptions) sub = T("Language, sound and controls", "Idioma, sonido y controles");
     else {
@@ -867,8 +934,8 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
             icons::DrawTile(out, int(kSideX + 78 * kScale), int((y + 3) * kScale), e.info->id, 2, e.unlocked,
                             e.info->game_award ? 0xFF2E10C8u : 0xFF40C8FFu);
             const int lang = Spanish() ? 1 : 0;
-            p.Text(neue, 110, y + 2, Up(e.info->name[lang], neue), e.unlocked ? kWhite : kGrey, 0.9f);
-            std::string desc = Up(e.info->desc[lang], neue);
+            p.Text(neue, 110, y + 2, Up(lang ? e.info->name[1] : text::Tr(e.info->name[0]), neue), e.unlocked ? kWhite : kGrey, 0.9f);
+            std::string desc = Up(lang ? e.info->desc[1] : text::Tr(e.info->desc[0]), neue);
             while (desc.size() > 4 && art::TextWidth(neue, desc, 0.72f) > 330) desc = desc.substr(0, desc.size() - 4) + "...";
             p.Text(neue, 110, y + 17, desc, kDim, 0.72f);
             std::string status;
@@ -903,17 +970,20 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
         int& s = sel[tab];
         s = std::clamp(s, 0, std::max(0, int(rows.size()) - 1));
         const float rh = 21;
+        // Screen & HUD: the rows at the left, the preview at the right
+        const bool preview = tab == kScreen;
+        const float row_r = preview ? 334 : 570, tsize = preview ? 0.82f : 0.95f;
         for (size_t i = 0; i < rows.size(); i++) {
             const Row& r = rows[i];
             const float y = list_y + i * rh;
             const bool on = int(i) == s;
             if (on) {
                 // the pause menu's highlight: a light band with the bright line at its foot
-                p.Fill(70, y - 2, 570, y + rh - 3, Argb(46, 255, 255, 255));
-                p.Fill(70, y + rh - 4, 570, y + rh - 3, Argb(140, 255, 255, 255));
+                p.Fill(70, y - 2, row_r, y + rh - 3, Argb(46, 255, 255, 255));
+                p.Fill(70, y + rh - 4, row_r, y + rh - 3, Argb(140, 255, 255, 255));
             }
-            p.Fill(70, y + rh - 3, 570, y + rh - 2, Argb(40, 255, 255, 255));
-            row_rects.push_back(Rect{70, y - 2, 570, y + rh - 2});
+            p.Fill(70, y + rh - 3, row_r, y + rh - 2, Argb(40, 255, 255, 255));
+            row_rects.push_back(Rect{70, y - 2, row_r, y + rh - 2});
             float x = 82;
             if (r.type == Row::kCopy || r.type == Row::kInfo) {
                 // the pause menu's square: ticked for the copy chosen
@@ -924,28 +994,49 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
             }
             const uint32_t col = !r.enabled ? kGrey : on ? kYellow : kWhite;
             std::string label = Up(r.label, neue);
-            float lsize = 0.95f;
-            const float max_label = r.type == Row::kInfo ? 450 : 250;
+            float lsize = tsize;
+            const float max_label = r.type == Row::kInfo ? 450 : preview ? 120 : 250;
             while (label.size() > 4 && art::TextWidth(neue, label, lsize) > max_label) label = label.substr(0, label.size() - 4) + "...";
             float lw = p.Text(neue, x, y, label, col, lsize);
-            if (r.remaster) p.Text(neue, x + lw + 6, y + 3, Up(T("Remaster", "Remaster"), neue), Argb(255, 150, 120, 40), 0.65f);
+            if (r.remaster && !preview) p.Text(neue, x + lw + 6, y + 3, Up(T("Remaster", "Remaster"), neue), Argb(255, 150, 120, 40), 0.65f);
             std::string value = r.type == Row::kChoice ? (r.Index() >= 0 ? r.opts[size_t(r.Index())].text : "?") : r.value;
             value = Up(value, neue);
-            float vw = art::TextWidth(neue, value, 0.95f);
-            float vx = 546 - vw;
-            p.Text(neue, vx, y, value, !r.enabled ? kGrey : on ? kWhite : kLight, 0.95f);
+            float vsize = tsize;
+            // a long value made smaller to fit beside its label
+            const float room = row_r - 24 - (x + lw + 14);
+            if (art::TextWidth(neue, value, vsize) > room) vsize = std::max(0.6f, vsize * room / art::TextWidth(neue, value, vsize));
+            float vw = art::TextWidth(neue, value, vsize);
+            float vx = row_r - 24 - vw;
+            p.Text(neue, vx, y + (tsize - vsize) * 8, value, !r.enabled ? kGrey : on ? kWhite : kLight, vsize);
             if (on && r.type == Row::kChoice) {
                 // the pause menu's arrows on either side of the value
                 int idx = r.Index();
                 const uint32_t off = Argb(255, 90, 90, 100);
                 const uint32_t left = idx > 0 ? 0xFFFFFFFFu : off, right = idx + 1 < int(r.opts.size()) ? 0xFFFFFFFFu : off;
-                const float ax = vx - 12 - 249, bx = 551 - 380, ay = y + 4 - 51;
+                const float ax = vx - 12 - 249, bx = row_r - 19 - 380, ay = y + 4 - 51;
                 p.DrawElement(art->pause, "arrow05", nullptr, ax, ay);
                 p.DrawElement(art->pause, "arrow01", nullptr, ax, ay, left);
                 p.DrawElement(art->pause, "arrow07", nullptr, bx, ay);
                 p.DrawElement(art->pause, "arrow03", nullptr, bx, ay, right);
-                value_rect = Rect{vx - 20, y - 2, 570, y + rh - 2};
+                value_rect = Rect{vx - 20, y - 2, row_r, y + rh - 2};
             }
+        }
+        if (preview && art->hud.w) {
+            // the picture as these settings show it: the whole screen, or the HUD close up while its rows are chosen
+            const bool hud_rows = !rows.empty() && (rows[size_t(s)].label == "HUD" || rows[size_t(s)].label == T("HUD style", "Estilo del HUD"));
+            constexpr int kW = 336, kH = 189;
+            const int ox = int(kSideX + 342 * kScale), oy = int(list_y * kScale);
+            std::vector<uint32_t> pic(size_t(kW) * kH);
+            DrawPreview(*art, CurrentSettings(), hud_rows ? PreviewView::Hud : PreviewView::Screen, pic.data(), kW, kH);
+            for (int yy = 0; yy < kH; yy++) std::copy_n(pic.data() + size_t(yy) * kW, kW, out.px.data() + size_t(oy + yy) * 1280 + ox);
+            // a thin frame, the pause menu's grey
+            p.Fill(341.3f, list_y - 0.7f, 342 + kW / kScale + 0.7f, list_y, Argb(160, 200, 205, 220));
+            p.Fill(341.3f, list_y + kH / kScale, 342 + kW / kScale + 0.7f, list_y + kH / kScale + 0.7f, Argb(160, 200, 205, 220));
+            p.Fill(341.3f, list_y, 342, list_y + kH / kScale, Argb(160, 200, 205, 220));
+            p.Fill(342 + kW / kScale, list_y, 342 + kW / kScale + 0.7f, list_y + kH / kScale, Argb(160, 200, 205, 220));
+            std::string cap = Up(hud_rows ? T("Preview: the HUD, close up", "Vista previa: el HUD, de cerca")
+                                          : T("Preview: the whole screen", "Vista previa: la pantalla entera"), neue);
+            p.Text(neue, 342 + (kW / kScale - art::TextWidth(neue, cap, 0.7f)) / 2, list_y + kH / kScale + 4, cap, kDim, 0.7f);
         }
         // the chosen row's words: its help, then what its choice does
         if (!rows.empty()) {
@@ -1000,15 +1091,15 @@ void Menu::Impl::DrawPlain(Canvas& out) {
         text(80, 640, T("A: start   Y: settings   + and - held: quit", "A: empezar   Y: ajustes   + y - mantenidos: salir"), kGray);
         return;
     }
-    static const char* kEn[kTabs] = {"Game file", "Graphics", "Performance", "Achievements", "Options"};
-    static const char* kEs[kTabs] = {"Archivo", "Gráficos", "Rendimiento", "Logros", "Opciones"};
+    static const char* kEn[kTabs] = {"Game file", "Graphics", "Screen & HUD", "Performance", "Achievements", "Options"};
+    static const char* kEs[kTabs] = {"Archivo", "Gráficos", "Pantalla y HUD", "Rendimiento", "Logros", "Opciones"};
     int x = 64;
-    for (int t = 0; t < kTabs; t++) x = text(x, 110, Spanish() ? kEs[t] : kEn[t], t == tab ? kSel : kGray) + 32;
+    for (int t = 0; t < kTabs; t++) x = text(x, 110, T(kEn[t], kEs[t]), t == tab ? kSel : kGray) + 24;
     if (tab == kAchievements) {
         auto list = sm2::achievements::List();
         for (int i = 0; i < 12 && ach_top + i < int(list.size()); i++) {
             const auto& e = list[size_t(ach_top + i)];
-            text(64, 160 + i * 34, std::string(e.unlocked ? "[x] " : "[ ] ") + e.info->name[Spanish() ? 1 : 0], e.unlocked ? kText : kGray);
+            text(64, 160 + i * 34, std::string(e.unlocked ? "[x] " : "[ ] ") + (Spanish() ? e.info->name[1] : text::Tr(e.info->name[0])), e.unlocked ? kText : kGray);
         }
     } else {
         std::vector<Row> rows = Rows(tab);

@@ -23,10 +23,15 @@ struct Picture {
     bool wide = false;
     // in it, what is drawn flat this much bigger (the close view's HUD and menus: 1.1), but movies
     float hud = 1.0f;
+    // with wide: the 16:9 picture shown letterboxed in a 4:3 one, black above and below it, the sides as chosen (for a
+    // 4:3 television showing the middle of the screen, as the Xbox's Letterbox setting)
+    bool letterbox = false;
     // a 4:3 picture's sides: black, the picture blurred, or a pattern; Suit: the web in the suit's colours; Tv: a 70s
     // CRT television's cabinet and controls, the picture with a tube's rounded corners and scanlines; Tv2000: a 2000s
-    // one, silver, with stereo speakers and A/V inputs, its tube flat-faced
-    enum class Sides : uint8_t { Black, Blur, Web, Suit, Tv, Tv2000 } sides = Sides::Black;
+    // one, silver, with stereo speakers and A/V inputs, its tube flat-faced. Comic: comic book pages, panels in ink and
+    // halftone colours; Skyline: the city at night; Newspaper: newspaper pages on a desk; Interface: a frame in the
+    // game's own menus' navy and steel
+    enum class Sides : uint8_t { Black, Blur, Web, Suit, Tv, Tv2000, Comic, Skyline, Newspaper, Interface } sides = Sides::Black;
     // a CRT's look over the picture: 0 off, 1 light, 2 strong (curved glass too): scanlines, an aperture grille, the
     // glow of bright parts, darker edges
     uint8_t crt = 0;

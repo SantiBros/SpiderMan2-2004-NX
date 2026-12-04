@@ -310,6 +310,8 @@ bool Load(const ReadFn& read, uint64_t size, Art& out, std::string& why) {
             image(r, "I_US_STRENGTHUPGRADE", out.upgrade))
             break;
     }
+    // the HUD's texture, for the HUD styles' previews: without it they are left out
+    if (game.Find("I_IGO_GAUGE", kDds)) image(game, "I_IGO_GAUGE", out.hud);
     why.clear();
     return out.Ready();
 }

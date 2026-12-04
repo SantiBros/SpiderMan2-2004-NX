@@ -13,9 +13,12 @@
 #include "core/log.h"
 #include "game/achievements.h"
 #include "game/features.h"
+#include "game/hud_style.h"
 #include "game/language.h"
+#include "game/states.h"
 #include "switch/clocks.h"
 #include "switch/icons.h"
+#include "switch/port_text.h"
 #include "switch/rumble.h"
 #include "switch/screen.h"
 #include "switch/settings.h"
@@ -44,10 +47,12 @@ struct Choice {
     std::string text;
     std::string note;  // in orange while it is chosen: what it costs
 };
-enum class Kind { Setting, Achievements, Update, Restore, Close };
+enum class Kind { Setting, SaveState, LoadState, Achievements, Update, Restore, Close };
+// the menu's words are kept in English and shown in the menu language (switch/port_text): every one through Show()
 struct Item {
     Kind kind = Kind::Setting;
     std::string label;
+    bool gap = false;         // a line above it: a group of its own
     std::function<uint32_t(const Settings&)> get;
     std::function<void(Settings&, uint32_t)> set;
     std::vector<Choice> choices;
@@ -110,16 +115,11 @@ int g_value_x0 = 0, g_value_mid = 0;
 bool g_touching = false;
 int g_touch_x = 0, g_touch_y = 0;
 
-const char* LanguageName(uint32_t code) {
-    switch (code) {
-        case 1: return "English";
-        case 3: return "Deutsch";
-        case 4: return "Fran\x87" "ais";
-        case 5: return "Espa\xA4" "ol";
-        case 6: return "Italiano";
-        default: return "English";
-    }
-}
+// in its own words, UTF-8 (7: Portuguese, the menus' only)
+const char* LanguageName(uint32_t code) { return text::NativeName(text::FromCode(code)); }
+
+// what the menu shows: the English translated into the menu language, in the font's code page
+std::string Show(const std::string& en) { return Cp437(text::Message(en)); }
 
 // in the menu's sentences
 const char* EnglishName(uint32_t code) {
@@ -163,6 +163,17 @@ void Build() {
     mode.help = "Chosen at every start, in the pre-launch menu. Original: the game as it was released on the Xbox, "
                 "none of the port's additions. Remaster: photo mode, the HUD button, achievements, the picture settings.";
     g_items.push_back(mode);
+
+    // the port's menus' own language, at once
+    Item ml;
+    ml.label = "Menu language";
+    ml.get = [](const Settings& s) { return s.menu_language; };
+    ml.set = [](Settings& s, uint32_t v) { s.menu_language = v; };
+    ml.choices = {{0, std::string("Auto (") + LanguageName(text::CodeOf(text::Auto())) + ")", ""}};
+    for (uint32_t code : {1u, 5u, 4u, 3u, 6u, 7u}) ml.choices.push_back({code, LanguageName(code), ""});
+    ml.help = "This menu's and the pre-launch menu's language, at once. Auto: the game's Language setting, or the "
+              "console's language (Portuguese too).";
+    g_items.push_back(ml);
 
     Item lang;
     lang.label = "Language";
@@ -225,6 +236,16 @@ void Build() {
                       {uint32_t(Screen::Tv), "4:3, 70s CRT TV",
                        "An old television: a wooden cabinet with its knobs and speaker, the picture with a tube's "
                        "rounded corners and scanlines."},
+                      {uint32_t(Screen::Comic), "4:3, comic book pages",
+                       "Comic book pages at the sides: panels in black ink, flat colours printed in dots, speed lines and an "
+                       "impact burst."},
+                      {uint32_t(Screen::Skyline), "4:3, city at night",
+                       "New York at night at the sides: the moon, three rows of buildings with lit windows, searchlights and "
+                       "the river."},
+                      {uint32_t(Screen::Newspaper), "4:3, newspaper pages",
+                       "Newspaper pages on a desk: the masthead, headlines, columns of type and a photo of the rooftops."},
+                      {uint32_t(Screen::Interface), "4:3, game interface",
+                       "A frame in the game's own menus' navy and steel, with cut corners, yellow trim and screws."},
                       {uint32_t(Screen::Wide), "16:9, wide view",
                        "The game's own wide camera: more of the city at the sides, nothing stretched. The HUD and "
                        "menus stay 4:3 in the middle; the letterboxed cutscenes fill the width."},
@@ -234,6 +255,24 @@ void Build() {
     screen.help = "The picture keeps its shape: 4:3 with something at the sides, or the game's hidden 16:9 mode "
                   "across the whole screen, wide or close.";
     g_items.push_back(screen);
+
+    Item lb;
+    lb.label = "16:9 in 4:3";
+    lb.remaster = true;
+    lb.get = [](const Settings& s) { return uint32_t(s.letterbox); };
+    lb.set = [](Settings& s, uint32_t v) { s.letterbox = Letterbox(v); };
+    const bool wide_screen = CurrentSettings().screen == Screen::Wide || CurrentSettings().screen == Screen::WideClose;
+    const char* lb_wide = wide_screen ? "The Screen setting is 16:9 now: this one works with a 4:3 Screen." : "";
+    lb.choices = {{uint32_t(Letterbox::Off), "Off", ""},
+                  {uint32_t(Letterbox::Wide), "Wide view",
+                   wide_screen ? lb_wide
+                               : "The game's 16:9 picture inside the 4:3 one, black above and below: nothing stretched or "
+                                 "cut, the HUD and menus in their places."},
+                  {uint32_t(Letterbox::Close), "Close view",
+                   wide_screen ? lb_wide : "The close 16:9 view letterboxed the same way, the HUD and menus a tenth bigger."}};
+    lb.help = "For a 4:3 television showing the middle of the Switch's picture, as the Xbox's Letterbox setting: the "
+              "game's 16:9 mode in the 4:3 picture, with any 4:3 Screen choice and resolution.";
+    g_items.push_back(lb);
 
     Item up;
     up.label = "Upscaling";
@@ -302,6 +341,27 @@ void Build() {
     hud.help = "The game's HUD in play. In the game, hold - and press R3 to hide or show it; - and L3 open photo "
                "mode, which hides it too.";
     g_items.push_back(hud);
+
+    Item hs;
+    hs.label = "HUD style";
+    hs.remaster = true;
+    hs.get = [](const Settings& s) { return uint32_t(s.hud_style); };
+    hs.set = [](Settings& s, uint32_t v) { s.hud_style = HudStyle(v); };
+    hs.choices = {{uint32_t(HudStyle::Original), "Original", ""},
+                  {uint32_t(HudStyle::Game2002), "2002 Game",
+                   "The 2002 game's: a portrait with a web-line bar, flat white and red bars."},
+                  {uint32_t(HudStyle::Style2002), "2002 Style",
+                   "The ring dark grey with the mask in it, a thicker white arc and a darker red one."},
+                  {uint32_t(HudStyle::Psp2004), "2004 PSP",
+                   "The 2004 PSP game's: the mask in a thin dark ring, a thin white arc, health in green."},
+                  {uint32_t(HudStyle::PspStyle2004), "2004 PSP Style", "The game's ring with the mask in it, health in green."},
+                  {uint32_t(HudStyle::E3), "E3",
+                   "The E3 build's: a silver ring with the emblem in it, a yellow arc inside it, salmon red health."},
+                  {uint32_t(HudStyle::Hd), "HD", "The game's own HUD redrawn cleaner and sharper."},
+                  {uint32_t(HudStyle::HdAlt), "HD, alternative colour", "The HD HUD with its ring in red."}};
+    hs.help = "The HUD's look, as the HUD packs made for the game: made from your copy's own HUD texture when the game "
+              "starts, changed at once.";
+    g_items.push_back(hs);
 
     const char* above = "Above the console's own clock: more heat and battery use.";
     Item cpu;
@@ -414,6 +474,49 @@ void Build() {
                "a photo when the game doesn't start.";
     g_items.push_back(log);
 
+    // save states: a slot, and saving or loading it
+    auto slot_text = [](uint32_t n) {
+        sm2::states::Slot st = sm2::states::Describe(int(n));
+        char b[96];
+        if (!st.used) {
+            std::snprintf(b, sizeof b, "%u: empty", n);
+        } else if (!st.usable) {
+            std::snprintf(b, sizeof b, "%u: unusable", n);
+        } else {
+            time_t t = time_t(st.when);
+            struct tm tm_ = {};
+            localtime_r(&t, &tm_);
+            char when[32];
+            std::strftime(when, sizeof when, "%m-%d %H:%M", &tm_);
+            std::snprintf(b, sizeof b, "%u: %s", n, when);
+        }
+        return std::string(b);
+    };
+    Item slot;
+    slot.label = "State slot";
+    slot.gap = true;
+    slot.get = [](const Settings& s) { return s.state_slot; };
+    slot.set = [](Settings& s, uint32_t v) { s.state_slot = v; };
+    for (uint32_t n = 1; n <= uint32_t(sm2::states::kSlots); n++) slot.choices.push_back({n, slot_text(n), ""});
+    slot.help = "Save states, as the Wind Waker HD port's: where Spider-Man stands, his facing and the camera, kept in "
+                "one of five slots beside the port (states/), never in the game's saves. A slot loads in the chapter it "
+                "was made in.";
+    g_items.push_back(slot);
+
+    Item save;
+    save.kind = Kind::SaveState;
+    save.label = "Save state";
+    save.help = "A saves where Spider-Man is now in the chosen slot, over what it had. Only while you play: not in menus, "
+                "cutscenes or loading.";
+    g_items.push_back(save);
+
+    Item load;
+    load.kind = Kind::LoadState;
+    load.label = "Load state";
+    load.help = "A puts Spider-Man back where the chosen slot was saved, facing the same way, the camera behind him. The "
+                "story, your progress and the game's saves stay as they are.";
+    g_items.push_back(load);
+
     Item ach;
     ach.kind = Kind::Achievements;
     ach.label = "Achievements";
@@ -470,8 +573,9 @@ void SetIndex(Item& it, int i) {
     SaveSettings();
     if (!it.next_start) ApplyLive();
     g_dirty = true;
-    // the languages' rows say what the other one gives: made again (it is not used after this)
-    if (it.label == "Language" || it.label == "Voices") Build();
+    // the languages' rows say what the other one gives, the 16:9 in 4:3 row what the Screen allows: made again (it
+    // is not used after this)
+    if (it.label == "Language" || it.label == "Voices" || it.label == "Menu language" || it.label == "Screen") Build();
 }
 
 void Flash(const std::string& s);
@@ -494,7 +598,7 @@ void Step(Item& it, int dir, bool wrap) {
 
 void Flash(const std::string& s) {
     g_flash = s;
-    g_flash_until = NowMs() + 2500;
+    g_flash_until = NowMs() + (s.size() > 60 ? 4500 : 2500);
     g_dirty = true;
 }
 
@@ -514,16 +618,33 @@ void Activate(Item& it) {
             update::Act();
             g_dirty = true;
             break;
+        case Kind::SaveState:
+        case Kind::LoadState: {
+            const bool save = it.kind == Kind::SaveState;
+            const int slot = int(CurrentSettings().state_slot);
+            if (sm2::states::Pending()) break;
+            if (!save && !sm2::states::Describe(slot).used) {
+                Flash(text::Format("Slot %d is empty.", slot));
+                break;
+            }
+            sm2::states::Request(save, slot);
+            LOGI("debug menu: %s state %d", save ? "save" : "load", slot);
+            Flash(text::Format(save ? "Saving to slot %d..." : "Loading slot %d...", slot));
+            break;
+        }
         case Kind::Restore: {
             Settings keep = CurrentSettings();
             CurrentSettings() = DefaultSettings();
             CurrentSettings().mode = keep.mode;
             CurrentSettings().game_file = keep.game_file;
+            CurrentSettings().menu_language = keep.menu_language;
+            CurrentSettings().state_slot = keep.state_slot;
             SaveSettings();
             ApplyLive();
             sm2::SetHudHidden(!CurrentSettings().hud);
             LOGI("debug menu: the recommended settings back");
             Flash("The recommended settings are back.");
+            Build();
             break;
         }
         case Kind::Close:
@@ -561,7 +682,7 @@ std::vector<std::string> Wrap(const std::string& s, size_t chars) {
 
 std::string LiveLine() {
     char b[160];
-    std::snprintf(b, sizeof b, "Now: %.1f FPS, %.1f ms a frame, %.0f draws", g_live.fps, g_live.ms,
+    std::snprintf(b, sizeof b, text::Tr("Now: %.1f FPS, %.1f ms a frame, %.0f draws"), g_live.fps, g_live.ms,
                   g_live.draws_per_frame);
     return b;
 }
@@ -572,17 +693,19 @@ void DrawList() {
     namespace ach = sm2::achievements;
     std::vector<ach::Entry> list = ach::List();
     const int row_h = 44, top = 96, h = top + kListRows * row_h + 64;
+    // the achievements' own names and descriptions: English or Spanish, as the game's (its two in the port)
+    const int lang = text::Current() == text::kEs ? 1 : 0;
     Canvas c;
     c.Reset(kPanelW, uint32_t(h), kPanel);
     c.Rect(0, 0, kPanelW, 4, kRed);
     c.Rect(0, h - 1, kPanelW, h, kLine);
     c.Rect(0, 0, 1, h, kLine);
     c.Rect(kPanelW - 1, 0, kPanelW, h, kLine);
-    int x = c.Text(24, 22, "ACHIEVEMENTS", kWhite, 2);
+    int x = c.Text(24, 22, Show("ACHIEVEMENTS"), kWhite, 2);
     char b[96];
-    std::snprintf(b, sizeof b, "%u of %u unlocked", ach::Unlocked(), ach::Total());
-    c.Text(x + 16, 38, b, kGray);
-    c.Text(24, 62, "Up/Down: scroll   Left/Right: a page   B: back", kGray);
+    std::snprintf(b, sizeof b, text::Tr("%u of %u unlocked"), ach::Unlocked(), ach::Total());
+    c.Text(x + 16, 38, Cp437(b), kGray);
+    c.Text(24, 62, Show("Up/Down: scroll   Left/Right: a page   B: back"), kGray);
     const int n = int(list.size());
     g_list_top = std::clamp(g_list_top, 0, std::max(0, n - kListRows));
     for (int i = 0; i < kListRows && g_list_top + i < n; i++) {
@@ -591,8 +714,8 @@ void DrawList() {
         // its icon on a tile, bordered red (the game's awards) or amber (the port's) once unlocked, grey before
         uint32_t mark = e.info->game_award ? kRed : kAmber;
         icons::DrawTile(c, 24, y, e.info->id, 2, e.unlocked, mark);
-        c.Text(74, y + 2, Cp437(ach::Name(*e.info)), e.unlocked ? kWhite : kDim);
-        c.Text(74, y + 21, Cp437(ach::Desc(*e.info)), kGray);
+        c.Text(74, y + 2, Cp437(lang ? e.info->name[1] : text::Tr(e.info->name[0])), e.unlocked ? kWhite : kDim);
+        c.Text(74, y + 21, Cp437(lang ? e.info->desc[1] : text::Tr(e.info->desc[0])), kGray);
         std::string status;
         if (e.unlocked && e.when > 0) {
             time_t t = time_t(e.when);
@@ -601,7 +724,7 @@ void DrawList() {
             std::strftime(b, sizeof b, "%Y-%m-%d", &tm_);
             status = b;
         } else if (e.unlocked) {
-            status = "Unlocked";
+            status = Show("Unlocked");
         } else if (e.info->goal > 1) {
             std::snprintf(b, sizeof b, "%u / %u", e.progress, e.info->goal);
             status = b;
@@ -612,13 +735,47 @@ void DrawList() {
     if (g_list_top > 0) c.Text(kPanelW - 44, top - 22, "\x1E", kAmber);
     if (g_list_top + kListRows < n) c.Text(kPanelW - 44, top + kListRows * row_h - 4, "\x1F", kAmber);
     c.Rect(20, h - 44, kPanelW - 20, h - 43, kLine);
-    c.Text(28, h - 32, "Red: the game's awards. Amber: the port's.", kGray);
+    const std::string legend = Show("Red: the game's awards. Amber: the port's.");
+    c.Text(28, h - 32, legend, kGray);
     const char* combo = "ZL + ZR + -";
-    c.Text(kPanelW - 24 - TextWidth(combo), h - 32, combo, kGray);
+    if (28 + TextWidth(legend) + 16 <= kPanelW - 24 - TextWidth(combo)) c.Text(kPanelW - 24 - TextWidth(combo), h - 32, combo, kGray);
     g_panel_h = h;
     g_panel_y = std::max(0, (720 - h) / 2);
     SetOverlay(1, c, g_panel_x, g_panel_y);
     g_dirty = false;
+}
+
+// the rows shown at once (the list scrolls past them), and the first of them
+constexpr int kRowH = 19, kTop = 88, kHelpLines = 6;
+int g_first = 0;
+
+// a row's value as shown
+std::string ValueText(const Item& it) {
+    if (it.kind == Kind::Setting) {
+        int idx = Index(it);
+        std::string v = idx >= 0 ? Show(it.choices[idx].text)
+                        : it.clock ? MhzText(it.get(CurrentSettings()))
+                                   : std::to_string(it.get(CurrentSettings()));
+        if (it.module >= 0 && it.get(CurrentSettings()) == kClockAuto) {
+            uint32_t hz[3];
+            ClocksFor(CurrentSettings(), clocks::Docked(), hz[0], hz[1], hz[2]);
+            v = Show("Auto (" + MhzText(hz[it.module]) + ")");
+        }
+        return v;
+    }
+    if (it.kind == Kind::SaveState || it.kind == Kind::LoadState) {
+        const int slot = int(CurrentSettings().state_slot);
+        if (sm2::states::Pending()) return Show("Working...");
+        if (it.kind == Kind::LoadState && !sm2::states::Describe(slot).used) return Cp437(text::Format("Slot %d: empty", slot));
+        return Show(it.kind == Kind::SaveState ? "A: save" : "A: load");
+    }
+    if (it.kind == Kind::Achievements) {
+        char v[64];
+        std::snprintf(v, sizeof v, text::Tr("%u of %u"), sm2::achievements::Unlocked(), sm2::achievements::Total());
+        return Cp437(v);
+    }
+    if (it.kind == Kind::Update) return Show(update::RowText());
+    return "";
 }
 
 void Draw() {
@@ -627,21 +784,29 @@ void Draw() {
         return;
     }
     const int n = int(g_items.size());
-    const int row_h = 19, top = 88;
-    int separators = 0;
+    // as many rows as fit with the help below them; the list scrolls to keep the chosen one in sight
+    const int fixed = kTop + 16 + kHelpLines * 20 + 56;
+    int visible = n, gaps = 0;
     for (int i = 1; i < n; i++)
-        if (g_items[i].kind != Kind::Setting && g_items[i - 1].kind == Kind::Setting) separators++;
-    const int help_y0 = top + n * row_h + separators * 12 + 16;
-    const int h = help_y0 + 6 * 20 + 56;
+        if (g_items[i].gap || (g_items[i].kind != Kind::Setting && g_items[i - 1].kind == Kind::Setting)) gaps++;
+    while (visible > 1 && fixed + visible * kRowH + gaps * 12 > 720) visible--;
+    if (g_sel < g_first) g_first = g_sel;
+    if (g_sel >= g_first + visible) g_first = g_sel - visible + 1;
+    g_first = std::clamp(g_first, 0, std::max(0, n - visible));
+    int shown_gaps = 0;
+    for (int i = g_first + 1; i < g_first + visible && i < n; i++)
+        if (g_items[i].gap || (g_items[i].kind != Kind::Setting && g_items[i - 1].kind == Kind::Setting)) shown_gaps++;
+    const int help_y0 = kTop + visible * kRowH + shown_gaps * 12 + 16;
+    const int h = help_y0 + kHelpLines * 20 + 56;
     Canvas c;
     c.Reset(kPanelW, uint32_t(h), kPanel);
     c.Rect(0, 0, kPanelW, 4, kRed);
     c.Rect(0, h - 1, kPanelW, h, kLine);
     c.Rect(0, 0, 1, h, kLine);
     c.Rect(kPanelW - 1, 0, kPanelW, h, kLine);
-    int x = c.Text(24, 22, "PORT SETTINGS", kWhite, 2);
-    c.Text(x + 16, 38, "debug menu", kGray);
-    c.Text(24, 62, "Up/Down: choose   Left/Right, A: change   B: close", kGray);
+    int x = c.Text(24, 22, Show("PORT SETTINGS"), kWhite, 2);
+    c.Text(x + 16, 38, Show("debug menu"), kGray);
+    c.Text(24, 62, Show("Up/Down: choose   Left/Right, A: change   B: close"), kGray);
 
     const int label_x = 28;
     const int value_mid = 690, value_half = 200;
@@ -649,35 +814,36 @@ void Draw() {
     g_value_mid = g_panel_x + value_mid;
     g_rows.assign(n, Row{});
     const bool clocks_ok = clocks::Supported();
-    int y = top;
-    for (int i = 0; i < n; i++) {
+    int y = kTop;
+    for (int i = g_first; i < n && i < g_first + visible; i++) {
         const Item& it = g_items[i];
-        if (i > 0 && it.kind != Kind::Setting && g_items[i - 1].kind == Kind::Setting) {
+        if (i > g_first && (it.gap || (it.kind != Kind::Setting && g_items[i - 1].kind == Kind::Setting))) {
             c.Rect(20, y + 4, kPanelW - 20, y + 5, kLine);
             y += 12;
         }
-        int y0 = y, y1 = y + row_h - 2;
+        int y0 = y, y1 = y + kRowH - 2;
         g_rows[i] = {y0, y1};  // moved onto the screen below
         bool sel = i == g_sel;
         if (sel) {
             c.Rect(12, y0, kPanelW - 12, y1, kRedBand);
             c.Rect(12, y0, 17, y1, kRed);
         }
-        int ty = y0 + (row_h - 2 - 16) / 2;
-        int lx = c.Text(label_x, ty, it.label, sel ? kWhite : kDim);
-        if (it.remaster && CurrentMode() == GameMode::Original) c.Text(lx + 16, ty, "Remaster Mode", kGray);
-        else if (it.next_start) c.Text(lx + 16, ty, "next start", kGray);
-        else if (it.clock && !clocks_ok) c.Text(lx + 16, ty, "not here", kGray);
+        int ty = y0 + (kRowH - 2 - 16) / 2;
+        int lx = c.Text(label_x, ty, Show(it.label), sel ? kWhite : kDim);
+        // the row's tag after its name, when it fits before the value's arrows
+        const char* tag = it.remaster && CurrentMode() == GameMode::Original ? "Remaster Mode"
+                          : it.next_start                                   ? "next start"
+                          : it.clock && !clocks_ok                          ? "not here"
+                                                                            : nullptr;
+        if (tag) {
+            std::string t = Show(tag);
+            if (lx + 16 + TextWidth(t) <= value_mid - value_half - 12) c.Text(lx + 16, ty, t, kGray);
+            else if (lx + 16 + 16 <= value_mid - value_half - 12) c.Text(lx + 16, ty, "*", kGray);
+        }
+        std::string v = ValueText(it);
+        if (int(v.size()) * 16 > 2 * value_half - 40) v = v.substr(0, size_t((2 * value_half - 40) / 16 - 1)) + ".";
         if (it.kind == Kind::Setting) {
             int idx = Index(it);
-            std::string v = idx >= 0 ? it.choices[idx].text
-                            : it.clock ? MhzText(it.get(CurrentSettings()))
-                                       : std::to_string(it.get(CurrentSettings()));
-            if (it.module >= 0 && it.get(CurrentSettings()) == kClockAuto) {
-                uint32_t hz[3];
-                ClocksFor(CurrentSettings(), clocks::Docked(), hz[0], hz[1], hz[2]);
-                v = "Auto (" + MhzText(hz[it.module]) + ")";
-            }
             const bool locked = it.mode || (it.remaster && CurrentMode() == GameMode::Original);
             c.Text(value_mid - TextWidth(v) / 2, ty, v, (it.clock && !clocks_ok) || locked ? kGray : kWhite);
             if (sel) {
@@ -685,50 +851,71 @@ void Draw() {
                 c.Text(value_mid + value_half - 8, ty, ">", idx != int(it.choices.size()) - 1 && !locked ? kAmber : kGray);
             }
         } else if (it.kind == Kind::Achievements) {
-            char v[48];
-            std::snprintf(v, sizeof v, "%u of %u", sm2::achievements::Unlocked(), sm2::achievements::Total());
             c.Text(value_mid - TextWidth(v) / 2, ty, v, kAmber);
+        } else if (it.kind == Kind::SaveState || it.kind == Kind::LoadState) {
+            const bool empty = it.kind == Kind::LoadState && !sm2::states::Describe(int(CurrentSettings().state_slot)).used;
+            c.Text(value_mid - TextWidth(v) / 2, ty, v, empty ? kGray : sel ? kAmber : kWhite);
         } else if (it.kind == Kind::Update) {
-            std::string v = update::RowText();
             update::State st = update::Current();
             c.Text(value_mid - TextWidth(v) / 2, ty, v,
                    st == update::State::Off ? kGray : st == update::State::Available || st == update::State::Installed ? kAmber : kWhite);
         }
-        y += row_h;
+        y += kRowH;
     }
+    // more above or below
+    if (g_first > 0) c.Text(kPanelW - 40, kTop - 20, "\x1E", kAmber);
+    if (g_first + visible < n) c.Text(kPanelW - 40, y - 2, "\x1F", kAmber);
 
     // the chosen row's help, then what its value costs
     const Item& cur = g_items[g_sel];
     std::vector<std::pair<std::string, uint32_t>> help;
-    std::string text = cur.help;
+    std::string text = text::Message(cur.help);
     if (cur.kind == Kind::Setting && !cur.mode) {
         uint32_t def = cur.get(DefaultSettings());
         for (const Choice& ch : cur.choices)
-            if (ch.value == def) text += " Recommended: " + ch.text + ".";
+            if (ch.value == def && cur.label != "State slot")
+                text += " " + text::Format("Recommended: %s.", text::Message(ch.text).c_str());
+    }
+    // the chosen slot: when it was saved, in which chapter
+    if (cur.label == "State slot" || cur.kind == Kind::SaveState || cur.kind == Kind::LoadState) {
+        const int slot = int(CurrentSettings().state_slot);
+        sm2::states::Slot st = sm2::states::Describe(slot);
+        if (st.used && st.usable) {
+            time_t t = time_t(st.when);
+            struct tm tm_ = {};
+            localtime_r(&t, &tm_);
+            char when[32];
+            std::strftime(when, sizeof when, "%Y-%m-%d %H:%M", &tm_);
+            text += " " + text::Format("Slot %d: saved %s, in chapter %d of the story.", slot, when, st.chapter);
+        }
     }
     if (cur.remaster && CurrentMode() == GameMode::Original)
-        text += " Original Mode keeps the Xbox's own; this setting is kept for Remaster Mode.";
+        text += " " + text::Message("Original Mode keeps the Xbox's own; this setting is kept for Remaster Mode.");
     const size_t chars = (kPanelW - 2 * label_x) / 16;
-    for (auto& l : Wrap(text, chars)) help.push_back({l, kDim});
+    for (auto& l : Wrap(Cp437(text), chars)) help.push_back({l, kDim});
     if (cur.kind == Kind::Update)
-        for (auto& l : Wrap(update::HelpText(), chars)) help.push_back({l, kOrange});
+        for (auto& l : Wrap(Show(update::HelpText()), chars)) help.push_back({l, kOrange});
     if (cur.kind == Kind::Setting) {
         int idx = Index(cur);
         if (idx >= 0 && !cur.choices[idx].note.empty())
-            for (auto& l : Wrap(cur.choices[idx].note, chars)) help.push_back({l, kOrange});
-        if (cur.clock && !clocks_ok) help.push_back({"The clocks can't be set here.", kGray});
+            for (auto& l : Wrap(Show(cur.choices[idx].note), chars)) help.push_back({l, kOrange});
+        if (cur.clock && !clocks_ok) help.push_back({Show("The clocks can't be set here."), kGray});
     }
     if (NowMs() < g_flash_until)
-        help.push_back({g_flash, kWhite});
+        help.push_back({Show(g_flash), kWhite});
     else if (RestartPending())
-        help.push_back({"The \"next start\" settings apply when the port starts again.", kOrange});
-    for (size_t i = 0; i < help.size() && i < 6; i++)
+        help.push_back({Show("The \"next start\" settings apply when the port starts again."), kOrange});
+    // the flash always shows: the help gives it its last line
+    if (help.size() > size_t(kHelpLines) && NowMs() < g_flash_until) help.erase(help.begin() + (kHelpLines - 1), help.end() - 1);
+    for (size_t i = 0; i < help.size() && i < size_t(kHelpLines); i++)
         c.Text(label_x, help_y0 + int(i) * 20, help[i].first, help[i].second);
 
     c.Rect(20, h - 44, kPanelW - 20, h - 43, kLine);
-    c.Text(label_x, h - 32, LiveLine(), kGray);
+    const std::string live = Cp437(LiveLine());
+    c.Text(label_x, h - 32, live, kGray);
+    // the menu's buttons at the right, when the line leaves room for them (longer in some languages)
     const char* combo = "ZL + ZR + -";
-    c.Text(kPanelW - 24 - TextWidth(combo), h - 32, combo, kGray);
+    if (label_x + TextWidth(live) + 16 <= kPanelW - 24 - TextWidth(combo)) c.Text(kPanelW - 24 - TextWidth(combo), h - 32, combo, kGray);
 
     g_panel_h = h;
     g_panel_y = std::max(0, (720 - h) / 2);
@@ -824,6 +1011,8 @@ void ApplyPicture(const Settings& s) {
     g_sharp.store(s.sharp, std::memory_order_relaxed);
     g_anisotropy.store(s.anisotropy, std::memory_order_relaxed);
     g_crt.store(int(s.crt), std::memory_order_relaxed);
+    g_letterbox.store(int(s.letterbox), std::memory_order_relaxed);
+    sm2::hud_style::Set(int(s.hud_style));
     g_buttons.store(int(s.buttons), std::memory_order_relaxed);
 }
 
@@ -860,6 +1049,27 @@ void Update() {
     }
     clocks::Tick();
     UpdateLive(now);
+    // a save state done on the game's thread: what happened, and the slot's new time
+    int state_slot = 0;
+    switch (sm2::states::TakeResult(state_slot)) {
+        case sm2::states::Result::None: break;
+        case sm2::states::Result::Saved:
+            Flash(text::Format("Saved in slot %d.", state_slot));
+            if (g_open) Build();
+            break;
+        case sm2::states::Result::Loaded: Flash(text::Format("Slot %d loaded.", state_slot)); break;
+        case sm2::states::Result::Empty: Flash(text::Format("Slot %d is empty.", state_slot)); break;
+        case sm2::states::Result::NotInPlay:
+            Flash("Only while you play: not in menus, cutscenes or loading. Close the menu, play, and try again.");
+            break;
+        case sm2::states::Result::OtherChapter:
+            Flash(text::Format("Slot %d was saved in another chapter of the story: it loads in that one.", state_slot));
+            break;
+        case sm2::states::Result::Incompatible:
+            Flash(text::Format("Slot %d was made by another game or version: not loaded.", state_slot));
+            break;
+        case sm2::states::Result::Failed: Flash(text::Format("Slot %d could not be written to the SD card.", state_slot)); break;
+    }
     // the update's progress
     static uint32_t update_seen = 0;
     if (update::Changes() != update_seen) {

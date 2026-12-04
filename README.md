@@ -205,6 +205,14 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
     <td align="center"><sub>No overclock unless you choose one</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-screen.jpg" alt="The Screen and HUD page of the menu before the game: the Screen set to 4:3 with comic book pages, and beside the rows a preview of the whole Switch screen with comic book pages at the sides"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-screen-es.jpg" alt="The same page in Spanish, with the HUD style set to E3: the preview shows the HUD close up, a silver ring with the spider emblem in it"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.5.0: the screen's sides and shape, with a preview</sub></td>
+    <td align="center"><sub>HUD styles, previewed close up (here in Spanish: the menus speak six languages)</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/screenshots/title.jpg" alt="The title screen, PRESS START TO BEGIN"></td>
     <td width="50%"><img src="docs/images/screenshots/title-es.jpg" alt="The title screen in Spanish, PRESIONAR START PARA EMPEZAR"></td>
   </tr>
@@ -251,11 +259,17 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
 - **Full screen without stretching.** The game's own hidden 16:9 camera: the wide view shows more of the city at
   the sides, with the HUD and menus kept 4:3; the close view shows Spider-Man and the city a third bigger, with a
   HUD a tenth bigger. The cutscenes fill the width. Or keep 4:3, with black, blurred, spider-web or suit-coloured
-  sides, or on a 2000s or a 70s CRT TV.
+  sides, on a 2000s or a 70s CRT TV, between comic book pages, the city at night, newspaper pages or a frame in the
+  game's own interface. For a 4:3 television, the 16:9 picture can also go letterboxed inside the 4:3 one.
+- **[HUD styles](#hud-styles)**: the game's HUD in the looks of the HUD packs made for it (the 2002 game's, the 2004
+  PSP game's, the E3 build's, an HD redraw), drawn at the start from your copy's own HUD, with a preview in the menu
+  before the game.
+- **[Save states](#save-states)** in the debug menu: five slots that put Spider-Man back where you saved, facing the
+  same way, without touching the game's own saves.
 - **[Original or Remaster, at every start](#before-the-game-starts).** A menu drawn with the game's own art (its
   front end's picture, its pause menu's frames, its fonts and button icons, read from your copy) asks how to play:
   the game exactly as it was released on the Xbox, or with everything the port adds. There too: your game file, the
-  graphics API, the overclock, your achievements and every other setting.
+  graphics API, the overclock, your achievements and every other setting, with a preview of the screen and the HUD.
 - **Vibration** on Joy-Con and the Pro Controller, at the strength you choose, and never left running.
 - **[Photo mode](#photo-mode)** (**−** + **L3**): the game stops and a free camera flies around the scene, with zoom
   and six filters; the HUD and the port's help hide for a clean picture, and the Switch's Capture button saves it.
@@ -273,7 +287,8 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
   command.
 - **In your language.** The game takes the console's language: English, Spanish, French, German or
   Italian menus and subtitles, from the texts every disc has. The voices are your copy's (English on the US disc;
-  French, German and Spanish, or Italian, on the European ones), in their own language if you like.
+  French, German and Spanish, or Italian, on the European ones), in their own language if you like. The port's own
+  menus speak English, Spanish, French, German, Italian and Portuguese, changed at once.
 - **A debug menu** (**ZL + ZR + −**) with the resolution, the screen shape, the vibration, a frame-rate
   counter, the Switch's CPU, GPU and memory clocks (the console's own by default: the port overclocks only if you
   choose it, and only to rates Nintendo's own profiles use, given back in the HOME menu and when you quit), the
@@ -404,10 +419,11 @@ The settings are pages like the pause menu's: **L** and **R** (or **ZL** and **Z
 | Page | What's on it |
 |---|---|
 | Game file | Every copy of the game the port found, with its format (folder, ISO, XISO, CCI, CSO, split in parts): the ticked one is the one that starts. Files there that can't be used are listed with the reason. |
-| Graphics | The graphics API: deko3d, or OpenGL (the previous one, kept as the backup), or the CPU for tests. Then Remaster Mode's picture: resolution, screen, upscaling, CRT filter, texture filtering, HUD. And the frame-rate counter. |
+| Graphics | The graphics API: deko3d, or OpenGL (the previous one, kept as the backup), or the CPU for tests. Then Remaster Mode's picture: resolution, upscaling, texture filtering. And the frame-rate counter. |
+| Screen & HUD | Remaster Mode's screen: its shape and sides, the 16:9 picture letterboxed in a 4:3 one, the CRT filter, the HUD and its style. Beside them a preview of the Switch's screen as they show it, drawn with your copy's own art: the sides as the renderer draws them, the picture letterboxed or across the screen, the scanlines, the TV's tube; on the HUD rows the HUD's corner close up, in the chosen style. |
 | Performance | The overclock: **Off** (the console's own clocks, the default), **Recommended** (1785 MHz CPU, the GPU clock the resolution needs, 1600 MHz memory) or **Custom**, each clock on its own. It works the same with deko3d, OpenGL and the CPU renderer. And the render thread. |
 | Achievements | All 54 with their icons, the day each was unlocked or how far along it is. They unlock as you play in Remaster Mode. |
-| Options | Language, voices, vibration, buttons, sound volume, start-up log, and the recommended settings back. |
+| Options | Language, the port's menus' language, voices, vibration, buttons, sound volume, start-up log, and the recommended settings back. |
 
 These are the debug menu's settings, in the same `settings.ini`: a change in one shows in the other. The
 [debug menu](#debug-menu) still opens in the game, in both modes; in Original Mode it shows the Remaster Mode settings
@@ -475,6 +491,39 @@ game's text is Spanish). The debug menu's **Achievements** row lists them all: u
 the others in grey with how far along they are. They are kept in `sdmc:/config/SpiderMan2Xbox/achievements.txt`, for
 every save on the console; loading a save that already has awards unlocks them at once, with a single notice.
 
+## HUD styles
+
+In Remaster Mode the HUD can take the looks of the HUD packs made for the game (as SM2 Enhanced offers them). They
+are made at every start from your copy's own HUD texture, so none of the game's art comes with the port, and the game
+draws its HUD as always, with the texture in the chosen style. Choose one in the debug menu or on the **Screen & HUD**
+page of the menu before the game, where the preview shows it.
+
+| Style | The look |
+|---|---|
+| Original | The game's own. |
+| 2002 Game | The 2002 game's: a portrait (the game's mask icon, half blue) beside a web-line bar, flat white and red. |
+| 2002 Style | The ring dark grey with the mask in it, a thicker white arc and a darker red one. |
+| 2004 PSP | The 2004 PSP game's: the mask big in a thin dark ring, a thin white arc, health in green. |
+| 2004 PSP Style | The game's ring with the mask in it, health in green. |
+| E3 | The E3 build's: a silver ring with the spider emblem in it, a yellow arc inside it, salmon red health. |
+| HD | The game's own HUD redrawn cleaner and sharper. |
+| HD, alternative colour | The same with the ring in red. |
+
+## Save states
+
+The debug menu saves and loads states, as the Wind Waker HD port does: **State slot** picks one of five slots,
+**Save state** keeps where Spider-Man stands, his facing and the camera, and **Load state** puts him back there, the
+game going on from that spot. A slot is a small file in `states/`, beside the `.nro` (`slot1.sm2s` to
+`slot5.sm2s`), with the day it was made and the story's chapter: it is never one of the game's saves, which are
+not touched. A state saves and loads only while you play (not in menus, cutscenes or loading) and loads in the
+chapter it was made in; the story, your progress and the game's saves stay as they are. The menu says what happened
+each time. It works in both modes.
+
+Why not a snapshot of everything, as an emulator's states? The port runs the game's code translated to the Switch's
+processor, which keeps the game's state in the Switch's own registers and stacks as it runs: a snapshot of the
+game's memory could not be loaded back into it safely. These states keep what a player wants back, where Spider-Man
+was, the way the Wind Waker HD port's portable states keep Link's.
+
 ## Debug menu
 
 Hold **ZL + ZR** and press **−** (in any order) to open it; the same, **B** or **+** close it. **Up/Down**
@@ -485,15 +534,18 @@ game gets no input (press **+** first if you want the game paused). Changes are 
 | Setting | Choices | What it does |
 |---|---|---|
 | Mode | Original, Remaster | The mode this start plays in, chosen in the [menu before the game](#before-the-game-starts). In Original Mode the Voices, Resolution, Screen, Upscaling, CRT filter, Texture filtering and HUD rows show the Xbox's own and don't change, so your Remaster Mode settings stay as they are. |
+| Menu language | Auto, English, Español, Français, Deutsch, Italiano, Português | This menu's and the menu before the game's language, changed at once. Auto follows the Language setting when it names one, else the console's language (Portuguese too, which the game itself doesn't have). |
 | Language | Auto, English, Español, Français, Deutsch, Italiano | The game's menus and subtitles, in any of its five languages from any disc. Auto follows the console; a language the game doesn't have is English. From the next start. |
 | Voices | Auto, English, Español, Français, Deutsch, Italiano | The language the characters speak (the lip sync follows). A disc has only its edition's voices: the US one English, the European ones French, German and Spanish, or Italian; the menu says which your copy has. Auto speaks the menus' language when your copy has those voices, else your copy's own. From the next start. |
 | Resolution | 480p (the console's), 720p, 1080p (docked) | How many pixels the game and its movies are drawn with. 720p fills the handheld screen pixel for pixel; 1080p, docked, is drawn bigger and shrunk, with smoother edges (in handheld mode it draws 720p, the screen's own). More work for the GPU, which the Auto GPU clock raises. |
-| Screen | 4:3 black sides, 4:3 blurred sides, 4:3 web sides, 4:3 suit sides, 4:3 2000s CRT TV, 4:3 70s CRT TV, 16:9 wide view, 16:9 close view | The picture keeps its shape. 16:9 uses the game's own wide camera: the wide view shows more of the city at the sides, with the HUD and menus 4:3 in the middle; the close view shows Spider-Man and the city a third bigger (a little less above and below), with the HUD and menus a tenth bigger. In both the letterboxed cutscenes fill the width. The 4:3 sides can be black, the picture blurred, a spider web, the web in the suit's red, blue and black, a 2000s CRT TV (silver, stereo speakers, A/V inputs, a flat-faced tube) or a 70s one (a wooden cabinet with its knobs and speaker, the picture with rounded corners and scanlines). |
+| Screen | 4:3 black sides, 4:3 blurred sides, 4:3 web sides, 4:3 suit sides, 4:3 2000s CRT TV, 4:3 70s CRT TV, 4:3 comic book pages, 4:3 city at night, 4:3 newspaper pages, 4:3 game interface, 16:9 wide view, 16:9 close view | The picture keeps its shape. 16:9 uses the game's own wide camera: the wide view shows more of the city at the sides, with the HUD and menus 4:3 in the middle; the close view shows Spider-Man and the city a third bigger (a little less above and below), with the HUD and menus a tenth bigger. In both the letterboxed cutscenes fill the width. The 4:3 sides can be black, the picture blurred, a spider web, the web in the suit's red, blue and black, a 2000s CRT TV (silver, stereo speakers, A/V inputs, a flat-faced tube) or a 70s one (a wooden cabinet with its knobs and speaker, the picture with rounded corners and scanlines). New in 0.5.0: comic book pages (panels in ink, flat colours printed in dots, speed lines, an impact burst, rooftops at dusk), the city at night (the moon, three rows of buildings with lit windows, searchlights, the river), newspaper pages on a desk (the masthead, headlines, columns, a halftone photo of the rooftops) and a frame in the game's own interface (its menus' navy and steel, cut corners, yellow trim). |
+| 16:9 in 4:3 | Off, Wide view, Close view | For a 4:3 television showing the middle of the Switch's picture, as the Xbox's own Letterbox setting: the game's 16:9 picture inside the 4:3 one, black above and below, nothing stretched or cut, the HUD and menus in their places (a tenth bigger in the close view). It works with every 4:3 Screen choice (the sides stay), the CRT filter and the TV's tube, and every resolution. |
 | Upscaling | Smooth, Sharp | How the movies and the picture are enlarged: Sharp keeps more detail (Catmull-Rom), Smooth is the softer look of a TV. |
 | CRT filter | Off, Light, Strong | The picture as on an old CRT television, with any Screen choice: scanlines, the screen's red, green and blue stripes, a soft glow on bright parts and darker edges; Strong also curves the glass. |
 | Texture filtering | Standard, Anisotropic 4x, 8x, 16x | Streets and building fronts seen at a slant stay sharp in the distance. Much more work for the graphics chip in the city: if the frame rate drops, go back to Standard. |
 | Buttons | Xbox layout, Switch layout | Xbox layout maps the buttons by position, as on the Xbox's controller (the game's A is the bottom button, the Switch's B). Switch layout maps them by letter: the game's A is the Switch's A, B is B, X is X, Y is Y. |
 | HUD | Shown, Hidden | The game's HUD in play: health, the map, the prompts and the game's messages. **−** + **R3** changes it while you play. |
+| HUD style | Original, 2002 Game, 2002 Style, 2004 PSP, 2004 PSP Style, E3, HD, HD alternative colour | The HUD's look, at once: see [HUD styles](#hud-styles). |
 | Vibration | Off, Low, Medium, High | The game's rumble on Joy-Con or a Pro Controller (the Switch Lite has no rumble of its own). A rumble the game leaves on stops after 2 seconds, and none runs while the menu is open or in the HOME menu. |
 | CPU clock | Auto (1785 MHz), Stock (1020 MHz), 1224, 1428, 1581, 1785 MHz | The game's translated code and the graphics driver run on the CPU. Stock, the console's own, unless you choose another; Auto keeps it at 1785 MHz while the game runs. |
 | GPU clock | Auto, Stock, 307.2, 384, 460.8, 614.4, 768 MHz | The graphics chip. Auto is 460.8 MHz (the highest Nintendo uses in handheld mode) at 480p in handheld mode, 768 MHz at 720p and docked. |
@@ -503,14 +555,20 @@ game gets no input (press **+** first if you want the game paused). Changes are 
 | Renderer | deko3d, OpenGL, CPU | deko3d is the Switch's own graphics API, with less work for the CPU than OpenGL. If a start on it stops in its first minute (a crash or a freeze), the next start uses OpenGL until you choose deko3d again. OpenGL is the renderer of 0.4.1 and before; CPU is many times slower, only to tell whether a fault in the picture comes from the GPU. From the next start. |
 | Render thread | On, Off | The graphics work on a core of their own (the sound has a third). From the next start. |
 | Start-up log | Off, On | The newest log lines on the start screen while the game loads, for a photo when it doesn't start. From the next start. |
+| State slot | 1 to 5 | The save state slot, with the day and time it was saved; its help says the story's chapter. |
+| Save state | A | Saves where Spider-Man is now in the chosen slot, over what it had. See [save states](#save-states). |
+| Load state | A | Puts Spider-Man back where the chosen slot was saved. |
 | Achievements | A: the list | Every achievement with its icon: the unlocked ones in colour with the day, the others with how far along they are. **Up/Down** scroll, **Left/Right** a page, **B** back. |
 | Update | A: check, install, restart | Asks GitHub for the newest version. A newer one is downloaded from its release (it counts among the release's downloads), unlocked here with your game's `default.xbe` like the installer page does, and put in place of the `.nro` (the old one kept as `SpiderMan2Xbox.nro.old`); A again restarts the port with it. Your saves and settings stay. Needs the internet. |
+
+The list scrolls when it doesn't fit the screen; arrows at the right say there is more above or below.
 
 The clocks only offer rates Nintendo's own performance profiles use. The console's own clocks come back
 while the port is in the HOME menu and when it closes, and the port puts yours back after docking or sleep.
 "Restore recommended settings" puts everything back to the defaults (the console's language, Auto voices, 480p, 4:3 with
 black sides, smooth upscaling, standard filtering, medium vibration, the Xbox button layout, the HUD shown, the console's
-own clocks, no counter, full volume, deko3d on its own thread). The picture settings, the clocks and the vibration change at once, while you play. The
+own clocks, no counter, full volume, deko3d on its own thread, the original HUD, no letterbox); the menus' language,
+the mode, the game file and the state slot stay. The picture settings, the clocks and the vibration change at once, while you play. The
 port doesn't overclock unless you choose it: Auto clocks (the menu before the game calls them the Recommended
 overclock) give the game more speed for more heat and battery.
 
@@ -527,6 +585,7 @@ overclock) give the game more speed for more heat and battery.
 | Speed | 🧪 0.1.0 played smoothly on a Switch Lite at 480p; 0.2.0 and 0.2.1 were reported slow, above all in 16:9, where their logs show the game waiting for the SD card. 0.2.2 removes 16:9's writes to the card and 0.2.3 takes every write to the card off the game's threads (Auto clocks, a lighter 16:9 and render scale came in 0.2.1); in 4:3 at 720p a tester's 0.2.1 held 30 frames a second. 0.3.0 was reported much slower: its log shows 28–30 frames a second between long pauses while shaders were built, after its shader list was thrown away; 0.3.1 keeps the list and drops a per-frame GPU measurement: to be confirmed on a console |
 | Picture | 🧪 New in 0.5.0: deko3d, the Switch's own graphics API, with OpenGL as an automatic backup. Every shader the game uses compiles for deko3d on a computer; not yet tried on a console. OpenGL (0.4.1's renderer, still in the debug menu): ✅ every frame |
 | Photo mode, HUD button, achievements | 🧪 New in 0.5.0: tried on a computer with the US game; not yet on a console |
+| HUD styles, 16:9 in 4:3, the new 4:3 sides, save states, the menus' six languages | 🧪 New in 0.5.0: tried on a computer with the US game (each HUD style in the city, a state saved and loaded on a rooftop); not yet on a console |
 | 720p, 1080p, 16:9 | 🧪 New in 0.2.0, lighter in 0.2.1, the 16:9 map right in 0.3.0, the minimap, the cutscenes and the close view in 0.4.0; how fast they run on a console is to be measured |
 | Updates from the port | 🧪 New in 0.4.0: checked against GitHub and with locked files on a computer; not yet tried on a console |
 | Installer page | ✅ New in 0.3.0: unlocks the port in the browser, checked with every disc image format and split images; every version from 0.0.8 to 0.3.1 in its menu |
@@ -683,8 +742,10 @@ flat on the screen (the HUD, the menus, the text) is kept 4:3 in the middle. The
 width, as the engine's own 16:9 does: Spider-Man and the city look a third bigger, with a little less above and
 below, and the HUD and menus are a tenth bigger. The cutscenes, letterboxed for the cinema, fill the width with thinner black bands;
 the logos and the attract demo stay 4:3. If you'd rather keep the original 4:3 picture, the sides can be
-black, the picture blurred, a spider web, the web in the suit's red, blue and black, or a 2000s or 70s CRT TV
-around it.
+black, the picture blurred, a spider web, the web in the suit's red, blue and black, a 2000s or 70s CRT TV, comic
+book pages, the city at night, newspaper pages or a frame in the game's own interface around it. Playing on a 4:3
+television? Keep a 4:3 Screen and set **16:9 in 4:3**: the 16:9 picture goes letterboxed inside the 4:3 one, as the
+Xbox's own Letterbox setting did.
 </details>
 
 <details>

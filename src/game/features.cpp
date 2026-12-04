@@ -29,6 +29,8 @@
 #include "core/log.h"
 #include "cpu/x86_ops.h"
 #include "game/achievements.h"
+#include "game/hud_style.h"
+#include "game/states.h"
 #include "kernel/kernel.h"
 #include "kernel/memory.h"
 
@@ -241,6 +243,12 @@ bool CanPause() {
     return true;
 }
 
+}  // namespace
+
+bool InPlay() { return CanPause() && !g_photo.load(); }
+
+namespace {
+
 void CallThis(X86Context& ctx, uint32_t fn, uint32_t self, std::initializer_list<uint32_t> args) {
     X86Context saved = ctx;
     ctx.ecx = self;
@@ -377,6 +385,7 @@ void Pad(int port, input::Pad& pad) {
     DebugGameVars();
 #endif
     achievements::Tick();
+    hud_style::Tick();  // the HUD's style (the settings'): its texture found and redrawn
     const uint64_t now = NowMs();
     const uint16_t b = pad.buttons, pressed = b & ~g_prev;
     g_prev = b;
@@ -499,6 +508,7 @@ X86_FUNC(sub_00253D80) {
 // the game's render, once a frame: photo mode's pause and camera first
 X86_EXTERN_FUNC(__imp__sub_0026E050);
 X86_FUNC(sub_0026E050) {
+    sm2::states::Frame();  // the debug menu's save states, in both modes
     sm2::PhotoFrame(ctx);
     __imp__sub_0026E050(ctx, base);
 }

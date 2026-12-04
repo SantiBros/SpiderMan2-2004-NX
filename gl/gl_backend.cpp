@@ -765,7 +765,7 @@ in vec2 uv;
 layout(binding = 0) uniform sampler2D img;
 layout(binding = 1) uniform sampler2D lut;
 uniform vec4 opts;  // x gamma, y filter (0 bilinear, 1 box, 2 Catmull-Rom), z box taps per axis
-uniform vec4 step;  // xy: a screen pixel in uv
+uniform vec4 step;  // xy: a screen pixel in uv; w the letterboxed picture's share of the height (0: none)
 layout(location = 0) out vec4 o;
 vec4 bicubic(vec2 uv) {
     vec2 size = vec2(textureSize(img, 0)), p = uv * size - 0.5, f = fract(p), c = floor(p) + 0.5;
@@ -778,7 +778,15 @@ vec4 bicubic(vec2 uv) {
     return clamp(r, 0.0, 1.0);
 }
 void main() {
-    vec2 t = vec2(uv.x, 1.0 - uv.y);
+    vec2 t = vec2(uv.x, 1.0 - uv.y), px = step.xy;
+    // letterboxed: the picture in the middle band, black above and below
+    float inside = 1.0;
+    if (step.w > 0.0) {
+        float y = (uv.y - 0.5) / step.w + 0.5;
+        inside = (y >= 0.0 && y <= 1.0) ? 1.0 : 0.0;
+        t.y = 1.0 - clamp(y, 0.0, 1.0);
+        px.y /= step.w;
+    }
     vec4 c;
     if (opts.y == 2.0) {
         c = bicubic(t);
@@ -786,7 +794,7 @@ void main() {
         int n = int(opts.z);
         c = vec4(0.0);
         for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++) c += textureLod(img, t + step.xy * ((vec2(x, y) + 0.5) / float(n) - 0.5), 0.0);
+            for (int x = 0; x < n; x++) c += textureLod(img, t + px * ((vec2(x, y) + 0.5) / float(n) - 0.5), 0.0);
         c /= float(n * n);
     } else {
         c = textureLod(img, t, 0.0);
@@ -796,7 +804,7 @@ void main() {
         ivec3 i = clamp(ivec3(c.rgb * 255.0 + 0.5), ivec3(0), ivec3(255));
         c.rgb = vec3(texelFetch(lut, ivec2(i.r, 0), 0).r, texelFetch(lut, ivec2(i.g, 0), 0).g, texelFetch(lut, ivec2(i.b, 0), 0).b);
     }
-    o = vec4(c.rgb, 1.0);
+    o = vec4(c.rgb * inside, 1.0);
 }
 )";
 // the same with a CRT's look: the CRT filter (crt.x 1 light, 2 strong) and the TV sides' tube (opts.w); a program of its
@@ -807,7 +815,8 @@ layout(binding = 0) uniform sampler2D img;
 layout(binding = 1) uniform sampler2D lut;
 uniform vec4 opts;  // x gamma, y filter (0 bilinear, 1 box, 2 Catmull-Rom), z box taps per axis, w 1: a CRT's tube
 uniform vec4 step;  // xy: a screen pixel in uv; z the scanlines' period in screen pixels
-uniform vec4 crt;   // x the CRT filter: 0 off, 1 light, 2 strong; y photo mode's filter (photoFilter)
+uniform vec4 crt;   // x the CRT filter: 0 off, 1 light, 2 strong; y photo mode's filter (photoFilter); z the
+                    // letterboxed picture's share of the height (0: none)
 layout(location = 0) out vec4 o;
 // photo mode's filters (crt.y): 1 black and white, 2 sepia, 3 comic (flat colours, ink lines, halftone dots),
 // 4 vintage film, 5 noir, 6 vivid
@@ -896,7 +905,15 @@ vec4 bicubic(vec2 uv) {
 }
 void main() {
     vec2 u = crt.x == 2.0 ? curve(uv) : uv;
-    vec2 t = vec2(u.x, 1.0 - u.y);
+    vec2 t = vec2(u.x, 1.0 - u.y), px = step.xy;
+    // letterboxed: the picture in the middle band of the tube, black above and below
+    float inside = 1.0;
+    if (crt.z > 0.0) {
+        float y = (u.y - 0.5) / crt.z + 0.5;
+        inside = (y >= 0.0 && y <= 1.0) ? 1.0 : 0.0;
+        t.y = 1.0 - clamp(y, 0.0, 1.0);
+        px.y /= crt.z;
+    }
     vec4 c;
     if (opts.y == 2.0) {
         c = bicubic(t);
@@ -904,11 +921,12 @@ void main() {
         int n = int(opts.z);
         c = vec4(0.0);
         for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++) c += textureLod(img, t + step.xy * ((vec2(x, y) + 0.5) / float(n) - 0.5), 0.0);
+            for (int x = 0; x < n; x++) c += textureLod(img, t + px * ((vec2(x, y) + 0.5) / float(n) - 0.5), 0.0);
         c /= float(n * n);
     } else {
         c = textureLod(img, t, 0.0);
     }
+    c.rgb *= inside;
     // the gamma ramp's entry for each channel's 8 bit value, read exactly (sampled at 1.0 the ramp would wrap)
     if (opts.x > 0.0) {
         ivec3 i = clamp(ivec3(c.rgb * 255.0 + 0.5), ivec3(0), ivec3(255));
@@ -931,8 +949,9 @@ const char* kSidesFragment = R"(#version 430 core
 in vec2 uv;
 layout(binding = 0) uniform sampler2D img;
 layout(binding = 1) uniform sampler2D lut;
-uniform vec4 opts;  // x 1 blur, 2 web, 3 the web in the suit's colours, 4 a 70s CRT television, 5 a 2000s one; y the
-                    // blur's mip level;
+uniform vec4 opts;  // x 1 blur, 2 web, 3 the web in the suit's colours, 4 a 70s CRT television, 5 a 2000s one,
+                    // 6 comic book pages, 7 the city's skyline at night, 8 newspaper pages, 9 the game's interface;
+                    // y the blur's mip level;
                     // z the screen's aspect over the picture's; w gamma
 uniform vec4 screen;  // xy the screen in pixels
 layout(location = 0) out vec4 o;
@@ -1107,9 +1126,291 @@ vec3 television2000(vec2 p) {
     }
     return c;
 }
+// --- 0.5.0's decorations: each side its own composition, nothing of the web or the televisions ---
+// p in pixels from the top left; the sides are screen.x / opts.z apart
+float sideWidth() { return (screen.x - screen.x / opts.z) * 0.5; }
+// rotated by a (radians) about c
+vec2 rot(vec2 p, vec2 c, float a) {
+    vec2 d = p - c;
+    return c + vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a));
+}
+// a convex star of n points, outer radius r0, inner r1, at c: 1 inside
+float star(vec2 p, vec2 c, float r0, float r1, float n, float a0) {
+    vec2 d = p - c;
+    float a = atan(d.y, d.x) - a0, seg = 6.2831853 / n;
+    float f = abs(fract(a / seg) - 0.5) * 2.0;  // 0 at a point's tip, 1 between
+    float r = mix(r0, r1, f);
+    return 1.0 - smoothstep(r - 1.0, r + 1.0, length(d));
+}
+// comic book pages: panels in black ink on newsprint, flat printed colours with their halftone dots, speed lines, an
+// impact burst, rooftops against a dotted sky; the panels laid out differently on each side
+vec3 comic(vec2 p) {
+    float s = screen.y / 720.0, w = sideWidth();
+    bool left = p.x < screen.x * 0.5;
+    vec2 q = vec2(left ? p.x : p.x - (screen.x - w), p.y);  // the side's own pixels
+    vec3 paper = vec3(0.96, 0.93, 0.83) * (0.95 + 0.05 * noise(p * 0.35 / s));
+    float m = 9.0 * s, g = 7.0 * s, ink = 3.2 * s;  // margin, gutter, the panels' border
+    // the panels: their bottom edges (three or four a side), slanted a little as comic panels are
+    float h = screen.y - 2.0 * m;
+    vec4 cuts = left ? vec4(0.27, 0.52, 0.80, 2.0) : vec4(0.34, 0.63, 2.0, 2.0);
+    float slant = (q.x / w - 0.5) * 22.0 * s * (left ? 1.0 : -1.0);
+    float y = q.y - m + slant;
+    int idx = 0;
+    float top = 0.0, bottom = h;
+    for (int i = 0; i < 3; i++) {
+        float c = cuts[i] * h;
+        if (c > h) break;
+        if (y > c) { idx = i + 1; top = c + g; }
+        else { bottom = min(bottom, c); break; }
+    }
+    if (idx < 3) bottom = min(bottom, (idx < 3 && cuts[idx] <= 1.0) ? cuts[idx] * h : h);
+    vec2 pc = vec2(q.x - m, y - top);                 // in the panel
+    vec2 ps = vec2(w - 2.0 * m, bottom - top);        // its size
+    float inside = step(0.0, pc.x) * step(pc.x, ps.x) * step(0.0, pc.y) * step(pc.y, ps.y);
+    if (inside < 0.5) return paper;
+    float edge = min(min(pc.x, ps.x - pc.x), min(pc.y, ps.y - pc.y));
+    // the halftone: a grid at 45 degrees, its dots growing with the shade
+    vec2 hp = rot(p, vec2(0.0), 0.785398) / (5.0 * s);
+    float hd = length(fract(hp) - 0.5);
+    int kind = left ? idx : idx + 4;
+    vec3 c = paper;
+    vec2 u = pc / ps;  // 0..1 in the panel
+    if (kind == 0 || kind == 6) {
+        // speed lines from a point outside the panel, on a red tint
+        vec2 o = vec2(kind == 0 ? 1.4 : -0.4, 0.45) * ps;
+        float a = atan(pc.y - o.y, pc.x - o.x);
+        float lines = smoothstep(0.55, 0.9, fract(a * 26.0 / 3.1415927 + noise(vec2(a * 40.0, 0.0)) * 0.6));
+        float shade = 0.25 + 0.5 * u.y;
+        c = mix(vec3(0.97, 0.84, 0.72), vec3(0.86, 0.16, 0.12), step(hd, 0.42 * shade));
+        c = mix(c, vec3(0.08), lines * smoothstep(0.1, 0.6, length((pc - o) / ps.y)) * 0.85);
+    } else if (kind == 1 || kind == 5) {
+        // an impact: a yellow burst outlined in red, on cyan dots
+        c = mix(vec3(0.93, 0.97, 0.98), vec3(0.15, 0.62, 0.86), step(hd, 0.36));
+        vec2 bc = ps * vec2(0.5, 0.48);
+        float r = min(ps.x, ps.y) * 0.46;
+        float outer = star(pc, bc, r, r * 0.62, 11.0, 0.3), inner = star(pc, bc, r * 0.82, r * 0.5, 11.0, 0.3);
+        c = mix(c, vec3(0.86, 0.12, 0.10), outer);
+        c = mix(c, vec3(0.99, 0.85, 0.12), inner);
+        c = mix(c, vec3(0.08), (outer - inner) * 0.0 + (1.0 - smoothstep(0.8, 1.6, abs(length(pc - bc) - r * 1.02))) * 0.0);
+        // a lighter centre, printed in fewer dots
+        c = mix(c, vec3(1.0, 0.97, 0.75), inner * (1.0 - smoothstep(0.0, r * 0.35, length(pc - bc))) * step(hd, 0.45));
+    } else if (kind == 2 || kind == 4) {
+        // rooftops and water towers against an evening sky of dots
+        float sky = u.y;
+        c = mix(vec3(0.99, 0.80, 0.30), vec3(0.84, 0.20, 0.28), step(hd, 0.18 + 0.32 * sky));
+        c = mix(c, vec3(0.22, 0.18, 0.48), step(hd, 0.45) * smoothstep(0.55, 0.0, sky) * 0.85);
+        float cell = floor(pc.x / (22.0 * s));
+        float bh = ps.y * (0.42 + 0.33 * hash(vec2(cell, float(kind))));
+        float roof = step(ps.y - bh, pc.y);
+        // a water tower on some roofs: legs, a barrel, a cone
+        vec2 tc = vec2((cell + 0.5) * 22.0 * s, ps.y - bh);
+        float tower = step(0.55, hash(vec2(cell, 7.0))) *
+                      max(box(pc, tc - vec2(0.0, 14.0 * s), vec2(6.0 * s, 7.0 * s), 1.5 * s),
+                          step(abs(pc.x - tc.x), 7.0 * s - (tc.y - 26.0 * s - pc.y) * 0.9) * step(tc.y - 26.0 * s, pc.y) * step(pc.y, tc.y - 20.0 * s));
+        c = mix(c, vec3(0.07, 0.06, 0.10), max(roof, tower));
+        // lit windows on the near roofs
+        vec2 wg = fract(pc / (vec2(6.0, 9.0) * s));
+        float win = roof * step(ps.y - bh + 8.0 * s, pc.y) * step(0.35, wg.x) * step(0.4, wg.y) * step(0.6, hash(floor(pc / (vec2(6.0, 9.0) * s))));
+        c = mix(c, vec3(0.99, 0.86, 0.30), win);
+    } else {
+        // a close-up's flat colours: a blue field with a white glint, the dots darker towards the bottom
+        c = mix(vec3(0.20, 0.36, 0.85), vec3(0.08, 0.14, 0.45), step(hd, 0.2 + 0.35 * u.y));
+        c = mix(c, vec3(0.97), (1.0 - smoothstep(0.0, 0.25, length((u - vec2(0.3, 0.3)) * vec2(1.0, 1.6)))) * 0.9);
+    }
+    // the ink border, with the paper's tooth
+    float b = 1.0 - smoothstep(ink - 0.8, ink + 0.8, edge);
+    return mix(c, vec3(0.05, 0.04, 0.05), b);
+}
+// the city at night: a sky from navy to the city's purple glow, stars, the moon on one side, three rows of buildings
+// with lit windows, two searchlights, the river at the bottom with the lights' reflections
+vec3 skyline(vec2 p) {
+    float s = screen.y / 720.0, w = sideWidth();
+    bool left = p.x < screen.x * 0.5;
+    float yn = p.y / screen.y;
+    vec3 c = mix(vec3(0.015, 0.02, 0.07), vec3(0.20, 0.07, 0.22), smoothstep(0.15, 0.78, yn));
+    c = mix(c, vec3(0.45, 0.16, 0.18), smoothstep(0.62, 0.80, yn) * 0.6);
+    // stars
+    vec2 sc = floor(p / (3.0 * s));
+    c += vec3(0.8, 0.85, 1.0) * step(0.9965, hash(sc)) * (1.0 - smoothstep(0.1, 0.55, yn)) * 0.9;
+    // the moon, high on the left
+    if (left) {
+        vec2 mc = vec2(w * 0.42, screen.y * 0.12);
+        float md = length(p - mc), mr = min(w * 0.18, 26.0 * s);
+        c += vec3(0.35, 0.33, 0.45) * (1.0 - smoothstep(mr, mr * 4.0, md)) * 0.5;
+        float disc = 1.0 - smoothstep(mr - 1.0, mr + 1.0, md);
+        float shade = 0.85 + 0.15 * noise((p - mc) * 0.15 / s);
+        c = mix(c, vec3(0.95, 0.93, 0.82) * shade, disc);
+    }
+    // searchlights from below, crossing
+    for (int i = 0; i < 2; i++) {
+        vec2 o = vec2((left ? 0.25 : 0.65) * w + float(i) * w * 0.3 + (left ? 0.0 : screen.x - w), screen.y * 0.86);
+        float a = (i == 0 ? -0.28 : 0.22) * (left ? 1.0 : -1.0);
+        vec2 dir = vec2(sin(a), -cos(a)), d = p - o;
+        float along = dot(d, dir), across = abs(d.x * dir.y - d.y * dir.x);
+        c += vec3(0.30, 0.32, 0.38) * step(0.0, along) * (1.0 - smoothstep(0.0, 6.0 * s + along * 0.09, across)) *
+             (1.0 - smoothstep(0.0, screen.y * 0.8, along)) * 0.35;
+    }
+    // three rows of buildings, far to near
+    float ground = screen.y * 0.86;
+    for (int layer = 0; layer < 3; layer++) {
+        float fl = float(layer);
+        float cw = (14.0 + fl * 9.0) * s;  // a building's width
+        float cell = floor((p.x + fl * 37.0) / cw);
+        float hgt = screen.y * (0.18 + 0.10 * fl) * (0.45 + 1.1 * pow(hash(vec2(cell, fl * 3.1)), 1.8));
+        float topy = ground - hgt;
+        float lx = fract((p.x + fl * 37.0) / cw);
+        // stepped tops and spires on the tall ones
+        float tall = step(0.8, hash(vec2(cell, fl + 9.0)));
+        float stepTop = topy - tall * step(0.3, lx) * step(lx, 0.7) * 10.0 * s - tall * step(0.47, lx) * step(lx, 0.53) * 26.0 * s;
+        float inb = step(stepTop, p.y) * step(p.y, ground);
+        vec3 col = layer == 0 ? vec3(0.11, 0.07, 0.17) : layer == 1 ? vec3(0.06, 0.045, 0.10) : vec3(0.025, 0.02, 0.04);
+        if (inb > 0.5) {
+            c = col;
+            // windows: a grid, about a third lit, warm
+            vec2 wc = vec2((p.x + fl * 37.0) / (4.0 * s + fl * 1.0 * s), (p.y - topy) / (6.0 * s + fl * 1.5 * s));
+            vec2 wf = fract(wc);
+            float lit = step(0.66 - fl * 0.06, hash(floor(wc) + vec2(cell * 13.0, fl)));
+            float win = step(0.3, wf.x) * step(0.35, wf.y) * step(2.0 * s, p.y - topy) * step(0.12, lx) * step(lx, 0.88);
+            c = mix(c, mix(vec3(0.95, 0.72, 0.35), vec3(0.75, 0.85, 1.0), step(0.85, hash(floor(wc) + 3.0))) * (0.55 + 0.25 * fl), win * lit);
+            // a red light on a spire
+            c += vec3(0.9, 0.1, 0.08) * tall * (1.0 - smoothstep(1.0 * s, 3.0 * s, length(vec2(lx - 0.5, 0.0) * cw + vec2(0.0, p.y - (topy - 26.0 * s)))));
+        }
+    }
+    // the river: dark water, the lights drawn out in streaks
+    if (p.y > ground) {
+        float wy = (p.y - ground) / (screen.y - ground);
+        vec3 water = mix(vec3(0.05, 0.04, 0.10), vec3(0.01, 0.01, 0.03), wy);
+        float streak = step(0.75, hash(vec2(floor(p.x / (5.0 * s)), 1.0))) * (0.5 + 0.5 * sin(p.y * 0.9 / s + hash(vec2(floor(p.x / (5.0 * s)), 2.0)) * 6.0));
+        water += vec3(0.55, 0.40, 0.20) * streak * (1.0 - wy) * 0.35;
+        c = water;
+    }
+    // darker towards the picture
+    float x = left ? w - p.x : p.x - (screen.x - w);
+    return c * (0.55 + 0.45 * smoothstep(0.0, 30.0 * s, x));
+}
+// newspaper pages on a dark desk: newsprint, the masthead's black band, headlines, columns of type, a halftone
+// photograph of rooftops, column rules; each page tilted a little, with its shadow
+vec3 newspaper(vec2 p) {
+    float s = screen.y / 720.0, w = sideWidth();
+    bool left = p.x < screen.x * 0.5;
+    vec2 q = vec2(left ? p.x : p.x - (screen.x - w), p.y);
+    vec3 desk = vec3(0.10, 0.075, 0.06) * (0.8 + 0.4 * fbm(vec2(q.x * 0.01, q.y * 0.002) / s + (left ? 0.0 : 5.0)));
+    float ang = left ? -0.035 : 0.03;
+    vec2 pc = vec2(w * 0.5, screen.y * 0.5);
+    vec2 r = rot(q, pc, ang);
+    vec2 half_ = vec2(w * 0.5 - 8.0 * s, screen.y * 0.5 - 14.0 * s);
+    float shadow = box(r + vec2(4.0, 6.0) * s, pc, half_, 2.0 * s);
+    vec3 c = desk * (1.0 - 0.6 * shadow);
+    float page = box(r, pc, half_, 1.5 * s);
+    if (page < 0.01) return c;
+    vec2 u = r - (pc - half_);  // from the page's top left
+    vec2 sz = half_ * 2.0;
+    vec3 paper = vec3(0.86, 0.84, 0.77) * (0.94 + 0.06 * noise(u * 0.4 / s)) * (0.96 + 0.04 * (u.y / sz.y));
+    vec3 inkc = vec3(0.13, 0.12, 0.12);
+    float m = 7.0 * s;
+    vec3 pg = paper;
+    float y = m;
+    if (left) {
+        // the masthead: a black band with a rule above and below
+        pg = mix(pg, inkc, step(y, u.y) * step(u.y, y + 2.0 * s) * step(m, u.x) * step(u.x, sz.x - m));
+        pg = mix(pg, inkc, step(y + 5.0 * s, u.y) * step(u.y, y + 30.0 * s) * step(m, u.x) * step(u.x, sz.x - m));
+        pg = mix(pg, inkc, step(y + 33.0 * s, u.y) * step(u.y, y + 34.0 * s) * step(m, u.x) * step(u.x, sz.x - m));
+        y += 44.0 * s;
+    }
+    // the headline: two bold lines
+    for (int i = 0; i < 2; i++) {
+        float lw = (sz.x - 2.0 * m) * (i == 0 ? 0.95 : 0.6);
+        pg = mix(pg, inkc * 1.3, box(u, vec2(m + lw * 0.5, y + 6.0 * s), vec2(lw * 0.5, 6.0 * s), 1.5 * s));
+        y += 17.0 * s;
+    }
+    y += 4.0 * s;
+    // the photograph: rooftops in halftone
+    float ph = left ? sz.y * 0.20 : sz.y * 0.30;
+    vec2 pp = u - vec2(m, y);
+    vec2 pz = vec2(sz.x - 2.0 * m, ph);
+    if (pp.x > 0.0 && pp.y > 0.0 && pp.x < pz.x && pp.y < pz.y) {
+        float cell = floor(pp.x / (12.0 * s));
+        float bh = pz.y * (0.35 + 0.45 * hash(vec2(cell, left ? 1.0 : 2.0)));
+        float shade = pp.y > pz.y - bh ? 0.75 : 0.25 + 0.3 * (pp.y / pz.y);
+        vec2 hp = rot(u, vec2(0.0), 0.785398) / (3.2 * s);
+        pg = mix(paper * 0.97, inkc, step(length(fract(hp) - 0.5), 0.5 * sqrt(shade)));
+    }
+    pg = mix(pg, inkc, (1.0 - smoothstep(0.4 * s, 1.0 * s, min(abs(pp.x), abs(pp.x - pz.x)))) * step(0.0, pp.y) * step(pp.y, pz.y));
+    pg = mix(pg, inkc, (1.0 - smoothstep(0.4 * s, 1.0 * s, min(abs(pp.y), abs(pp.y - pz.y)))) * step(0.0, pp.x) * step(pp.x, pz.x));
+    y += ph + 9.0 * s;
+    // columns of type: two, with a rule between, lines of grey at a ragged end, a gap between paragraphs
+    float colw = (sz.x - 2.0 * m - 6.0 * s) * 0.5;
+    float lx = u.x - m;
+    float col = lx < colw ? 0.0 : 1.0;
+    float cx = lx - col * (colw + 6.0 * s);
+    float ly = (u.y - y) / (6.0 * s);
+    float line = floor(ly);
+    float para = step(0.86, hash(vec2(line, col + (left ? 0.0 : 3.0))));
+    float len = colw * (step(0.8, hash(vec2(line + 1.0, col))) > 0.5 ? 0.55 + 0.3 * hash(vec2(line, 9.0)) : 1.0);
+    float type = step(0.0, ly) * step(u.y, sz.y - m) * step(0.0, cx) * step(cx, len) * step(0.35, fract(ly)) * step(fract(ly), 0.72) * (1.0 - para);
+    // the type's texture: words
+    type *= step(0.18, noise(vec2(cx / (2.3 * s), line * 7.0)));
+    pg = mix(pg, inkc * 1.6, type * 0.85);
+    pg = mix(pg, inkc, (1.0 - smoothstep(0.3 * s, 0.9 * s, abs(lx - colw - 3.0 * s))) * step(y, u.y) * step(u.y, sz.y - m));
+    return mix(c, pg, page);
+}
+// the game's own interface: its menus' navy, steel bevels with cut corners, the yellow trim, diagonal light like its
+// front end's, the screws at the frame's corners
+vec3 interfaceFrame(vec2 p) {
+    float s = screen.y / 720.0, w = sideWidth();
+    bool left = p.x < screen.x * 0.5;
+    vec2 q = vec2(left ? p.x : screen.x - p.x, p.y);  // mirrored: x from the screen's edge
+    vec3 navy = vec3(0.157, 0.192, 0.275), dark = vec3(0.075, 0.098, 0.153), mid = vec3(0.388, 0.424, 0.506);
+    vec3 light = vec3(0.612, 0.663, 0.776), yellow = vec3(0.90, 0.816, 0.247);
+    vec3 c = mix(navy * 0.85, dark * 0.7, q.y / screen.y);
+    // the front end's diagonal light
+    float diag = fract((p.x * 0.8 + p.y) / (180.0 * s));
+    c += vec3(0.18, 0.20, 0.26) * (smoothstep(0.0, 0.08, diag) - smoothstep(0.18, 0.3, diag)) * 0.35;
+    // the frame: a panel inset from the edges, its corners cut at 45 degrees
+    float inset = 12.0 * s, cut = 26.0 * s;
+    vec2 a = vec2(inset, inset), b = vec2(w - inset * 0.6, screen.y - inset);
+    vec2 d = min(q - a, b - q);  // distance inside, each way
+    float corner = min(min(q.x - a.x + q.y - a.y, b.x - q.x + q.y - a.y), min(q.x - a.x + b.y - q.y, b.x - q.x + b.y - q.y)) - cut;
+    float inside = min(min(d.x, d.y), corner * 0.7071);
+    // the bevel: light on its outer edge, mid, then a dark groove
+    vec3 frame = c;
+    frame = mix(frame, light, (1.0 - smoothstep(0.0, 1.0, abs(inside - 1.0 * s))) * step(-1.0, inside));
+    frame = mix(frame, mid, step(2.0 * s, inside) * step(inside, 6.0 * s));
+    frame = mix(frame, dark * 0.6, step(6.0 * s, inside) * step(inside, 8.0 * s));
+    vec3 panel = mix(navy, dark, smoothstep(0.0, screen.y, q.y)) * (0.92 + 0.08 * noise(q * 0.05 / s));
+    // the panel's own lines: a lighter band near the top, thin rules
+    panel = mix(panel, mid * 0.75, step(abs(q.y - screen.y * 0.18), 1.0 * s) * 0.6);
+    panel = mix(panel, mid * 0.75, step(abs(q.y - screen.y * 0.82), 1.0 * s) * 0.6);
+    frame = mix(frame, panel, step(8.0 * s, inside));
+    c = mix(c, frame, step(0.0, inside));
+    // the yellow trim along the cut corners
+    float trim = (1.0 - smoothstep(0.5 * s, 1.5 * s, abs(corner + 9.0 * s))) * step(0.0, min(d.x, d.y));
+    c = mix(c, yellow, trim * step(abs(q.y - screen.y * 0.5), screen.y * 0.5));
+    // the screws: hexagons near the corners
+    for (int i = 0; i < 2; i++) {
+        vec2 sc = vec2(w * 0.5 - inset * 0.2, i == 0 ? inset + 34.0 * s : screen.y - inset - 34.0 * s);
+        vec2 hd = abs(q - sc);
+        float hex = max(hd.x * 0.866 + hd.y * 0.5, hd.y) - 5.0 * s;
+        c = mix(c, mix(light, mid, step(0.0, q.y - sc.y)), 1.0 - smoothstep(-0.7, 0.7, hex));
+        c = mix(c, dark, (1.0 - smoothstep(0.5 * s, 1.2 * s, abs(q.x - sc.x))) * step(hex, 0.0) * step(abs(q.y - sc.y), 3.5 * s));
+    }
+    // the picture's edge: a thin steel line, and a shadow
+    float edge = w - q.x;
+    c *= 0.7 + 0.3 * smoothstep(0.0, 10.0 * s, edge);
+    c = mix(c, light, 1.0 - smoothstep(0.5 * s, 1.5 * s, edge));
+    return c;
+}
 void main() {
     vec3 c;
-    if (opts.x == 5.0) {
+    if (opts.x == 6.0) {
+        c = comic(vec2(uv.x, 1.0 - uv.y) * screen.xy);
+    } else if (opts.x == 7.0) {
+        c = skyline(vec2(uv.x, 1.0 - uv.y) * screen.xy);
+    } else if (opts.x == 8.0) {
+        c = newspaper(vec2(uv.x, 1.0 - uv.y) * screen.xy);
+    } else if (opts.x == 9.0) {
+        c = interfaceFrame(vec2(uv.x, 1.0 - uv.y) * screen.xy);
+    } else if (opts.x == 5.0) {
         c = television2000(vec2(uv.x, 1.0 - uv.y) * screen.xy);
     } else if (opts.x == 4.0) {
         c = television(vec2(uv.x, 1.0 - uv.y) * screen.xy);
@@ -2990,7 +3291,8 @@ void GlBackend::GpuTimer() {
 
 // 4:3 at the screen's height (its sides black, the picture blurred or a web), or the game's 16:9 picture across it
 void GlBackend::PresentFrame(Target& t, uint32_t sw, uint32_t sh) {
-    float aspect = pic_.wide ? 16.0f / 9.0f : 4.0f / 3.0f;
+    // letterboxed, the 16:9 picture goes in a 4:3 one
+    float aspect = pic_.wide && !pic_.letterbox ? 16.0f / 9.0f : 4.0f / 3.0f;
     float vw = std::min(float(sw), sh * aspect), vh = vw / aspect;
     cache_.Forget();
     glActiveTexture(GL_TEXTURE1);
@@ -3000,11 +3302,15 @@ void GlBackend::PresentFrame(Target& t, uint32_t sw, uint32_t sh) {
     glBindSampler(0, 0);
     if (vw < float(sw) && pic_.sides != Picture::Sides::Black && sides_) {
         bool blur = pic_.sides == Picture::Sides::Blur;
-        float mode = blur                                   ? 1.0f
-                     : pic_.sides == Picture::Sides::Suit   ? 3.0f
-                     : pic_.sides == Picture::Sides::Tv     ? 4.0f
-                     : pic_.sides == Picture::Sides::Tv2000 ? 5.0f
-                                                            : 2.0f;
+        float mode = blur                                      ? 1.0f
+                     : pic_.sides == Picture::Sides::Suit      ? 3.0f
+                     : pic_.sides == Picture::Sides::Tv        ? 4.0f
+                     : pic_.sides == Picture::Sides::Tv2000    ? 5.0f
+                     : pic_.sides == Picture::Sides::Comic     ? 6.0f
+                     : pic_.sides == Picture::Sides::Skyline   ? 7.0f
+                     : pic_.sides == Picture::Sides::Newspaper ? 8.0f
+                     : pic_.sides == Picture::Sides::Interface ? 9.0f
+                                                               : 2.0f;
         float lod = 0;
         if (blur) {
             // the frame with its mipmaps, for a small level of it
@@ -3066,8 +3372,10 @@ void GlBackend::PresentFrame(Target& t, uint32_t sw, uint32_t sh) {
             glBindFramebuffer(GL_FRAMEBUFFER, screen);
         }
     }
+    // letterboxed: the 16:9 picture across the 4:3 one's width, this share of its height
+    const float band = pic_.wide && pic_.letterbox ? 0.75f : 0.0f;
     // the filter: a box when the frame is drawn smaller, Catmull-Rom when bigger and sharp, else bilinear
-    float ratio = float(t.h) / vh;
+    float ratio = float(t.h) / (band > 0 ? vh * band : vh);
     float filter = ratio > 1.01f ? 1.0f : (pic_.sharp_movies && ratio < 0.99f) ? 2.0f : 0.0f;
     float taps = std::ceil(ratio - 0.01f);
     glBindTexture(GL_TEXTURE_2D, t.tex);
@@ -3085,13 +3393,13 @@ void GlBackend::PresentFrame(Target& t, uint32_t sw, uint32_t sh) {
         glUseProgram(present_crt_prog_);
         glUniform4f(crt_opts_, gamma_ ? 1.0f : 0.0f, filter, taps, tube ? tube_kind : 0.0f);
         glUniform4f(crt_step_, 1.0f / vw, 1.0f / vh, std::max(2.0f, std::floor(vh / 240.0f)), 0.0f);
-        glUniform4f(crt_crt_, float(crt), float(photo), 0.0f, 0.0f);
+        glUniform4f(crt_crt_, float(crt), float(photo), band, 0.0f);
         FullScreen(present_crt_prog_);
         return;
     }
     glUseProgram(present_);
     glUniform4f(present_opts_, gamma_ ? 1.0f : 0.0f, filter, taps, 0.0f);
-    glUniform4f(present_step_, 1.0f / vw, 1.0f / vh, 0.0f, 0.0f);
+    glUniform4f(present_step_, 1.0f / vw, 1.0f / vh, 0.0f, band);
     FullScreen(present_);
 }
 

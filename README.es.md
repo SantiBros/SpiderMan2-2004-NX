@@ -214,6 +214,14 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
     <td align="center"><sub>Sin overclock a menos que elijas uno</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-screen-es.jpg" alt="La página Pantalla y HUD del menú antes del juego, con el estilo del HUD E3: la vista previa muestra el HUD de cerca, un anillo plateado con el emblema de la araña dentro"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-screen.jpg" alt="La misma página en inglés, con la Pantalla en 4:3 con páginas de cómic: la vista previa muestra toda la pantalla de la Switch con páginas de cómic a los lados"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Nuevo en la 0.5.0: estilos de HUD, con vista previa de cerca</sub></td>
+    <td align="center"><sub>Los lados y la forma de la pantalla (aquí en inglés: los menús hablan seis idiomas)</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/screenshots/title.jpg" alt="La pantalla de título, PRESS START TO BEGIN"></td>
     <td width="50%"><img src="docs/images/screenshots/title-es.jpg" alt="La pantalla de título en español, PRESIONAR START PARA EMPEZAR"></td>
   </tr>
@@ -260,11 +268,17 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
   imagen es más nítida, videos incluidos, con escalado más nítido y filtrado anisotrópico si quieres.
 - **Pantalla completa sin estirar.** La cámara 16:9 oculta del propio juego: la vista amplia muestra más ciudad a
   los lados, con el HUD y los menús en 4:3; la vista cercana muestra a Spider-Man y la ciudad un tercio más grandes,
-  con un HUD un décimo más grande. Las cinemáticas llenan el ancho. O deja el 4:3, con los lados negros, desenfocados, con telaraña o con los colores del traje, o en un televisor CRT de los 2000 o de los 70.
+  con un HUD un décimo más grande. Las cinemáticas llenan el ancho. O deja el 4:3, con los lados negros, desenfocados, con telaraña o con los colores del traje, en un televisor CRT de los 2000 o de los 70, entre páginas de cómic, la ciudad de noche, páginas de periódico o un marco con la interfaz del propio juego. Para un televisor 4:3, la imagen 16:9 también puede ir con bandas dentro de la 4:3.
+- **[Estilos de HUD](#estilos-de-hud)**: el HUD del juego con el aspecto de los packs de HUD hechos para él (el del
+  juego de 2002, el del juego de PSP de 2004, el de la versión del E3, un redibujado HD), creado al arrancar a partir
+  del HUD de tu propia copia, con una vista previa en el menú antes del juego.
+- **[Estados guardados](#estados-guardados)** en el menú de depuración: cinco ranuras que devuelven a Spider-Man
+  adonde guardaste, mirando hacia el mismo lado, sin tocar las partidas del juego.
 - **[Original o Remaster, en cada arranque](#antes-de-que-empiece-el-juego).** Un menú dibujado con el arte del
   propio juego (la imagen de su menú principal, los marcos de su menú de pausa, sus fuentes y sus íconos de botones,
   leídos de tu copia) pregunta cómo jugar: el juego tal como salió en Xbox, o con todo lo que añade el port. Ahí
-  también: el archivo del juego, la API gráfica, el overclock, tus logros y todos los demás ajustes.
+  también: el archivo del juego, la API gráfica, el overclock, tus logros y todos los demás ajustes, con una vista
+  previa de la pantalla y del HUD.
 - **Vibración** en los Joy-Con y el Pro Controller, con la fuerza que elijas, y nunca se queda encendida.
 - **[Modo foto](#modo-foto)** (**−** + **L3**): el juego se detiene y una cámara libre recorre la escena, con zoom y
   seis filtros; el HUD y la ayuda del port se ocultan para una foto limpia, y el botón de captura de la Switch la
@@ -283,7 +297,8 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
   juego; en Linux es un solo comando.
 - **En tu idioma.** El juego toma el idioma de la consola: menús y subtítulos en inglés, español, francés,
   alemán o italiano, con los textos que trae cualquier disco. Las voces son las de tu copia (en inglés en el disco
-  de EE. UU.; en francés, alemán y español, o en italiano, en los europeos), en su propio idioma si quieres.
+  de EE. UU.; en francés, alemán y español, o en italiano, en los europeos), en su propio idioma si quieres. Los
+  menús del propio port están en inglés, español, francés, alemán, italiano y portugués, y cambian al momento.
 - **Un menú de depuración** (**ZL + ZR + −**) con la resolución, la forma de la pantalla, la vibración, un
   contador de imágenes por segundo, los relojes de CPU, GPU y memoria de la Switch (los de la consola de fábrica:
   el port solo hace overclock si lo eliges, y solo a velocidades que usan los perfiles de Nintendo, devueltas en el
@@ -379,7 +394,7 @@ cómo compilar en Windows con WSL, cómo actualizar y la [solución de problemas
 ### Actualizar
 
 Desde la 0.4.0, lo más fácil es dentro del port: abre el [menú de depuración](#menú-de-depuración) (**ZL + ZR + −**),
-ve a **Update** y pulsa **A**; cuando encuentra una versión más nueva, **A** la instala y **A** otra vez reinicia el
+ve a **Actualizar** y pulsa **A**; cuando encuentra una versión más nueva, **A** la instala y **A** otra vez reinicia el
 port con ella. Necesita la consola conectada a internet.
 
 Si no, o para conseguir la 0.4.0 misma, abre otra vez la [página de instalación](https://santibros.github.io/SpiderMan2-2004-NX/) (siempre tiene la versión más nueva, y todas las anteriores en su menú de versiones) y copia la carpeta
@@ -415,10 +430,11 @@ Los ajustes son páginas como las del menú de pausa: **L** y **R** (o **ZL** y 
 | Página | Qué tiene |
 |---|---|
 | Archivo | Cada copia del juego que encontró el port, con su formato (carpeta, ISO, XISO, CCI, CSO, en partes): la marcada es la que arranca. Los archivos de ahí que no sirven aparecen con el motivo. |
-| Gráficos | La API gráfica: deko3d, u OpenGL (la anterior, que queda de respaldo), o la CPU para pruebas. Luego la imagen del Modo Remaster: resolución, pantalla, escalado, filtro CRT, filtrado de texturas, HUD. Y el contador de FPS. |
+| Gráficos | La API gráfica: deko3d, u OpenGL (la anterior, que queda de respaldo), o la CPU para pruebas. Luego la imagen del Modo Remaster: resolución, escalado, filtrado de texturas. Y el contador de FPS. |
+| Pantalla y HUD | La pantalla del Modo Remaster: su forma y sus lados, la imagen 16:9 con bandas dentro de una 4:3, el filtro CRT, el HUD y su estilo. Al lado, una vista previa de la pantalla de la Switch tal como la dejan esos ajustes, dibujada con el arte de tu copia: los lados como los dibuja el renderizador, la imagen con bandas o a lo ancho, las líneas de barrido, el tubo del televisor; en las filas del HUD, la esquina del HUD de cerca, con el estilo elegido. |
 | Rendimiento | El overclock: **Desactivado** (los relojes de la consola, lo predeterminado), **Recomendado** (CPU a 1785 MHz, la GPU que pide la resolución, memoria a 1600 MHz) o **Personalizado**, cada reloj por su cuenta. Funciona igual con deko3d, OpenGL y el renderizador de CPU. Y el hilo de render. |
 | Logros | Los 54 con sus íconos, el día en que se desbloqueó cada uno o cuánto le falta. Se desbloquean al jugar en Modo Remaster. |
-| Opciones | Idioma, voces, vibración, botones, volumen, registro de inicio, y volver a los ajustes recomendados. |
+| Opciones | Idioma, idioma de los menús del port, voces, vibración, botones, volumen, registro de inicio, y volver a los ajustes recomendados. |
 
 Son los ajustes del menú de depuración, en el mismo `settings.ini`: un cambio en uno se ve en el otro. El
 [menú de depuración](#menú-de-depuración) sigue abriéndose en el juego, en los dos modos; en Modo Original muestra los
@@ -450,7 +466,7 @@ Para saber de dónde viene un problema, mantén uno de estos mientras arranca el
 **ZL** dibuja con OpenGL en vez de deko3d, **R** usa el renderizador antiguo por CPU (una imagen fija cada pocos
 segundos, sin el chip gráfico), **ZR** deja el trabajo gráfico en el propio hilo del juego (sin hilo de
 renderizado). Valen solo para ese arranque. Si la imagen se ve mal con deko3d, arranca una vez manteniendo **ZL** y
-pon **Renderer** en OpenGL en el menú de depuración (y por favor [cuéntanos](#se-buscan-testers)).
+pon **Renderizador** en OpenGL en el menú de depuración (y por favor [cuéntanos](#se-buscan-testers)).
 
 ## Modo foto
 
@@ -488,42 +504,85 @@ desbloqueados a color con el día, los demás en gris con cuánto les falta. Se 
 `sdmc:/config/SpiderMan2Xbox/achievements.txt`, para todas las partidas de la consola; cargar una partida que ya
 tiene premios los desbloquea de una vez, con un solo aviso.
 
+## Estilos de HUD
+
+En Modo Remaster, el HUD puede tomar el aspecto de los packs de HUD hechos para el juego (como los ofrece SM2
+Enhanced). Se crean en cada arranque a partir de la textura del HUD de tu propia copia, así que nada del arte del
+juego viene con el port, y el juego dibuja su HUD como siempre, con la textura en el estilo elegido. Elige uno en el
+menú de depuración o en la página **Pantalla y HUD** del menú antes del juego, donde la vista previa lo muestra.
+
+| Estilo | El aspecto |
+|---|---|
+| Original | El del propio juego. |
+| Juego 2002 | El del juego de 2002: un retrato (el ícono de la máscara del juego, mitad azul) junto a una barra de telaraña, blanco y rojo planos. |
+| Estilo 2002 | El anillo gris oscuro con la máscara dentro, un arco blanco más grueso y uno rojo más oscuro. |
+| 2004 PSP | El del juego de PSP de 2004: la máscara grande en un anillo oscuro fino, un arco blanco fino, la salud en verde. |
+| Estilo PSP 2004 | El anillo del juego con la máscara dentro, la salud en verde. |
+| E3 | El de la versión del E3: un anillo plateado con el emblema de la araña dentro, un arco amarillo en su interior, la salud rojo salmón. |
+| HD | El HUD del propio juego redibujado más limpio y nítido. |
+| HD, color alternativo | El mismo con el anillo en rojo. |
+
+## Estados guardados
+
+El menú de depuración guarda y carga estados, como el port de Wind Waker HD: **Ranura de estado** elige una de cinco
+ranuras, **Guardar estado** guarda dónde está Spider-Man, hacia dónde mira y la cámara, y **Cargar estado** lo
+devuelve allí, y el juego sigue desde ese punto. Una ranura es un archivo pequeño en `states/`, junto al `.nro`
+(`slot1.sm2s` a `slot5.sm2s`), con el día en que se hizo y el capítulo de la historia: nunca es una de las partidas
+del juego, que no se tocan. Un estado se guarda y se carga solo mientras juegas (no en menús, cinemáticas ni cargas)
+y se carga en el capítulo en que se hizo; la historia, tu progreso y las partidas del juego se quedan como están. El
+menú dice qué pasó cada vez. Funciona en los dos modos.
+
+¿Por qué no una copia de todo, como los estados de un emulador? El port corre el código del juego traducido al
+procesador de la Switch, que guarda el estado del juego en los propios registros y pilas de la Switch mientras corre:
+una copia de la memoria del juego no se podría volver a cargar en él con seguridad. Estos estados guardan lo que un
+jugador quiere recuperar, dónde estaba Spider-Man, como los estados portátiles del port de Wind Waker HD guardan los
+de Link.
+
 ## Menú de depuración
 
 Mantén **ZL + ZR** y pulsa **−** (en cualquier orden) para abrirlo; lo mismo, **B** o **+** lo cierran.
 **Arriba/Abajo** elige un ajuste, **Izquierda/Derecha** o **A** lo cambian, y también funciona la pantalla
 táctil. Mientras está abierto, el juego no recibe los botones (pulsa **+** antes si quieres pausar el juego).
-Los cambios se guardan al momento en `settings.ini`, junto al `.nro`. El menú está en inglés.
+Los cambios se guardan al momento en `settings.ini`, junto al `.nro`. El menú se muestra en el idioma de los menús
+(inglés, español, francés, alemán, italiano o portugués); aquí van sus nombres en español. La lista se desplaza cuando
+no cabe en la pantalla; unas flechas a la derecha avisan si hay más arriba o abajo.
 
 | Ajuste | Opciones | Qué hace |
 |---|---|---|
-| Mode (modo) | Original, Remaster | El modo de este arranque, elegido en el [menú antes del juego](#antes-de-que-empiece-el-juego). En Modo Original, las filas Voices, Resolution, Screen, Upscaling, CRT filter, Texture filtering y HUD muestran lo de la Xbox y no cambian, así tus ajustes del Modo Remaster se quedan como están. |
-| Language (idioma) | Auto, English, Español, Français, Deutsch, Italiano | Los menús y subtítulos del juego, en cualquiera de sus cinco idiomas con cualquier disco. Auto sigue a la consola; un idioma que el juego no tiene es inglés. Desde el siguiente arranque. |
-| Voices (voces) | Auto, English, Español, Français, Deutsch, Italiano | El idioma en que hablan los personajes (la sincronía de labios lo sigue). Un disco solo trae las voces de su edición: el de EE. UU. en inglés, los europeos en francés, alemán y español, o en italiano; el menú dice cuáles tiene tu copia. Auto usa el idioma de los menús si tu copia tiene esas voces; si no, las de tu copia. Desde el siguiente arranque. |
-| Resolution (resolución) | 480p (la de la consola), 720p, 1080p (docked: en el dock) | Con cuántos píxeles se dibujan el juego y sus videos. 720p llena la pantalla portátil píxel a píxel; 1080p, en el dock, se dibuja más grande y se reduce, con bordes más suaves (en modo portátil dibuja 720p, la de la pantalla). Más trabajo para la GPU, que el reloj Auto de la GPU sube. |
-| Screen (pantalla) | 4:3 black sides, 4:3 blurred sides, 4:3 web sides, 4:3 suit sides, 4:3 2000s CRT TV, 4:3 70s CRT TV, 16:9 wide view, 16:9 close view | La imagen conserva su forma. 16:9 usa la cámara panorámica propia del juego: la vista amplia (wide view) muestra más ciudad a los lados, con el HUD y los menús en 4:3 en el centro; la vista cercana (close view) muestra a Spider-Man y la ciudad un tercio más grandes (un poco menos arriba y abajo), con el HUD y los menús un décimo más grandes. En las dos, las cinemáticas con franjas de cine llenan el ancho. Los lados del 4:3 pueden ser negros, la imagen desenfocada, una telaraña, la telaraña con los colores del traje (rojo, azul y negro), un televisor CRT de los 2000 (plateado, altavoces estéreo, entradas A/V, tubo de pantalla plana) o uno de los 70 (mueble de madera con perillas y altavoz, la imagen con esquinas redondeadas y líneas de barrido). |
-| Upscaling (escalado) | Smooth, Sharp | Cómo se agrandan los videos y la imagen: Sharp conserva más detalle (Catmull-Rom), Smooth es el aspecto más suave de una TV. |
-| CRT filter (filtro CRT) | Off, Light, Strong | La imagen como en un televisor CRT antiguo, con cualquier opción de Screen: líneas de barrido, las franjas roja, verde y azul de la pantalla, un brillo suave en las partes claras y los bordes más oscuros; Strong además curva el cristal. |
-| Texture filtering (filtrado) | Standard, Anisotropic 4x, 8x, 16x | Las calles y fachadas vistas de lado se ven nítidas a lo lejos. Mucho más trabajo para el chip gráfico en la ciudad: si bajan las imágenes por segundo, vuelve a Standard. |
-| Buttons (botones) | Xbox layout, Switch layout | Xbox layout asigna los botones por posición, como en el control de la Xbox (la A del juego es el botón de abajo, la B de la Switch). Switch layout los asigna por letra: la A del juego es la A de la Switch, la B es la B, la X es la X y la Y es la Y. |
-| HUD | Shown, Hidden | El HUD del juego mientras juegas: la salud, el mapa, las indicaciones y los mensajes del juego. **−** + **R3** lo cambia mientras juegas. |
-| Vibration (vibración) | Off, Low, Medium, High | La vibración del juego en los Joy-Con o un Pro Controller (la Switch Lite no tiene motor propio). Si el juego deja una vibración encendida, se apaga a los 2 segundos, y no vibra con el menú abierto ni en el menú HOME. |
-| CPU clock | Auto (1785 MHz), Stock (1020 MHz), 1224, 1428, 1581, 1785 MHz | El código traducido del juego y el controlador gráfico corren en la CPU. Stock, el de la consola, a menos que elijas otro; Auto la deja en 1785 MHz mientras corre el juego. |
-| GPU clock | Auto, Stock, 307.2, 384, 460.8, 614.4, 768 MHz | El chip gráfico. Auto es 460,8 MHz (lo más alto que usa Nintendo en modo portátil) a 480p en modo portátil, y 768 MHz a 720p y en el dock. |
-| Memory clock | Auto (1600 MHz), Stock, 1331.2, 1600 MHz | 1600 MHz es el reloj de memoria en el dock; Nintendo también lo usa en modo portátil. |
-| Frame-rate counter | Off, FPS, Full | Arriba a la izquierda. Full añade el tiempo de cada imagen, las llamadas de dibujo, los relojes y la memoria. |
-| Sound volume | 100% a 25%, Off | El sonido del juego, antes del volumen de la consola. |
-| Renderer | deko3d, OpenGL, CPU | deko3d es la API gráfica propia de la Switch, con menos trabajo para la CPU que OpenGL. Si un arranque con él se detiene en su primer minuto (un cierre o un congelamiento), el siguiente arranque usa OpenGL hasta que vuelvas a elegir deko3d. OpenGL es el renderizador de la 0.4.1 y anteriores; CPU es muchas veces más lento, solo para saber si un fallo de la imagen viene de la GPU. Desde el siguiente arranque. |
-| Render thread | On, Off | El trabajo gráfico en un núcleo propio (el sonido tiene un tercero). Desde el siguiente arranque. |
-| Start-up log | Off, On | Las últimas líneas del registro en la pantalla de arranque mientras carga el juego, para una foto si no arranca. Desde el siguiente arranque. |
-| Achievements (logros) | A: la lista | Todos los logros con su ícono: los desbloqueados a color con el día, los demás con cuánto les falta. **Arriba/Abajo** desplazan, **Izquierda/Derecha** una página, **B** vuelve. |
-| Update (actualizar) | A: buscar, instalar, reiniciar | Pregunta a GitHub por la versión más reciente. Una más nueva se descarga desde su release (cuenta entre las descargas de la release), se desbloquea aquí con el `default.xbe` de tu juego como lo hace la página de instalación, y reemplaza el `.nro` (el viejo se guarda como `SpiderMan2Xbox.nro.old`); A otra vez reinicia el port con ella. Tus partidas y ajustes se quedan. Necesita internet. |
+| Modo | Original, Remaster | El modo de este arranque, elegido en el [menú antes del juego](#antes-de-que-empiece-el-juego). En Modo Original, las filas Voces, Resolución, Pantalla, 16:9 en 4:3, Escalado, Filtro CRT, Filtrado de texturas, HUD y Estilo del HUD muestran lo de la Xbox y no cambian, así tus ajustes del Modo Remaster se quedan como están. |
+| Idioma de los menús | Auto, English, Español, Français, Deutsch, Italiano, Português | El idioma de este menú y del menú antes del juego, al momento. Auto sigue al ajuste Idioma cuando elige uno; si no, el idioma de la consola (también el portugués, que el juego no tiene). |
+| Idioma | Auto, English, Español, Français, Deutsch, Italiano | Los menús y subtítulos del juego, en cualquiera de sus cinco idiomas con cualquier disco. Auto sigue a la consola; un idioma que el juego no tiene es inglés. Desde el siguiente arranque. |
+| Voces | Auto, English, Español, Français, Deutsch, Italiano | El idioma en que hablan los personajes (la sincronía de labios lo sigue). Un disco solo trae las voces de su edición: el de EE. UU. en inglés, los europeos en francés, alemán y español, o en italiano; el menú dice cuáles tiene tu copia. Auto usa el idioma de los menús si tu copia tiene esas voces; si no, las de tu copia. Desde el siguiente arranque. |
+| Resolución | 480p (la de la consola), 720p, 1080p (en el dock) | Con cuántos píxeles se dibujan el juego y sus videos. 720p llena la pantalla portátil píxel a píxel; 1080p, en el dock, se dibuja más grande y se reduce, con bordes más suaves (en modo portátil dibuja 720p, la de la pantalla). Más trabajo para la GPU, que el reloj Auto de la GPU sube. |
+| Pantalla | 4:3 lados negros, desenfocados, telaraña, traje, TV CRT años 2000, TV CRT de los 70, páginas de cómic, ciudad de noche, periódico, interfaz del juego; 16:9 vista amplia, vista cercana | La imagen conserva su forma. 16:9 usa la cámara panorámica propia del juego: la vista amplia muestra más ciudad a los lados, con el HUD y los menús en 4:3 en el centro; la vista cercana muestra a Spider-Man y la ciudad un tercio más grandes (un poco menos arriba y abajo), con el HUD y los menús un décimo más grandes. En las dos, las cinemáticas con franjas de cine llenan el ancho. Los lados del 4:3 pueden ser negros, la imagen desenfocada, una telaraña, la telaraña con los colores del traje (rojo, azul y negro), un televisor CRT de los 2000 (plateado, altavoces estéreo, entradas A/V, tubo de pantalla plana) o uno de los 70 (mueble de madera con perillas y altavoz, la imagen con esquinas redondeadas y líneas de barrido). Nuevos en la 0.5.0: páginas de cómic (viñetas en tinta, colores planos impresos en puntos, líneas de velocidad, un impacto, azoteas al atardecer), la ciudad de noche (la luna, tres filas de edificios con ventanas encendidas, reflectores, el río), páginas de periódico en una mesa (la cabecera, titulares, columnas, una foto de las azoteas en semitono) y un marco con la interfaz del propio juego (el azul marino y el acero de sus menús, esquinas cortadas, detalles amarillos). |
+| 16:9 en 4:3 | No, Vista amplia, Vista cercana | Para un televisor 4:3 que muestra el centro de la imagen de la Switch, como el ajuste Letterbox de la propia Xbox: la imagen 16:9 del juego dentro de la 4:3, negro arriba y abajo, nada estirado ni cortado, el HUD y los menús en su sitio (un décimo más grandes en la vista cercana). Funciona con cualquier Pantalla 4:3 (los lados se quedan), con el filtro CRT y el tubo del televisor, y con cualquier resolución. |
+| Escalado | Suave, Nítido | Cómo se agrandan los videos y la imagen: Nítido conserva más detalle (Catmull-Rom), Suave es el aspecto más blando de una TV. |
+| Filtro CRT | No, Suave, Fuerte | La imagen como en un televisor CRT antiguo, con cualquier Pantalla: líneas de barrido, las franjas roja, verde y azul de la pantalla, un brillo suave en las partes claras y los bordes más oscuros; Fuerte además curva el cristal. |
+| Filtrado de texturas | Estándar, Anisotrópico 4x, 8x, 16x | Las calles y fachadas vistas de lado se ven nítidas a lo lejos. Mucho más trabajo para el chip gráfico en la ciudad: si bajan las imágenes por segundo, vuelve a Estándar. |
+| Botones | Distribución Xbox, Distribución Switch | La distribución Xbox asigna los botones por posición, como en el control de la Xbox (la A del juego es el botón de abajo, la B de la Switch). La distribución Switch los asigna por letra: la A del juego es la A de la Switch, la B es la B, la X es la X y la Y es la Y. |
+| HUD | Visible, Oculto | El HUD del juego mientras juegas: la salud, el mapa, las indicaciones y los mensajes del juego. **−** + **R3** lo cambia mientras juegas. |
+| Estilo del HUD | Original, Juego 2002, Estilo 2002, 2004 PSP, Estilo PSP 2004, E3, HD, HD color alternativo | El aspecto del HUD, al momento: ver [estilos de HUD](#estilos-de-hud). |
+| Vibración | No, Baja, Media, Alta | La vibración del juego en los Joy-Con o un Pro Controller (la Switch Lite no tiene motor propio). Si el juego deja una vibración encendida, se apaga a los 2 segundos, y no vibra con el menú abierto ni en el menú HOME. |
+| Reloj de la CPU | Auto (1785 MHz), De serie (1020 MHz), 1224, 1428, 1581, 1785 MHz | El código traducido del juego y el controlador gráfico corren en la CPU. De serie, el de la consola, a menos que elijas otro; Auto la deja en 1785 MHz mientras corre el juego. |
+| Reloj de la GPU | Auto, De serie, 307,2, 384, 460,8, 614,4, 768 MHz | El chip gráfico. Auto es 460,8 MHz (lo más alto que usa Nintendo en modo portátil) a 480p en modo portátil, y 768 MHz a 720p y en el dock. |
+| Reloj de la memoria | Auto (1600 MHz), De serie, 1331,2, 1600 MHz | 1600 MHz es el reloj de memoria en el dock; Nintendo también lo usa en modo portátil. |
+| Contador de FPS | No, FPS, Completo | Arriba a la izquierda. Completo añade el tiempo de cada imagen, las llamadas de dibujo, los relojes y la memoria. |
+| Volumen | 100% a 25%, No | El sonido del juego, antes del volumen de la consola. |
+| Renderizador | deko3d, OpenGL, CPU | deko3d es la API gráfica propia de la Switch, con menos trabajo para la CPU que OpenGL. Si un arranque con él se detiene en su primer minuto (un cierre o un congelamiento), el siguiente arranque usa OpenGL hasta que vuelvas a elegir deko3d. OpenGL es el renderizador de la 0.4.1 y anteriores; CPU es muchas veces más lento, solo para saber si un fallo de la imagen viene de la GPU. Desde el siguiente arranque. |
+| Hilo de render | Sí, No | El trabajo gráfico en un núcleo propio (el sonido tiene un tercero). Desde el siguiente arranque. |
+| Registro de inicio | No, Sí | Las últimas líneas del registro en la pantalla de arranque mientras carga el juego, para una foto si no arranca. Desde el siguiente arranque. |
+| Ranura de estado | 1 a 5 | La ranura de los estados guardados, con el día y la hora en que se guardó; su ayuda dice el capítulo de la historia. |
+| Guardar estado | A | Guarda dónde está Spider-Man ahora en la ranura elegida, sobre lo que tuviera. Ver [estados guardados](#estados-guardados). |
+| Cargar estado | A | Devuelve a Spider-Man adonde se guardó la ranura elegida. |
+| Logros | A: la lista | Todos los logros con su ícono: los desbloqueados a color con el día, los demás con cuánto les falta. **Arriba/Abajo** desplazan, **Izquierda/Derecha** una página, **B** vuelve. |
+| Actualizar | A: buscar, instalar, reiniciar | Pregunta a GitHub por la versión más reciente. Una más nueva se descarga desde su release (cuenta entre las descargas de la release), se desbloquea aquí con el `default.xbe` de tu juego como lo hace la página de instalación, y reemplaza el `.nro` (el viejo se guarda como `SpiderMan2Xbox.nro.old`); A otra vez reinicia el port con ella. Tus partidas y ajustes se quedan. Necesita internet. |
 
 Los relojes solo ofrecen velocidades que usan los perfiles de rendimiento de Nintendo. Los de la consola
 vuelven mientras el port está en el menú HOME y al cerrarlo, y el port vuelve a poner los tuyos después de
-conectar al dock o del modo reposo. "Restore recommended settings" deja todo como al principio (el idioma de la
+conectar al dock o del modo reposo. "Restaurar los ajustes recomendados" deja todo como al principio (el idioma de la
 consola, voces en Auto, 480p, 4:3 con lados negros, escalado suave, filtrado estándar, vibración media, la disposición de botones de la Xbox, el HUD
-visible, los relojes de la consola, sin contador, volumen completo, deko3d en su propio hilo). Los ajustes de imagen, los relojes y la
+visible, los relojes de la consola, sin contador, volumen completo, deko3d en su propio hilo, el HUD original, sin
+bandas 16:9); el idioma de los menús, el modo, el archivo del juego y la ranura de estado se quedan. Los ajustes de imagen, los relojes y la
 vibración cambian al momento, mientras juegas. El port no hace overclock a menos que lo elijas: los relojes Auto (el
 menú antes del juego los llama overclock Recomendado) le dan al juego más velocidad a cambio de más calor y batería.
 
@@ -541,6 +600,7 @@ menú antes del juego los llama overclock Recomendado) le dan al juego más velo
 | Velocidad | 🧪 La 0.1.0 iba fluida en una Switch Lite a 480p; se reportó que la 0.2.0 y la 0.2.1 iban lentas, sobre todo en 16:9, donde sus registros muestran al juego esperando a la tarjeta SD. La 0.2.2 quita las escrituras en la tarjeta del 16:9 y la 0.2.3 saca de los hilos del juego toda escritura en la tarjeta (los relojes Auto, un 16:9 y una resolución más ligeros llegaron en la 0.2.1); en 4:3 a 720p la 0.2.1 de un tester se mantuvo en 30 imágenes por segundo. Se reportó que la 0.3.0 iba mucho más lenta: su registro muestra 28–30 imágenes por segundo entre pausas largas mientras se preparaban shaders, porque su lista de shaders se había descartado; la 0.3.1 conserva la lista y quita una medición de la GPU en cada imagen: falta confirmarlo en una consola |
 | Imagen | 🧪 Nuevo en la 0.5.0: deko3d, la API gráfica propia de la Switch, con OpenGL de respaldo automático. Todos los shaders que usa el juego compilan para deko3d en un computador; aún no se ha probado en una consola. OpenGL (el renderizador de la 0.4.1, sigue en el menú de depuración): ✅ imagen por imagen |
 | Modo foto, botón del HUD, logros | 🧪 Nuevo en la 0.5.0: probado en un computador con el juego de EE. UU.; aún no en una consola |
+| Estilos de HUD, 16:9 en 4:3, los lados 4:3 nuevos, estados guardados, los seis idiomas de los menús | 🧪 Nuevo en la 0.5.0: probado en un computador con el juego de EE. UU. (cada estilo de HUD en la ciudad, un estado guardado y cargado en una azotea); aún no en una consola |
 | 720p, 1080p, 16:9 | 🧪 Nuevo en la 0.2.0, más ligero en la 0.2.1, el mapa en 16:9 bien en la 0.3.0, el minimapa, las cinemáticas y la vista cercana en la 0.4.0; falta medir qué tan rápido va en una consola |
 | Actualizaciones desde el port | 🧪 Nuevo en la 0.4.0: comprobado contra GitHub y con archivos bloqueados en un computador; aún no se ha probado en una consola |
 | Página de instalación | ✅ Nueva en la 0.3.0: desbloquea el port en el navegador, comprobada con todos los formatos de imagen de disco y con imágenes divididas; todas las versiones de la 0.0.8 a la 0.3.1 en su menú |
@@ -575,7 +635,7 @@ juego. Los reportes en español o en inglés ayudan mucho, con la carpeta `logs`
 
 | Qué | Cómo ayudar |
 |---|---|
-| ⚡ **deko3d** (nuevo en la 0.5.0) | ¿La imagen se ve bien, y va más rápido que con OpenGL (el contador del menú de depuración, en el mismo lugar con cada **Renderer**)? Si no muestra nada o se ve mal, arranca manteniendo **ZL** (OpenGL) y manda la carpeta `logs`. |
+| ⚡ **deko3d** (nuevo en la 0.5.0) | ¿La imagen se ve bien, y va más rápido que con OpenGL (el contador del menú de depuración, en el mismo lugar con cada **Renderizador**)? Si no muestra nada o se ve mal, arranca manteniendo **ZL** (OpenGL) y manda la carpeta `logs`. |
 | 📸 **Modo foto, HUD, logros** (nuevo en la 0.5.0) | ¿− + L3 detiene el juego con la cámara libre, y + lo devuelve? ¿Los logros se desbloquean cuando el juego da sus premios? |
 | 📺 **En el dock** | Juega con la consola en el dock, en una TV, y cuenta cómo va (el contador del menú de depuración muestra las imágenes por segundo). |
 | 🖼️ **720p, 1080p, 16:9** | Prueba las nuevas resoluciones y formas de pantalla, también la vista cercana del 16:9: las imágenes por segundo en una calle concurrida, y cualquier cosa fuera de lugar (una parte del HUD o un marcador que no esté donde debe en 16:9). |
@@ -694,15 +754,17 @@ con los relojes de la consola. Para la velocidad de la 0.4, abre **Rendimiento**
 <details>
 <summary><b>¿Puede llenar toda la pantalla? ¿Se estira?</b></summary>
 
-Sí, y no. Pon **Screen** en **16:9, wide view** o **16:9, close view** en el menú de depuración. El juego se hizo
+Sí, y no. Pon **Pantalla** en **16:9, vista amplia** o **16:9, vista cercana** en el menú de depuración (o en la página Pantalla y HUD del menú antes del juego). El juego se hizo
 para TV 4:3, pero su código tiene una cámara 16:9 que Treyarch nunca activó; el port la enciende, y nada se estira.
 La vista amplia (wide view) amplía la vista de la cámara, así que ves más ciudad a los lados, y lo que el juego
 dibuja plano en la pantalla (el HUD, los menús, los textos) se queda en 4:3 en el centro. La vista cercana (close
 view) conserva el ancho de la cámara, como el 16:9 propio del motor: Spider-Man y la ciudad se ven un tercio más
 grandes, con un poco menos arriba y abajo, y el HUD y los menús son un décimo más grandes. Las cinemáticas, con franjas negras de cine, llenan el ancho con franjas más finas; los logos y
 la demo de la pantalla de título se quedan en 4:3. Si prefieres la imagen 4:3 original, los lados pueden ser negros, la imagen
-desenfocada, una telaraña, la telaraña con los colores del traje (rojo, azul y negro) o un televisor CRT de los 2000
-o de los 70 alrededor.
+desenfocada, una telaraña, la telaraña con los colores del traje (rojo, azul y negro), un televisor CRT de los 2000
+o de los 70, páginas de cómic, la ciudad de noche, páginas de periódico o un marco con la interfaz del propio juego
+alrededor. ¿Juegas en un televisor 4:3? Deja una Pantalla 4:3 y activa **16:9 en 4:3**: la imagen 16:9 va con bandas
+dentro de la 4:3, como lo hacía el ajuste Letterbox de la propia Xbox.
 </details>
 
 <details>
@@ -737,7 +799,7 @@ depuración, pone con cualquier texto. Para elegir otro idioma que el de la cons
 <details>
 <summary><b>¿El port se conecta a internet? ¿Me pueden banear?</b></summary>
 
-Solo cuando usas **Update** en el menú de depuración, y entonces solo a GitHub (`api.github.com`, `github.com` y
+Solo cuando usas **Actualizar** en el menú de depuración, y entonces solo a GitHub (`api.github.com`, `github.com` y
 el servidor de descargas de GitHub): nunca a Nintendo. Si mantienes tu consola sin conexión, actualiza con la página
 de instalación. Usar cualquier homebrew requiere firmware personalizado, lo que va
 contra las condiciones de Nintendo y puede hacer que una consola sea baneada de los servicios en línea de

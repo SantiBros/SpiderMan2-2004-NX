@@ -10,7 +10,8 @@ Hold − and press L3 to stop the game under a free camera with zoom and six fil
 the HUD; the game's 40 awards and 14 of the port's own are achievements, each with its own pixel-art icon; the port
 draws with deko3d, the Switch's own graphics API, with OpenGL as an automatic backup; and before the game starts, a
 menu drawn with the game's own art chooses Original Mode or Remaster Mode, the game file, the graphics API, the
-overclock and the rest.
+overclock and the rest. Also: HUD styles, a letterboxed 16:9 for 4:3 televisions, four new 4:3 sides, save states,
+and the port's menus in six languages.
 
 ### Added
 - **Photo mode** (**−** + **L3**, while playing). The game's own pause stops the world, without its pause screen,
@@ -60,6 +61,37 @@ overclock and the rest.
   Original Mode it shows the Remaster Mode settings without changing them.
 - **The game file to play**, when the game folder has more than one copy (a folder and disc images in any of the
   formats): chosen in the menu and remembered.
+- **HUD styles** (Remaster Mode; the debug menu's **HUD style**, and the menu before the game): the HUD in the looks of
+  the HUD packs SM2 Enhanced offers for the game: **2002 Game**, **2002 Style**, **2004 PSP**, **2004 PSP Style**,
+  **E3**, **HD** and **HD, alternative colour**, beside the **Original**. Each is drawn at run time from the player's
+  own copy of the HUD texture, `I_IGO_GAUGE` (`src/game/hud_style.cpp`): the ring, the arcs and the emblem moved,
+  recoloured or redrawn, the game's own mask icon used for the portraits, then encoded to DXT3 again. The texture is
+  found in the game's memory by a fingerprint of its blocks once the game loads it, written over in place and the
+  renderer told to upload it again; a style changes at once. Tried on a computer in the city with each style.
+- **16:9 in 4:3** (debug menu and the menu before the game): for a 4:3 television showing the middle of the Switch's
+  picture, as the Xbox's own Letterbox setting, the game's 16:9 picture (wide or close view) letterboxed inside the
+  4:3 one, black above and below. Nothing is stretched or cut, the HUD and menus keep their places, and it works with
+  every 4:3 Screen choice, the CRT filter, the TV's tube and every resolution.
+- **Four new 4:3 sides**, drawn by the renderer's shader like the others and unlike them: **comic book pages** (panels
+  in black ink, flat colours printed in halftone dots, speed lines, an impact burst, rooftops at dusk), **the city at
+  night** (the moon, three rows of buildings with lit windows, searchlights, the river), **newspaper pages** on a desk
+  (the masthead, headlines, columns of type, a halftone photo of the rooftops) and **the game's interface** (a frame
+  in its menus' navy and steel with cut corners, yellow trim and screws).
+- **The Screen & HUD page** in the menu before the game: the screen's shape and sides, 16:9 in 4:3, the CRT filter, the
+  HUD and its style, beside a preview of the Switch's screen as they show it, drawn with the player's own art: the
+  sides as the renderer's shader draws them (`tools/art/side_previews.py` runs it on a computer and keeps them small
+  in `switch/side_previews.inc`), the picture letterboxed or across the screen, the scanlines, the TV's tube, and on
+  the HUD rows the HUD's corner close up in the chosen style.
+- **Save states** in the debug menu (**State slot**, **Save state**, **Load state**), as the Wind Waker HD port's:
+  five slots in `states/` beside the `.nro`, each keeping where Spider-Man stands, his facing and the camera, the day
+  and the story's chapter. Loading puts him back there, moving every copy the game keeps of his position. Only while
+  playing, only in the chapter a slot was made in, and never in or over the game's own saves. Both modes.
+- **The port's menus in six languages**: the debug menu and the menu before the game in English, Spanish, French,
+  German, Italian and Portuguese (`switch/port_text.cpp`, the table in `switch/port_text_table.inc`, made by
+  `tools/text/make_table.py`, which checks every text the menus show has its five translations). The new **Menu
+  language** row (debug menu, and Options in the menu before the game) changes it at once; Auto follows the game's
+  Language setting, or the console's language, Portuguese too. The console font gets the Portuguese, French and
+  Italian letters code page 437 lacks (ã, õ, and capitals with accents).
 
 ### Changed
 - **No overclock unless the player chooses one.** The CPU, GPU and memory clocks are the console's own by default
@@ -68,6 +100,8 @@ overclock and the rest.
   clocks to Auto) for 0.4's speed. Explicit clock rates in it are kept. The overclock works with every renderer.
 - The deko3d check (a start that stops in its first minute falls back to OpenGL) starts when the game boots, not
   while the player is in the menu.
+- The debug menu's list scrolls when it doesn't fit the screen, with arrows for what is above or below. The screen,
+  CRT and HUD rows of the menu before the game moved from Graphics to the new Screen & HUD page.
 
 ### Building
 - The builder installs deko3d and devkitPro's meson scripts, and builds libuam (meson, bison, flex and Python's mako)

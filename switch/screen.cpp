@@ -53,8 +53,49 @@ uint32_t g_frame_w = 0, g_frame_h = 0;
 bool g_frame_dirty = false;
 std::atomic<bool> g_game{false};
 
-// libnx's console font: 256 glyphs of 16x16, each 16 rows of 16 bits with the leftmost pixel in the top bit
-const uint16_t* Font() { return static_cast<const uint16_t*>(consoleGetDefault()->font.gfx); }
+// libnx's console font: 256 glyphs of 16x16, each 16 rows of 16 bits with the leftmost pixel in the top bit. Code
+// page 437 lacks letters the port's menus need in Portuguese, French and Italian (ã, õ, the capitals with accents):
+// they are made from the plain letters and put in place of control characters' glyphs (Cp437() below)
+struct Extra {
+    uint8_t slot, base;
+    bool capital;
+    uint16_t accent[2];  // the accent's rows, as the font's: two pixels a bit
+};
+constexpr uint16_t kTilde[2] = {0x03CF, 0x0F3C}, kTildeCap[2] = {0x0F3C, 0x3CF0};
+constexpr uint16_t kAcute[2] = {0x00F0, 0x03C0}, kGrave[2] = {0x0F00, 0x03C0}, kCirc[2] = {0x03C0, 0x0C30};
+constexpr Extra kExtras[] = {
+    {0x02, 'a', false, {kTilde[0], kTilde[1]}},   {0x03, 'o', false, {kTilde[0], kTilde[1]}},
+    {0x04, 'A', true, {kTildeCap[0], kTildeCap[1]}}, {0x05, 'O', true, {kTildeCap[0], kTildeCap[1]}},
+    {0x06, 'A', true, {kCirc[0], kCirc[1]}},      {0x07, 'E', true, {kCirc[0], kCirc[1]}},
+    {0x08, 'O', true, {kCirc[0], kCirc[1]}},      {0x0B, 'A', true, {kAcute[0], kAcute[1]}},
+    {0x0C, 'I', true, {kAcute[0], kAcute[1]}},    {0x0E, 'O', true, {kAcute[0], kAcute[1]}},
+    {0x0F, 'U', true, {kAcute[0], kAcute[1]}},    {0x10, 'A', true, {kGrave[0], kGrave[1]}},
+    {0x11, 'E', true, {kGrave[0], kGrave[1]}},    {0x12, 'I', true, {kGrave[0], kGrave[1]}},
+    {0x13, 'O', true, {kGrave[0], kGrave[1]}},    {0x14, 'U', true, {kGrave[0], kGrave[1]}},
+    {0x15, 'I', true, {kCirc[0], kCirc[1]}},      {0x16, 'U', true, {kCirc[0], kCirc[1]}},
+};
+const uint16_t* Font() {
+    static uint16_t font[256 * 16];
+    static bool made = false;
+    if (!made) {
+        std::copy_n(static_cast<const uint16_t*>(consoleGetDefault()->font.gfx), 256 * 16, font);
+        for (const Extra& e : kExtras) {
+            uint16_t* g = font + 16 * e.slot;
+            const uint16_t* b = font + 16 * e.base;
+            // a capital moves down two rows (the font's last two are empty) for its accent above it
+            for (int r = 0; r < 16; r++) g[r] = e.capital ? (r >= 2 ? b[r - 2] : 0) : b[r];
+            if (e.capital) {
+                g[0] |= e.accent[0];
+                g[1] |= e.accent[1];
+            } else {
+                g[0] |= e.accent[0], g[1] |= e.accent[0];
+                g[2] |= e.accent[1], g[3] |= e.accent[1];
+            }
+        }
+        made = true;
+    }
+    return font;
+}
 
 void Glyph(uint32_t* dst, uint32_t stride, int x, int y, uint8_t c, uint32_t color, uint32_t w = kWidth,
            uint32_t h = kHeight, int scale = 1) {
@@ -507,8 +548,12 @@ std::string Cp437(const std::string& utf8) {
         {0xFC, '\x81'}, {0xDC, '\x9A'}, {0xC9, '\x90'}, {0xA1, '\xAD'}, {0xBF, '\xA8'}, {0xE7, '\x87'}, {0xC7, '\x80'},
         {0xE0, '\x85'}, {0xE8, '\x8A'}, {0xEC, '\x8D'}, {0xF2, '\x95'}, {0xF9, '\x97'}, {0xE2, '\x83'}, {0xEA, '\x88'},
         {0xEE, '\x8C'}, {0xF4, '\x93'}, {0xFB, '\x96'}, {0xE4, '\x84'}, {0xEB, '\x89'}, {0xEF, '\x8B'}, {0xF6, '\x94'},
-        {0xC4, '\x8E'}, {0xD6, '\x99'}, {0xDF, '\xE1'}, {0xB7, '\xFA'}, {0xC1, 'A'},     {0xCD, 'I'},     {0xD3, 'O'},
-        {0xDA, 'U'},     {0xC0, 'A'},     {0xC8, 'E'},     {0x2019, '\''},  {0x2014, '-'},   {0x2013, '-'},   {0x2026, '.'},
+        {0xC4, '\x8E'}, {0xD6, '\x99'}, {0xDF, '\xE1'}, {0xB7, '\xFA'}, {0x2019, '\''},  {0x2014, '-'},   {0x2013, '-'},
+        {0x2026, '.'},   {0xBA, '\xA7'}, {0xAA, '\xA6'}, {0xAB, '\xAE'}, {0xBB, '\xAF'}, {0xC5, '\x8F'}, {0xE5, '\x86'},
+        // made in Font(): Portuguese, French and Italian letters code page 437 lacks
+        {0xE3, '\x02'}, {0xF5, '\x03'}, {0xC3, '\x04'}, {0xD5, '\x05'}, {0xC2, '\x06'}, {0xCA, '\x07'}, {0xD4, '\x08'},
+        {0xC1, '\x0B'}, {0xCD, '\x0C'}, {0xD3, '\x0E'}, {0xDA, '\x0F'}, {0xC0, '\x10'}, {0xC8, '\x11'}, {0xCC, '\x12'},
+        {0xD2, '\x13'}, {0xD9, '\x14'}, {0xCE, '\x15'}, {0xDB, '\x16'}, {0x153, 'o'},
     };
     std::string out;
     for (size_t i = 0; i < utf8.size();) {
