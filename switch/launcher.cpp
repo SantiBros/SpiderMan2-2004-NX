@@ -151,7 +151,7 @@ struct Menu::Impl {
     size_t copy = 0;
     bool done = false, dirty = true;
     GameMode mode = GameMode::Remaster;
-    Renderer start_renderer = Renderer::Deko3d;
+    Renderer start_renderer = Renderer::OpenGl;
     bool confirm_restore = false;
     std::string flash;
 
@@ -313,15 +313,15 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         api.opts = {{uint32_t(Renderer::Deko3d), dk_off ? T("deko3d (OpenGL now)", "deko3d (ahora OpenGL)") : "deko3d",
                      dk_off ? T("A start on deko3d stopped early, so OpenGL draws the game. Choose deko3d again to retry it.",
                                 "Un arranque con deko3d se detuvo pronto, así que OpenGL dibuja el juego. Elige deko3d otra vez para probarlo.")
-                            : ""},
+                            : T("Experimental: it may close the port on some consoles.",
+                                "Experimental: puede cerrar el port en algunas consolas.")},
                     {uint32_t(Renderer::OpenGl), "OpenGL",
-                     T("The previous API (0.4.1 and before), through Mesa: kept as the backup.",
-                       "La API anterior (0.4.1 y antes), a través de Mesa: queda de respaldo.")},
+                     T("Through Mesa: the API of 0.4.1 and before.", "A través de Mesa: la API de la 0.4.1 y anteriores.")},
                     {uint32_t(Renderer::Cpu), "CPU", T("Many times slower: only for tests.", "Muchas veces más lento: solo para pruebas.")}};
-        api.help = T("What draws the game, in both modes. deko3d is the Switch's own graphics API: less work for the CPU. "
-                     "Held at start: ZL for OpenGL.",
-                     "Lo que dibuja el juego, en los dos modos. deko3d es la API gráfica propia de la Switch: menos trabajo "
-                     "para la CPU. Al arrancar: ZL para OpenGL.");
+        api.help = T("What draws the game, in both modes. OpenGL is the default; deko3d, the Switch's own API, asks less "
+                     "of the CPU. Held at start: ZL for OpenGL.",
+                     "Lo que dibuja el juego, en los dos modos. OpenGL es la predeterminada; deko3d, la API propia de la "
+                     "Switch, pide menos a la CPU. Al arrancar: ZL para OpenGL.");
         rows.push_back(api);
 
         Row res;
@@ -622,8 +622,8 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         restore.type = Row::kAction;
         restore.label = T("Restore recommended settings", "Restaurar los ajustes recomendados");
         restore.value = confirm_restore ? T("Press again", "Pulsa otra vez") : "";
-        restore.help = T("Every setting back to the recommended one: deko3d, no overclock, 480p, 4:3 with black sides...",
-                         "Todos los ajustes como se recomiendan: deko3d, sin overclock, 480p, 4:3 con lados negros...");
+        restore.help = T("Every setting back to the recommended one: OpenGL, no overclock, 480p, 4:3 with black sides...",
+                         "Todos los ajustes como se recomiendan: OpenGL, sin overclock, 480p, 4:3 con lados negros...");
         restore.act = [this] {
             if (!confirm_restore) {
                 confirm_restore = true;

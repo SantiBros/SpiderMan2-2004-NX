@@ -69,7 +69,7 @@ struct Settings {
     uint32_t mem_hz = 0;
     Counter counter = Counter::Off;
     uint32_t volume = 100;     // percent of the game's sound
-    Renderer renderer = Renderer::Deko3d;  // the next start
+    Renderer renderer = Renderer::OpenGl;  // the next start (deko3d, still experimental, only when chosen)
     bool deko3d_failed = false;  // deko3d did not get through its first minute: OpenGL until deko3d is chosen again
     bool hud = true;             // the game's HUD in play (- and R3 change it)
     bool render_thread = true; // the GPU renderer on a thread of its own (the next start)

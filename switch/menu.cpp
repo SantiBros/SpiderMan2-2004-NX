@@ -457,12 +457,11 @@ void Build() {
     ren.choices = {{uint32_t(Renderer::Deko3d), dk_off ? "deko3d (OpenGL now)" : "deko3d",
                     dk_off ? "A start on deko3d stopped in its first minute, so OpenGL draws the game. Choose deko3d "
                              "again (move away and back) to try it again."
-                           : ""},
-                   {uint32_t(Renderer::OpenGl), "OpenGL",
-                    "The renderer of 0.4.1 and before, through Mesa: slower than deko3d, for comparing."},
+                           : "Experimental: it may close the port on some consoles."},
+                   {uint32_t(Renderer::OpenGl), "OpenGL", "The renderer of 0.4.1 and before, through Mesa."},
                    {uint32_t(Renderer::Cpu), "CPU", "Many times slower: only to see whether a fault in the picture comes from the GPU renderer."}};
-    ren.help = "What draws the game. deko3d is the Switch's own graphics API: less work for the CPU than OpenGL. "
-               "If a start on it stops early, the next uses OpenGL. Held at start: ZL OpenGL, R the CPU renderer.";
+    ren.help = "What draws the game. deko3d, the Switch's own API, asks less of the CPU; if a start on it stops early, "
+               "the next uses OpenGL. Held at start: ZL OpenGL, R CPU.";
     g_items.push_back(ren);
 
     Item rt;
@@ -548,7 +547,7 @@ void Build() {
     restore.label = "Restore recommended settings";
     restore.help = "The console's language and Auto voices, 480p, 4:3 with black sides, smooth upscaling, standard texture "
                    "filtering, medium vibration, the Xbox button layout, the HUD shown, the console's own clocks (no "
-                   "overclock), no counter, full volume, deko3d on its own thread, no start-up log.";
+                   "overclock), no counter, full volume, OpenGL on its own thread, no start-up log.";
     g_items.push_back(restore);
 
     Item close;

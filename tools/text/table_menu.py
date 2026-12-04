@@ -334,24 +334,30 @@ MENU = {
         'Ein Start mit deko3d brach in der ersten Minute ab, daher zeichnet OpenGL das Spiel. Wähle deko3d erneut (weg und zurück), um es wieder zu versuchen.',
         'Un avvio con deko3d si è fermato nel primo minuto, quindi OpenGL disegna il gioco. Scegli di nuovo deko3d (cambia e torna) per riprovare.',
         'Uma inicialização com deko3d parou no primeiro minuto, então o OpenGL desenha o jogo. Escolha deko3d de novo (mude e volte) para tentar outra vez.'),
-    'The renderer of 0.4.1 and before, through Mesa: slower than deko3d, for comparing.': (
-        'El renderizador de la 0.4.1 y anteriores, a través de Mesa: más lento que deko3d, para comparar.',
-        'Le rendu de la 0.4.1 et avant, via Mesa : plus lent que deko3d, pour comparer.',
-        'Der Renderer von 0.4.1 und älter, über Mesa: langsamer als deko3d, zum Vergleichen.',
-        'Il renderer della 0.4.1 e precedenti, tramite Mesa: più lento di deko3d, per confrontare.',
-        'O renderizador da 0.4.1 e anteriores, através do Mesa: mais lento que deko3d, para comparar.'),
+    'Experimental: it may close the port on some consoles.': (
+        'Experimental: puede cerrar el port en algunas consolas.',
+        'Expérimental : peut planter sur certaines consoles.',
+        'Experimentell: kann auf manchen Konsolen abstürzen.',
+        'Sperimentale: può chiudere il port su alcune console.',
+        'Experimental: pode fechar o port em alguns consoles.'),
+    'The renderer of 0.4.1 and before, through Mesa.': (
+        'El renderizador de la 0.4.1 y anteriores, a través de Mesa.',
+        'Le rendu de la 0.4.1 et avant, via Mesa.',
+        'Der Renderer von 0.4.1 und älter, über Mesa.',
+        'Il renderer della 0.4.1 e precedenti, tramite Mesa.',
+        'O renderizador da 0.4.1 e anteriores, através do Mesa.'),
     'Many times slower: only to see whether a fault in the picture comes from the GPU renderer.': (
         'Muchas veces más lento: solo para ver si un fallo de la imagen viene del renderizador de GPU.',
         'Bien plus lent : seulement pour voir si un défaut de l\'image vient du rendu GPU.',
         'Um ein Vielfaches langsamer: nur um zu sehen, ob ein Bildfehler vom GPU-Renderer kommt.',
         'Molte volte più lento: solo per vedere se un difetto dell\'immagine viene dal renderer GPU.',
         'Muitas vezes mais lento: só para ver se uma falha na imagem vem do renderizador de GPU.'),
-    "What draws the game. deko3d is the Switch's own graphics API: less work for the CPU than OpenGL. If a start on it stops early, the next uses OpenGL. Held at start: ZL OpenGL, R the CPU renderer.": (
-        'Lo que dibuja el juego. deko3d es la API gráfica propia de la Switch: menos trabajo para la CPU que OpenGL. Si un inicio con ella se detiene pronto, el siguiente usa OpenGL. Al arrancar: ZL OpenGL, R el renderizador de CPU.',
-        'Ce qui dessine le jeu. deko3d est l\'API graphique propre à la Switch : moins de travail pour le CPU qu\'OpenGL. Si un lancement avec elle s\'arrête tôt, le suivant utilise OpenGL. Maintenu au lancement : ZL OpenGL, R le rendu CPU.',
-        'Was das Spiel zeichnet. deko3d ist die eigene Grafik-API der Switch: weniger Arbeit für die CPU als OpenGL. Bricht ein Start damit früh ab, nutzt der nächste OpenGL. Beim Start gehalten: ZL OpenGL, R der CPU-Renderer.',
-        'Ciò che disegna il gioco. deko3d è l\'API grafica propria della Switch: meno lavoro per la CPU di OpenGL. Se un avvio con essa si ferma presto, il successivo usa OpenGL. Tenuto all\'avvio: ZL OpenGL, R il renderer CPU.',
-        'O que desenha o jogo. deko3d é a API gráfica própria do Switch: menos trabalho para a CPU que o OpenGL. Se um início com ela parar cedo, o próximo usa OpenGL. Segurado ao iniciar: ZL OpenGL, R o renderizador de CPU.'),
+    "What draws the game. deko3d, the Switch's own API, asks less of the CPU; if a start on it stops early, the next uses OpenGL. Held at start: ZL OpenGL, R CPU.": (
+        'Lo que dibuja el juego. deko3d, la API propia de la Switch, pide menos a la CPU; si un inicio con ella se detiene pronto, el siguiente usa OpenGL. Al arrancar: ZL OpenGL, R CPU.',
+        'Ce qui dessine le jeu. deko3d, l\'API propre à la Switch, demande moins au CPU ; si un lancement avec elle s\'arrête tôt, le suivant utilise OpenGL. Au lancement : ZL OpenGL, R CPU.',
+        'Was das Spiel zeichnet. deko3d, die eigene API der Switch, fordert die CPU weniger; bricht ein Start damit früh ab, nutzt der nächste OpenGL. Beim Start: ZL OpenGL, R CPU.',
+        'Ciò che disegna il gioco. deko3d, l\'API propria della Switch, chiede meno alla CPU; se un avvio con essa si ferma presto, il successivo usa OpenGL. All\'avvio: ZL OpenGL, R CPU.',
+        'O que desenha o jogo. deko3d, a API própria do Switch, exige menos da CPU; se um início com ela parar cedo, o próximo usa OpenGL. Ao iniciar: ZL OpenGL, R CPU.'),
     'Render thread': ('Hilo de render', 'Thread de rendu', 'Render-Thread', 'Thread di rendering', 'Thread de renderização'),
     'On': ('Sí', 'Oui', 'An', 'Sì', 'Sim'),
     'The game then waits for the graphics driver: a lower frame rate.': (
@@ -457,12 +463,12 @@ MENU = {
         'Pergunta ao GitHub pela versão mais nova. Uma mais nova é baixada da sua release (conta entre os downloads dela), desbloqueada aqui com o default.xbe do seu jogo e colocada no lugar deste .nro. Precisa de internet.'),
     'Restore recommended settings': ('Restaurar los ajustes recomendados', 'Rétablir les réglages recommandés', 'Empfohlene Einstellungen wiederherstellen',
                                      'Ripristina le impostazioni consigliate', 'Restaurar os ajustes recomendados'),
-    "The console's language and Auto voices, 480p, 4:3 with black sides, smooth upscaling, standard texture filtering, medium vibration, the Xbox button layout, the HUD shown, the console's own clocks (no overclock), no counter, full volume, deko3d on its own thread, no start-up log.": (
-        'El idioma de la consola y voces Auto, 480p, 4:3 con lados negros, escalado suave, filtrado de texturas estándar, vibración media, la distribución Xbox, el HUD visible, los relojes de la consola (sin overclock), sin contador, volumen al máximo, deko3d en su propio hilo, sin registro de inicio.',
-        'La langue de la console et les voix Auto, 480p, 4:3 avec côtés noirs, mise à l\'échelle douce, filtrage standard, vibration moyenne, la disposition Xbox, le HUD affiché, les fréquences de la console (sans overclocking), pas de compteur, volume maximal, deko3d sur son propre thread, pas de journal de démarrage.',
-        'Die Sprache der Konsole und Auto-Stimmen, 480p, 4:3 mit schwarzen Seiten, weiche Hochskalierung, Standard-Texturfilterung, mittlere Vibration, die Xbox-Belegung, das HUD sichtbar, die eigenen Takte der Konsole (kein Übertakten), keine Anzeige, volle Lautstärke, deko3d in einem eigenen Thread, kein Startprotokoll.',
-        'La lingua della console e voci Auto, 480p, 4:3 con lati neri, ridimensionamento morbido, filtro texture standard, vibrazione media, la disposizione Xbox, l\'HUD visibile, le frequenze della console (nessun overclock), nessun contatore, volume al massimo, deko3d nel suo thread, nessun registro di avvio.',
-        'O idioma do console e vozes Auto, 480p, 4:3 com lados pretos, escala suave, filtragem padrão, vibração média, o layout Xbox, o HUD visível, os clocks do console (sem overclock), sem contador, volume máximo, deko3d na sua própria thread, sem registro de início.'),
+    "The console's language and Auto voices, 480p, 4:3 with black sides, smooth upscaling, standard texture filtering, medium vibration, the Xbox button layout, the HUD shown, the console's own clocks (no overclock), no counter, full volume, OpenGL on its own thread, no start-up log.": (
+        'El idioma de la consola y voces Auto, 480p, 4:3 con lados negros, escalado suave, filtrado de texturas estándar, vibración media, la distribución Xbox, el HUD visible, los relojes de la consola (sin overclock), sin contador, volumen al máximo, OpenGL en su propio hilo, sin registro de inicio.',
+        'La langue de la console et les voix Auto, 480p, 4:3 avec côtés noirs, mise à l\'échelle douce, filtrage standard, vibration moyenne, la disposition Xbox, le HUD affiché, les fréquences de la console (sans overclocking), pas de compteur, volume maximal, OpenGL sur son propre thread, pas de journal de démarrage.',
+        'Die Sprache der Konsole und Auto-Stimmen, 480p, 4:3 mit schwarzen Seiten, weiche Hochskalierung, Standard-Texturfilterung, mittlere Vibration, die Xbox-Belegung, das HUD sichtbar, die eigenen Takte der Konsole (kein Übertakten), keine Anzeige, volle Lautstärke, OpenGL in einem eigenen Thread, kein Startprotokoll.',
+        'La lingua della console e voci Auto, 480p, 4:3 con lati neri, ridimensionamento morbido, filtro texture standard, vibrazione media, la disposizione Xbox, l\'HUD visibile, le frequenze della console (nessun overclock), nessun contatore, volume al massimo, OpenGL nel suo thread, nessun registro di avvio.',
+        'O idioma do console e vozes Auto, 480p, 4:3 com lados pretos, escala suave, filtragem padrão, vibração média, o layout Xbox, o HUD visível, os clocks do console (sem overclock), sem contador, volume máximo, OpenGL na sua própria thread, sem registro de início.'),
     'Close': ('Cerrar', 'Fermer', 'Schließen', 'Chiudi', 'Fechar'),
     'Settings are saved as you change them, in settings.ini beside the .nro.': (
         'Los ajustes se guardan al cambiarlos, en settings.ini junto al .nro.',

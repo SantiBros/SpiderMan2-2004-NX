@@ -151,7 +151,8 @@ void LoadSettings() {
     Settings s;
     std::string line;
     uint32_t version = 0;  // settings=N; before 0.2.1 there was none, and stock clocks were the default; 2 (0.2.1 to
-                           // 0.4.1) wrote Auto clocks as the default; 3 (0.5.0) the system's
+                           // 0.4.1) wrote Auto clocks as the default; 3 (0.5.0's first files) the system's, and
+                           // deko3d as the default renderer; 4 OpenGL the default, deko3d only when chosen
     bool auto_clock[3] = {};
     while (f && std::getline(f, line)) {
         size_t hash = line.find_first_of("#;");
@@ -218,8 +219,8 @@ void LoadSettings() {
             int n = std::atoi(v.c_str());
             if (n >= 0 && n <= 100) s.volume = uint32_t(n);
         } else if (k == "renderer") {
-            // "gpu" up to 0.4.1 (OpenGL then): deko3d now
-            s.renderer = v == "cpu" ? Renderer::Cpu : v == "opengl" || v == "gl" ? Renderer::OpenGl : Renderer::Deko3d;
+            // "gpu" up to 0.4.1: OpenGL
+            s.renderer = v == "cpu" ? Renderer::Cpu : v == "deko3d" ? Renderer::Deko3d : Renderer::OpenGl;
         } else if (k == "deko3d_failed") {
             s.deko3d_failed = On(v, false);
         } else if (k == "hud") {
@@ -247,6 +248,12 @@ void LoadSettings() {
         if (auto_clock[2]) s.mem_hz = 0;
         LOGI("settings: the Auto clocks an older version wrote as its default are the system's clocks now");
     }
+    if (version < 4 && s.renderer == Renderer::Deko3d) {
+        // 0.5.0's first files wrote deko3d as their default, nobody's choice: it closed the port at its first start
+        // on a console. OpenGL now, deko3d when chosen again in a menu
+        s.renderer = Renderer::OpenGl;
+        LOGI("settings: deko3d, the default 0.5.0 first wrote, is OpenGL now (deko3d stays a choice in the menus)");
+    }
     g_now = g_start = s;
     g_mode = s.mode;
 }
@@ -262,7 +269,7 @@ void SaveSettings() {
     std::ostringstream o;
     o << "# Spider-Man 2 (Xbox) for Switch: the port's settings, changed in its debug menu (hold ZL + ZR, press -).\n"
          "# Delete this file to go back to the recommended settings.\n"
-      << "settings=3\n"
+      << "settings=4\n"
       << "language=" << lang << "        # auto (the console's), en, es, fr, de, it\n"
       << "voices=" << voices << "          # auto (the language's, if your copy has them), en, es, fr, de, it\n"
       << "resolution=" << s.resolution << "p" << (s.resolution < 1000 ? "      " : "     ")
@@ -286,7 +293,7 @@ void SaveSettings() {
       << "         # the frame-rate counter: off, fps, full\n"
       << "volume=" << s.volume << "          # percent\n"
       << "renderer=" << (s.renderer == Renderer::Cpu ? "cpu   " : s.renderer == Renderer::OpenGl ? "opengl" : "deko3d")
-      << "     # deko3d, opengl, cpu\n"
+      << "     # opengl, deko3d (experimental), cpu\n"
       << "deko3d_failed=" << (s.deko3d_failed ? "yes" : "no ") << "  # deko3d stopped in its first minute: OpenGL until deko3d is chosen again\n"
       << "hud=" << (s.hud ? "shown " : "hidden") << "          # the game's HUD in play (- and R3 change it)\n"
       << "render_thread=" << (s.render_thread ? "on" : "off") << "\n"
