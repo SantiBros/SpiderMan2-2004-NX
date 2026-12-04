@@ -136,12 +136,17 @@ At every start, once the game is found, a menu drawn with the game's own art
   Remaster Mode   everything the port adds: photo mode, the HUD button,
                   achievements, 720p or 1080p, 16:9, the 4:3 sides, the CRT
                   filter, sharper upscaling, texture filtering, voices.
+                  Each one can be turned off on its own on the Remaster
+                  page.
 
 Up/Down picks one, the game's A (the bottom button with the Xbox layout) or +
 starts it, the game's Y opens the settings: L/R (or ZL/ZR) go through the
-pages (Game file, Graphics, Screen & HUD, Performance, Achievements,
-Options), Left/Right change a setting, B goes back. Game file lists every
-copy found with its format (folder, ISO, XISO, CCI, CSO); Graphics has the
+pages (Game file, Remaster, Graphics, Screen & HUD, Performance,
+Achievements, Options), Left/Right change a setting, B goes back. Game file
+lists every copy found with its format (folder, ISO, XISO, CCI, CSO);
+Remaster turns each of Remaster Mode's functions on or off (off, it is as
+in Original Mode: photo mode off, - and L3 do nothing; the HUD button off,
+the HUD is always shown; achievements off, none unlock); Graphics has the
 graphics API (deko3d, or OpenGL, kept as the backup); Screen & HUD has the
 screen, 16:9 in 4:3, the CRT filter and the HUD's style, with a preview;
 Performance has the overclock: Off (the console's own clocks, the default),
