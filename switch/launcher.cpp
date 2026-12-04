@@ -44,8 +44,9 @@ constexpr char kGlyphUpDown = '/', kGlyphLeftRight = '.';
 
 constexpr float kScale = 1.5f, kSideX = 160.0f;  // 640x480 to the middle of 1280x720
 
-// Screen & HUD (0.5.0): the picture's shape and sides, the CRT filter and the HUD, beside a preview of them
-enum Tab { kFiles, kGraphics, kScreen, kPerformance, kAchievements, kOptions, kTabs };
+// Screen & HUD (0.5.0): the picture's shape and sides, the CRT filter and the HUD, beside a preview of them.
+// Remaster (0.5.0): each of Remaster Mode's functions on or off
+enum Tab { kFiles, kRemaster, kGraphics, kScreen, kPerformance, kAchievements, kOptions, kTabs };
 
 // the menu's text: written here in English and Spanish, the other languages from the port's table
 // (switch/port_text); the Menu language setting chooses
@@ -99,6 +100,7 @@ struct Row {
     enum Type { kChoice, kAction, kCopy, kInfo } type = kChoice;
     std::string label, help;
     bool remaster = false;  // Original Mode keeps the Xbox's own
+    int func = -1;          // the Remaster function it belongs to (RemasterFunction): turned off, as in Original Mode
     std::vector<Opt> opts;
     std::function<uint32_t(const Settings&)> get;
     std::function<void(Settings&, uint32_t)> set;
@@ -106,8 +108,10 @@ struct Row {
     std::string value;      // an action's or a copy's
     bool checked = false;   // the copy chosen
     bool enabled = true;
+    bool Off() const { return func >= 0 && !FunctionOn(CurrentSettings(), RemasterFunction(func)); }
     int Index() const {
-        uint32_t v = get(CurrentSettings());
+        // a function turned off: what the game uses, Original Mode's
+        uint32_t v = get(Off() ? WithFunctions(CurrentSettings()) : CurrentSettings());
         for (size_t i = 0; i < opts.size(); i++)
             if (opts[i].value == v) return int(i);
         return -1;
@@ -135,6 +139,7 @@ struct Menu::Impl {
     int tab = kGraphics;
     int sel[kTabs] = {};
     int ach_top = 0;
+    int row_top[kTabs] = {};  // each page's first row shown (the Remaster page's list scrolls)
     size_t copy = 0;
     bool done = false, dirty = true;
     GameMode mode = GameMode::Remaster;
@@ -236,6 +241,58 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         }
         return rows;
     }
+    if (t == kRemaster) {
+        // each function: on, or off as in Original Mode; its own settings stay on their pages for when it is on
+        struct Function {
+            RemasterFunction f;
+            const char *en, *es, *help_en, *help_es, *off_en, *off_es;
+        };
+        const Function kFunctions[] = {
+            {kFnPhotoMode, "Photo mode", "Modo foto",
+             "In the game, - and L3 stop it under a free camera, with zoom and filters.",
+             "En el juego, - y L3 lo detienen bajo una cámara libre, con zoom y filtros.",
+             "Off: - and L3 do nothing.", "Desactivado: - y L3 no hacen nada."},
+            {kFnHudButton, "HUD button", "Botón del HUD", "In the game, - and R3 hide or show the HUD.",
+             "En el juego, - y R3 ocultan o muestran el HUD.", "Off: the HUD always shown, as on the Xbox.",
+             "Desactivado: el HUD siempre visible, como en Xbox."},
+            {kFnAchievements, "Achievements", "Logros", "The 54 achievements unlock as you play, with a notice.",
+             "Los 54 logros se desbloquean al jugar, con un aviso.", "Off: none unlock; the ones you have are kept.",
+             "Desactivado: no se desbloquea ninguno; los que tienes se guardan."},
+            {kFnHudStyles, "HUD styles", "Estilos del HUD", "The HUD style chosen on the Screen & HUD page.",
+             "El estilo del HUD elegido en la página Pantalla y HUD.", "Off: the game's own HUD.",
+             "Desactivado: el HUD del propio juego."},
+            {kFnHigherResolution, "Higher resolution", "Más resolución", "720p or 1080p, chosen on the Graphics page.",
+             "720p o 1080p, elegidas en la página Gráficos.", "Off: 480p, as on the Xbox.", "Desactivado: 480p, como en Xbox."},
+            {kFnWideAndSides, "16:9 and the 4:3 sides", "16:9 y los lados 4:3",
+             "The 16:9 picture or the decorated 4:3 sides, chosen on the Screen & HUD page.",
+             "La imagen 16:9 o los lados 4:3 decorados, elegidos en la página Pantalla y HUD.",
+             "Off: 4:3 with black sides, as on the Xbox.", "Desactivado: 4:3 con lados negros, como en Xbox."},
+            {kFnLetterboxing, "16:9 in 4:3", "16:9 en 4:3", "The 16:9 picture letterboxed in the 4:3 one, chosen on the Screen & HUD page.",
+             "La imagen 16:9 con bandas dentro de la 4:3, elegida en la página Pantalla y HUD.", "Off: the 4:3 picture.",
+             "Desactivado: la imagen 4:3."},
+            {kFnSharpUpscaling, "Sharp upscaling", "Escalado nítido", "The sharp upscaling chosen on the Graphics page.",
+             "El escalado nítido elegido en la página Gráficos.", "Off: smooth, as on the Xbox.", "Desactivado: suave, como en Xbox."},
+            {kFnCrtFilter, "CRT filter", "Filtro CRT", "The CRT television's look chosen on the Screen & HUD page.",
+             "El aspecto de televisor CRT elegido en la página Pantalla y HUD.", "Off: no filter.", "Desactivado: sin filtro."},
+            {kFnTextureFiltering, "Texture filtering", "Filtrado de texturas", "The anisotropic filtering chosen on the Graphics page.",
+             "El filtrado anisotrópico elegido en la página Gráficos.", "Off: the standard filtering, as on the Xbox.",
+             "Desactivado: el filtrado estándar, como en Xbox."},
+            {kFnOtherVoices, "Voices in other languages", "Voces en otros idiomas", "The Voices setting on the Options page.",
+             "El ajuste Voces de la página Opciones.", "Off: the voices of the game's language, as on the Xbox.",
+             "Desactivado: las voces del idioma del juego, como en Xbox."},
+        };
+        for (const Function& fn : kFunctions) {
+            Row r;
+            r.label = T(fn.en, fn.es);
+            const RemasterFunction f = fn.f;
+            r.get = [f](const Settings& st) { return uint32_t(FunctionOn(st, f)); };
+            r.set = [f](Settings& st, uint32_t v) { SetFunction(st, f, v != 0); };
+            r.opts = {{1, T("On", "Sí"), ""}, {0, T("Off", "No"), T(fn.off_en, fn.off_es)}};
+            r.help = T(fn.help_en, fn.help_es);
+            rows.push_back(r);
+        }
+        return rows;
+    }
     if (t == kGraphics) {
         const bool dk_off = CurrentSettings().renderer == Renderer::Deko3d && CurrentSettings().deko3d_failed;
         Row api;
@@ -262,6 +319,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         Row res;
         res.label = T("Resolution", "Resolución");
         res.remaster = true;
+        res.func = kFnHigherResolution;
         res.get = [](const Settings& s) { return s.resolution; };
         res.set = [](Settings& s, uint32_t v) { s.resolution = v; };
         res.opts = {{480, T("480p (the Xbox's)", "480p (la de Xbox)"), ""},
@@ -275,6 +333,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         Row up;
         up.label = T("Upscaling", "Escalado");
         up.remaster = true;
+        up.func = kFnSharpUpscaling;
         up.get = [](const Settings& s) { return uint32_t(s.sharp); };
         up.set = [](Settings& s, uint32_t v) { s.sharp = v != 0; };
         up.opts = {{0, T("Smooth", "Suave"), ""}, {1, T("Sharp", "Nítido"), ""}};
@@ -285,6 +344,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         Row af;
         af.label = T("Texture filtering", "Filtrado de texturas");
         af.remaster = true;
+        af.func = kFnTextureFiltering;
         af.get = [](const Settings& s) { return s.anisotropy; };
         af.set = [](Settings& s, uint32_t v) { s.anisotropy = v; };
         af.opts = {{1, T("Standard", "Estándar"), ""},
@@ -309,6 +369,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         Row scr;
         scr.label = T("Screen", "Pantalla");
         scr.remaster = true;
+        scr.func = kFnWideAndSides;
         scr.get = [](const Settings& s) { return uint32_t(s.screen); };
         scr.set = [](Settings& s, uint32_t v) { s.screen = Screen(v); };
         scr.opts = {{uint32_t(Screen::Black), T("4:3, black sides", "4:3, lados negros"), ""},
@@ -341,6 +402,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         Row lb;
         lb.label = T("16:9 in 4:3", "16:9 en 4:3");
         lb.remaster = true;
+        lb.func = kFnLetterboxing;
         lb.get = [](const Settings& s) { return uint32_t(s.letterbox); };
         lb.set = [](Settings& s, uint32_t v) { s.letterbox = Letterbox(v); };
         const bool wide = CurrentSettings().screen == Screen::Wide || CurrentSettings().screen == Screen::WideClose;
@@ -358,6 +420,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         Row crt;
         crt.label = T("CRT filter", "Filtro CRT");
         crt.remaster = true;
+        crt.func = kFnCrtFilter;
         crt.get = [](const Settings& s) { return uint32_t(s.crt); };
         crt.set = [](Settings& s, uint32_t v) { s.crt = Crt(v); };
         crt.opts = {{uint32_t(Crt::Off), T("Off", "No"), ""}, {uint32_t(Crt::Light), T("Light", "Suave"), ""},
@@ -369,6 +432,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         Row hud;
         hud.label = "HUD";
         hud.remaster = true;
+        hud.func = kFnHudButton;
         hud.get = [](const Settings& s) { return uint32_t(s.hud); };
         hud.set = [](Settings& s, uint32_t v) { s.hud = v != 0; };
         hud.opts = {{1, T("Shown", "Visible"), ""}, {0, T("Hidden", "Oculto"), ""}};
@@ -379,6 +443,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         Row hs;
         hs.label = T("HUD style", "Estilo del HUD");
         hs.remaster = true;
+        hs.func = kFnHudStyles;
         hs.get = [](const Settings& s) { return uint32_t(s.hud_style); };
         hs.set = [](Settings& s, uint32_t v) { s.hud_style = HudStyle(v); };
         hs.opts = {{uint32_t(HudStyle::Original), "Original", ""},
@@ -499,6 +564,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         Row voices;
         voices.label = T("Voices", "Voces");
         voices.remaster = true;
+        voices.func = kFnOtherVoices;
         voices.get = [](const Settings& s) { return s.voices; };
         voices.set = [](Settings& s, uint32_t v) { s.voices = v; };
         voices.opts = {{0, "Auto", ""}};
@@ -626,6 +692,11 @@ void Menu::Impl::Start(GameMode m) {
 
 void Menu::Impl::Step(Row& r, int dir) {
     if (r.type != Row::kChoice || r.opts.empty()) return;
+    if (r.Off()) {
+        flash = T("Turned off on the Remaster page: turn it on there to change this.",
+                  "Desactivado en la página Remaster: actívalo allí para cambiar esto.");
+        return;
+    }
     int n = int(r.opts.size()), i = r.Index();
     if (i < 0) i = dir > 0 ? -1 : n;
     int j = std::clamp(i + dir, 0, n - 1);
@@ -889,10 +960,10 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
     }
 
     // the settings: the pause menu's tabs at the top, its heading, its list
-    static const char* kTabEn[kTabs] = {"Game file", "Graphics", "Screen & HUD", "Performance", "Achievements", "Options"};
-    static const char* kTabEs[kTabs] = {"Archivo", "Gráficos", "Pantalla y HUD", "Rendimiento", "Logros", "Opciones"};
-    static const char* kHeadEn[kTabs] = {"Game file", "Graphics", "Screen & HUD", "Performance", "Achievements", "Options"};
-    static const char* kHeadEs[kTabs] = {"Archivo del juego", "Gráficos", "Pantalla y HUD", "Rendimiento", "Logros", "Opciones"};
+    static const char* kTabEn[kTabs] = {"Game file", "Remaster", "Graphics", "Screen & HUD", "Performance", "Achievements", "Options"};
+    static const char* kTabEs[kTabs] = {"Archivo", "Remaster", "Gráficos", "Pantalla y HUD", "Rendimiento", "Logros", "Opciones"};
+    static const char* kHeadEn[kTabs] = {"Game file", "Remaster Mode", "Graphics", "Screen & HUD", "Performance", "Achievements", "Options"};
+    static const char* kHeadEs[kTabs] = {"Archivo del juego", "Modo Remaster", "Gráficos", "Pantalla y HUD", "Rendimiento", "Logros", "Opciones"};
     auto tab_name = [&](int t) { return Up(T(kTabEn[t], kTabEs[t]), neue); };
     const int prev = (tab + kTabs - 1) % kTabs, next = (tab + 1) % kTabs;
     auto centred = [&](const art::Font& f, const std::string& s, float cx, float y, uint32_t c, float size) {
@@ -911,6 +982,7 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
     std::string sub;
     char buf[96];
     if (tab == kFiles) sub = T("Your copy of the game", "Tu copia del juego");
+    else if (tab == kRemaster) sub = T("Each of its functions, on or off", "Cada una de sus funciones, sí o no");
     else if (tab == kGraphics) sub = T("API and picture", "API e imagen");
     else if (tab == kScreen) sub = T("Its shape, its sides and the HUD", "Su forma, sus lados y el HUD");
     else if (tab == kPerformance) sub = T("The Switch's clocks", "Los relojes de la Switch");
@@ -973,17 +1045,23 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
         // Screen & HUD: the rows at the left, the preview at the right
         const bool preview = tab == kScreen;
         const float row_r = preview ? 334 : 570, tsize = preview ? 0.82f : 0.95f;
-        for (size_t i = 0; i < rows.size(); i++) {
+        // as many rows as fit above the help; a longer list scrolls with the chosen row, the game's arrows saying so
+        const int n = int(rows.size()), visible = 8;
+        int& top = row_top[tab];
+        top = std::clamp(top, std::max(0, s - visible + 1), std::min(s, std::max(0, n - visible)));
+        row_rects.assign(rows.size(), Rect{});
+        for (size_t i = size_t(top); i < rows.size() && int(i) < top + visible; i++) {
             const Row& r = rows[i];
-            const float y = list_y + i * rh;
+            const float y = list_y + (int(i) - top) * rh;
             const bool on = int(i) == s;
+            const bool locked = r.Off();  // its Remaster function turned off
             if (on) {
                 // the pause menu's highlight: a light band with the bright line at its foot
                 p.Fill(70, y - 2, row_r, y + rh - 3, Argb(46, 255, 255, 255));
                 p.Fill(70, y + rh - 4, row_r, y + rh - 3, Argb(140, 255, 255, 255));
             }
             p.Fill(70, y + rh - 3, row_r, y + rh - 2, Argb(40, 255, 255, 255));
-            row_rects.push_back(Rect{70, y - 2, row_r, y + rh - 2});
+            row_rects[i] = Rect{70, y - 2, row_r, y + rh - 2};
             float x = 82;
             if (r.type == Row::kCopy || r.type == Row::kInfo) {
                 // the pause menu's square: ticked for the copy chosen
@@ -998,7 +1076,9 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
             const float max_label = r.type == Row::kInfo ? 450 : preview ? 120 : 250;
             while (label.size() > 4 && art::TextWidth(neue, label, lsize) > max_label) label = label.substr(0, label.size() - 4) + "...";
             float lw = p.Text(neue, x, y, label, col, lsize);
-            if (r.remaster && !preview) p.Text(neue, x + lw + 6, y + 3, Up(T("Remaster", "Remaster"), neue), Argb(255, 150, 120, 40), 0.65f);
+            if (r.remaster && !preview)
+                p.Text(neue, x + lw + 6, y + 3, Up(locked ? T("Turned off", "Desactivado") : T("Remaster", "Remaster"), neue),
+                       Argb(255, 150, 120, 40), 0.65f);
             std::string value = r.type == Row::kChoice ? (r.Index() >= 0 ? r.opts[size_t(r.Index())].text : "?") : r.value;
             value = Up(value, neue);
             float vsize = tsize;
@@ -1007,12 +1087,13 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
             if (art::TextWidth(neue, value, vsize) > room) vsize = std::max(0.6f, vsize * room / art::TextWidth(neue, value, vsize));
             float vw = art::TextWidth(neue, value, vsize);
             float vx = row_r - 24 - vw;
-            p.Text(neue, vx, y + (tsize - vsize) * 8, value, !r.enabled ? kGrey : on ? kWhite : kLight, vsize);
+            p.Text(neue, vx, y + (tsize - vsize) * 8, value, !r.enabled || locked ? kGrey : on ? kWhite : kLight, vsize);
             if (on && r.type == Row::kChoice) {
                 // the pause menu's arrows on either side of the value
                 int idx = r.Index();
                 const uint32_t off = Argb(255, 90, 90, 100);
-                const uint32_t left = idx > 0 ? 0xFFFFFFFFu : off, right = idx + 1 < int(r.opts.size()) ? 0xFFFFFFFFu : off;
+                const uint32_t left = idx > 0 && !locked ? 0xFFFFFFFFu : off,
+                               right = idx + 1 < int(r.opts.size()) && !locked ? 0xFFFFFFFFu : off;
                 const float ax = vx - 12 - 249, bx = row_r - 19 - 380, ay = y + 4 - 51;
                 p.DrawElement(art->pause, "arrow05", nullptr, ax, ay);
                 p.DrawElement(art->pause, "arrow01", nullptr, ax, ay, left);
@@ -1021,13 +1102,22 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
                 value_rect = Rect{vx - 20, y - 2, row_r, y + rh - 2};
             }
         }
+        // more above or below: small arrows over and under the list's middle
+        auto arrow = [&](float cy, bool up) {
+            for (int k = 0; k < 5; k++) {
+                const float row = up ? cy + k : cy + 4 - k;
+                p.Fill(320 - k - 0.5f, row, 320 + k + 0.5f, row + 1, Argb(220, 255, 255, 255));
+            }
+        };
+        if (top > 0) arrow(list_y - 9, true);
+        if (top + visible < n) arrow(list_y + visible * rh - 1, false);
         if (preview && art->hud.w) {
             // the picture as these settings show it: the whole screen, or the HUD close up while its rows are chosen
             const bool hud_rows = !rows.empty() && (rows[size_t(s)].label == "HUD" || rows[size_t(s)].label == T("HUD style", "Estilo del HUD"));
             constexpr int kW = 336, kH = 189;
             const int ox = int(kSideX + 342 * kScale), oy = int(list_y * kScale);
             std::vector<uint32_t> pic(size_t(kW) * kH);
-            DrawPreview(*art, CurrentSettings(), hud_rows ? PreviewView::Hud : PreviewView::Screen, pic.data(), kW, kH);
+            DrawPreview(*art, WithFunctions(CurrentSettings()), hud_rows ? PreviewView::Hud : PreviewView::Screen, pic.data(), kW, kH);
             for (int yy = 0; yy < kH; yy++) std::copy_n(pic.data() + size_t(yy) * kW, kW, out.px.data() + size_t(oy + yy) * 1280 + ox);
             // a thin frame, the pause menu's grey
             p.Fill(341.3f, list_y - 0.7f, 342 + kW / kScale + 0.7f, list_y, Argb(160, 200, 205, 220));
@@ -1050,17 +1140,30 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
                 p.Text(neue, 82, hy, l, kLight, 0.8f);
                 hy += 15;
             }
-            if (r.remaster) {
-                std::string o = Up(T("Remaster Mode only: Original Mode keeps the Xbox's own.",
-                                     "Solo Modo Remaster: el Modo Original mantiene el de Xbox."), neue);
-                p.Text(neue, 82, std::max(hy, help_y + 47.0f), o, Argb(255, 190, 160, 60), 0.75f);
+            const char* note = r.Off() ? T("Turned off on the Remaster page: as on the Xbox until you turn it on there.",
+                                           "Desactivado en la página Remaster: como en Xbox hasta que lo actives allí.")
+                               : tab == kRemaster ? T("Off, a function is as in Original Mode; the others stay as they are.",
+                                                      "Desactivada, una función queda como en el Modo Original; las demás siguen igual.")
+                               : r.remaster ? T("Remaster Mode only: Original Mode keeps the Xbox's own.",
+                                                "Solo Modo Remaster: el Modo Original mantiene el de Xbox.")
+                                            : nullptr;
+            if (note) {
+                float ny = std::max(hy, help_y + 45.0f);
+                for (const std::string& l : Wrap(Up(note, neue), neue, 0.72f, 476)) {
+                    p.Text(neue, 82, ny, l, Argb(255, 190, 160, 60), 0.72f);
+                    ny += 12;
+                }
             }
             if (r.type == Row::kChoice) prompts.push_back({kGlyphLeftRight, T("Change", "Cambiar")});
             else if (r.type != Row::kInfo) prompts.push_back({kGlyphA, r.type == Row::kCopy ? T("Choose", "Elegir") : T("Select", "Aceptar")});
         }
         if (!flash.empty()) {
-            std::string f = Up(flash, neue);
-            p.Text(neue, 320 - art::TextWidth(neue, f, 0.85f) / 2, list_y + rows.size() * rh + 6, f, kGreen, 0.85f);
+            // under the list, or on the Screen & HUD page under the preview
+            float fy = preview ? list_y + 189 / kScale + 18 : list_y + std::min(n, visible) * rh + 6;
+            for (const std::string& l : Wrap(Up(flash, neue), neue, 0.85f, 476)) {
+                p.Text(neue, 320 - art::TextWidth(neue, l, 0.85f) / 2, fy, l, kGreen, 0.85f);
+                fy += 16;
+            }
         }
     }
     prompts.push_back({kGlyphB, T("Back", "Volver")});
@@ -1091,8 +1194,8 @@ void Menu::Impl::DrawPlain(Canvas& out) {
         text(80, 640, T("A: start   Y: settings   + and - held: quit", "A: empezar   Y: ajustes   + y - mantenidos: salir"), kGray);
         return;
     }
-    static const char* kEn[kTabs] = {"Game file", "Graphics", "Screen & HUD", "Performance", "Achievements", "Options"};
-    static const char* kEs[kTabs] = {"Archivo", "Gráficos", "Pantalla y HUD", "Rendimiento", "Logros", "Opciones"};
+    static const char* kEn[kTabs] = {"Game file", "Remaster", "Graphics", "Screen & HUD", "Performance", "Achievements", "Options"};
+    static const char* kEs[kTabs] = {"Archivo", "Remaster", "Gráficos", "Pantalla y HUD", "Rendimiento", "Logros", "Opciones"};
     int x = 64;
     for (int t = 0; t < kTabs; t++) x = text(x, 110, T(kEn[t], kEs[t]), t == tab ? kSel : kGray) + 24;
     if (tab == kAchievements) {

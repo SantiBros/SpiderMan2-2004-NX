@@ -127,6 +127,12 @@ void Events() {
                           : "Only while playing: not in menus, cutscenes or loading.",
                      "", kAmber, 3000);
                 break;
+            case sm2::Event::PhotoTurnedOff:
+                Push(Es() ? "MODO FOTO" : "PHOTO MODE",
+                     Es() ? "Desactivado en la p\xC3\xA1gina Remaster del men\xC3\xBA antes del juego."
+                          : "Turned off on the Remaster page of the menu before the game.",
+                     "", kAmber, 3000);
+                break;
             case sm2::Event::PhotoOn:
             case sm2::Event::PhotoOff:
                 break;

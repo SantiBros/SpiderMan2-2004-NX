@@ -213,6 +213,14 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
     <td align="center"><sub>HUD styles, previewed close up (here in Spanish: the menus speak six languages)</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-remaster.jpg" alt="The Remaster page of the menu before the game: each of Remaster Mode's functions with On or Off, photo mode turned off and the rest on"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-remaster-es.jpg" alt="The same page in Spanish, with the higher resolution turned off"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.5.0: each Remaster function on or off, here photo mode off</sub></td>
+    <td align="center"><sub>The same page in Spanish, the higher resolution off</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/screenshots/title.jpg" alt="The title screen, PRESS START TO BEGIN"></td>
     <td width="50%"><img src="docs/images/screenshots/title-es.jpg" alt="The title screen in Spanish, PRESIONAR START PARA EMPEZAR"></td>
   </tr>
@@ -268,8 +276,9 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
   same way, without touching the game's own saves.
 - **[Original or Remaster, at every start](#before-the-game-starts).** A menu drawn with the game's own art (its
   front end's picture, its pause menu's frames, its fonts and button icons, read from your copy) asks how to play:
-  the game exactly as it was released on the Xbox, or with everything the port adds. There too: your game file, the
-  graphics API, the overclock, your achievements and every other setting, with a preview of the screen and the HUD.
+  the game exactly as it was released on the Xbox, or with everything the port adds, each addition on or off on its
+  own on the Remaster page. There too: your game file, the graphics API, the overclock, your achievements and every
+  other setting, with a preview of the screen and the HUD.
 - **Vibration** on Joy-Con and the Pro Controller, at the strength you choose, and never left running.
 - **[Photo mode](#photo-mode)** (**−** + **L3**): the game stops and a free camera flies around the scene, with zoom
   and six filters; the HUD and the port's help hide for a clean picture, and the Switch's Capture button saves it.
@@ -407,7 +416,7 @@ The first page asks how to play:
 | Mode | What you get |
 |---|---|
 | **Original Mode** | The game exactly as it was released on the Xbox: 480p, 4:3 with black sides, smooth upscaling, no CRT filter, standard texture filtering, the HUD always shown, the voices the Xbox would give it. Photo mode, the HUD button and the achievements are off, and **−** goes straight to the game. Your Remaster Mode settings are kept, untouched, for the next time. |
-| **Remaster Mode** | Everything the port adds: [photo mode](#photo-mode), the HUD button, the [achievements](#achievements), 720p or 1080p, 16:9, the 4:3 sides, the CRT filter, sharper upscaling, anisotropic filtering, the voices in another language. |
+| **Remaster Mode** | Everything the port adds: [photo mode](#photo-mode), the HUD button, the [achievements](#achievements), 720p or 1080p, 16:9, the 4:3 sides, the CRT filter, sharper upscaling, anisotropic filtering, the voices in another language. Each of them can be turned off on its own on the **Remaster** page: Remaster Mode without photo mode, say, or with everything off but the achievements. |
 
 **Up/Down** picks one, **A** (the game's A: the bottom button with the Xbox layout) or **+** starts it, **Y** opens
 the settings, and the touch screen works too. The menu starts on the mode you chose last time. Hold **+ and −** to
@@ -419,6 +428,7 @@ The settings are pages like the pause menu's: **L** and **R** (or **ZL** and **Z
 | Page | What's on it |
 |---|---|
 | Game file | Every copy of the game the port found, with its format (folder, ISO, XISO, CCI, CSO, split in parts): the ticked one is the one that starts. Files there that can't be used are listed with the reason. |
+| Remaster | Each of Remaster Mode's functions, **On** or **Off**: photo mode, the HUD button, achievements, HUD styles, higher resolution, 16:9 and the 4:3 sides, 16:9 in 4:3, sharp upscaling, the CRT filter, texture filtering and the voices in other languages. One turned off is as in Original Mode while the others stay: photo mode off, **−** and **L3** do nothing; the HUD button off, the HUD is always shown; achievements off, none unlock (the ones you have are kept); higher resolution off, 480p; and so on. Its own settings on the other pages are kept for when it's on again, and are shown as the Xbox has them, locked, while it's off. With photo mode and the HUD button both off, **−** goes straight to the game. |
 | Graphics | The graphics API: deko3d, or OpenGL (the previous one, kept as the backup), or the CPU for tests. Then Remaster Mode's picture: resolution, upscaling, texture filtering. And the frame-rate counter. |
 | Screen & HUD | Remaster Mode's screen: its shape and sides, the 16:9 picture letterboxed in a 4:3 one, the CRT filter, the HUD and its style. Beside them a preview of the Switch's screen as they show it, drawn with your copy's own art: the sides as the renderer draws them, the picture letterboxed or across the screen, the scanlines, the TV's tube; on the HUD rows the HUD's corner close up, in the chosen style. |
 | Performance | The overclock: **Off** (the console's own clocks, the default), **Recommended** (1785 MHz CPU, the GPU clock the resolution needs, 1600 MHz memory) or **Custom**, each clock on its own. It works the same with deko3d, OpenGL and the CPU renderer. And the render thread. |
@@ -427,7 +437,8 @@ The settings are pages like the pause menu's: **L** and **R** (or **ZL** and **Z
 
 These are the debug menu's settings, in the same `settings.ini`: a change in one shows in the other. The
 [debug menu](#debug-menu) still opens in the game, in both modes; in Original Mode it shows the Remaster Mode settings
-without changing them. If your copy can't be read for the game's art, the same menu is drawn with the console's
+without changing them, and a setting whose Remaster function is turned off shows "turned off" and the Xbox's own.
+The Remaster functions themselves are only on the menu before the game. If your copy can't be read for the game's art, the same menu is drawn with the console's
 font.
 
 ## Controls
@@ -585,7 +596,7 @@ overclock) give the game more speed for more heat and battery.
 | Speed | 🧪 0.1.0 played smoothly on a Switch Lite at 480p; 0.2.0 and 0.2.1 were reported slow, above all in 16:9, where their logs show the game waiting for the SD card. 0.2.2 removes 16:9's writes to the card and 0.2.3 takes every write to the card off the game's threads (Auto clocks, a lighter 16:9 and render scale came in 0.2.1); in 4:3 at 720p a tester's 0.2.1 held 30 frames a second. 0.3.0 was reported much slower: its log shows 28–30 frames a second between long pauses while shaders were built, after its shader list was thrown away; 0.3.1 keeps the list and drops a per-frame GPU measurement: to be confirmed on a console |
 | Picture | 🧪 New in 0.5.0: deko3d, the Switch's own graphics API, with OpenGL as an automatic backup. Every shader the game uses compiles for deko3d on a computer; not yet tried on a console. OpenGL (0.4.1's renderer, still in the debug menu): ✅ every frame |
 | Photo mode, HUD button, achievements | 🧪 New in 0.5.0: tried on a computer with the US game; not yet on a console |
-| HUD styles, 16:9 in 4:3, the new 4:3 sides, save states, the menus' six languages | 🧪 New in 0.5.0: tried on a computer with the US game (each HUD style in the city, a state saved and loaded on a rooftop); not yet on a console |
+| HUD styles, 16:9 in 4:3, the new 4:3 sides, save states, the menus' six languages, the Remaster page's switches | 🧪 New in 0.5.0: tried on a computer with the US game (each HUD style in the city, a state saved and loaded on a rooftop, the switches turned off mid-game); not yet on a console |
 | 720p, 1080p, 16:9 | 🧪 New in 0.2.0, lighter in 0.2.1, the 16:9 map right in 0.3.0, the minimap, the cutscenes and the close view in 0.4.0; how fast they run on a console is to be measured |
 | Updates from the port | 🧪 New in 0.4.0: checked against GitHub and with locked files on a computer; not yet tried on a console |
 | Installer page | ✅ New in 0.3.0: unlocks the port in the browser, checked with every disc image format and split images; every version from 0.0.8 to 0.3.1 in its menu |

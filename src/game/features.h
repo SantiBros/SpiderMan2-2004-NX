@@ -16,6 +16,10 @@ void Pad(int port, input::Pad& pad);
 // pre-launch menu sets it before boot
 void SetRemaster(bool on);
 bool Remaster();
+// Remaster Mode's functions here, each turned off on its own on the Remaster page of the menu before the game
+// (switch/settings.h's RemasterFunction): photo mode, the HUD button (off, the HUD shown) and unlocking achievements.
+// With photo mode and the HUD button both off, - goes straight to the game, as in Original Mode
+void SetFunctions(bool photo_mode, bool hud_button, bool achievements);
 
 // what happened, for the Switch's notices
 enum class Event : uint8_t {
@@ -24,6 +28,7 @@ enum class Event : uint8_t {
     PhotoOn,        // - and L3: photo mode opened
     PhotoOff,
     PhotoRefused,   // asked for where the game can't pause (menus, cutscenes, loading)
+    PhotoTurnedOff, // - and L3 with photo mode turned off in the settings
 };
 std::vector<Event> TakeEvents();
 

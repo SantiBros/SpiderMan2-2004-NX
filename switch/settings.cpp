@@ -70,6 +70,11 @@ constexpr Named kHudStyles[] = {{"original", uint32_t(HudStyle::Original)},   {"
                                 {"2002-style", uint32_t(HudStyle::Style2002)}, {"2004-psp", uint32_t(HudStyle::Psp2004)},
                                 {"2004-psp-style", uint32_t(HudStyle::PspStyle2004)}, {"e3", uint32_t(HudStyle::E3)},
                                 {"hd", uint32_t(HudStyle::Hd)}, {"hd-alt", uint32_t(HudStyle::HdAlt)}};
+// the Remaster functions' keys, after "remaster_" (RemasterFunction's order)
+constexpr const char* kFunctionKeys[kRemasterFunctions] = {"photo_mode",      "hud_button",      "achievements",
+                                                           "hud_styles",      "higher_resolution", "wide_and_sides",
+                                                           "letterboxing",    "sharp_upscaling", "crt_filter",
+                                                           "texture_filtering", "other_voices"};
 constexpr Named kMenuLanguages[] = {{"auto", 0}, {"en", 1}, {"de", 3}, {"fr", 4}, {"es", 5}, {"it", 6}, {"pt", 7}};
 const char* KeyOf(const Named* list, size_t n, uint32_t v) {
     for (size_t i = 0; i < n; i++)
@@ -102,9 +107,24 @@ Settings DefaultSettings() { return Settings{}; }
 void SetGameMode(GameMode mode) { g_mode = mode; }
 GameMode CurrentMode() { return g_mode; }
 
-Settings Effective(const Settings& s) {
-    if (g_mode == GameMode::Remaster) return s;
+Settings WithFunctions(const Settings& s) {
     Settings e = s;
+    if (!FunctionOn(s, kFnHudButton)) e.hud = true;
+    if (!FunctionOn(s, kFnHudStyles)) e.hud_style = HudStyle::Original;
+    if (!FunctionOn(s, kFnHigherResolution)) e.resolution = 480;
+    if (!FunctionOn(s, kFnWideAndSides)) e.screen = Screen::Black;
+    if (!FunctionOn(s, kFnLetterboxing)) e.letterbox = Letterbox::Off;
+    if (!FunctionOn(s, kFnSharpUpscaling)) e.sharp = false;
+    if (!FunctionOn(s, kFnCrtFilter)) e.crt = Crt::Off;
+    if (!FunctionOn(s, kFnTextureFiltering)) e.anisotropy = 1;
+    if (!FunctionOn(s, kFnOtherVoices)) e.voices = 0;
+    return e;
+}
+
+Settings Effective(const Settings& s) {
+    if (g_mode == GameMode::Remaster) return WithFunctions(s);
+    Settings e = s;
+    e.remaster_off = kAllRemasterFunctions;
     e.resolution = 480;
     e.screen = Screen::Black;
     e.letterbox = Letterbox::Off;
@@ -210,6 +230,9 @@ void LoadSettings() {
             s.startup_log = On(v, false);
         } else if (k == "mode") {
             s.mode = v == "original" ? GameMode::Original : GameMode::Remaster;
+        } else if (k.rfind("remaster_", 0) == 0) {
+            for (uint32_t f = 0; f < kRemasterFunctions; f++)
+                if (k == std::string("remaster_") + kFunctionKeys[f]) SetFunction(s, RemasterFunction(f), On(v, true));
         } else if (k == "game_file") {
             // kept as written (the value was lowered above)
             std::string raw = Trim(line.substr(eq + 1));
@@ -272,7 +295,10 @@ void SaveSettings() {
       << "game_file=" << s.game_file << "\n"
       << "menu_language=" << KeyOf(kMenuLanguages, std::size(kMenuLanguages), s.menu_language)
       << "    # the port's menus: auto, en, es, fr, de, it, pt\n"
-      << "state_slot=" << s.state_slot << "         # the debug menu's save state slot, 1 to " << kStateSlots << "\n";
+      << "state_slot=" << s.state_slot << "         # the debug menu's save state slot, 1 to " << kStateSlots << "\n"
+      << "# Remaster Mode's functions, each on or off (off: as in Original Mode, the others staying)\n";
+    for (uint32_t f = 0; f < kRemasterFunctions; f++)
+        o << "remaster_" << kFunctionKeys[f] << "=" << (FunctionOn(s, RemasterFunction(f)) ? "on" : "off") << "\n";
     std::string text = o.str();
     std::string tmp = std::string(kFile) + ".new";
     FILE* f = std::fopen(tmp.c_str(), "wb");

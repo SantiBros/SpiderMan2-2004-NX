@@ -29,6 +29,24 @@ enum class Renderer { Cpu, OpenGl, Deko3d };
 // chosen in the pre-launch menu (switch/launcher) at every start: Original, the game as it was released on the Xbox,
 // none of the port's additions; Remaster, with them (photo mode, the HUD button, achievements, the picture settings)
 enum class GameMode { Original, Remaster };
+// Remaster Mode's functions, each on or off on its own (the menu before the game's Remaster page): one turned off
+// is as in Original Mode, the others staying. A function's own settings (which resolution, which sides...) are kept
+// for when it is on again
+enum RemasterFunction : uint32_t {
+    kFnPhotoMode,         // - and L3
+    kFnHudButton,         // - and R3; off, the HUD always shown
+    kFnAchievements,      // unlocking them; those unlocked stay
+    kFnHudStyles,         // off, the game's own HUD
+    kFnHigherResolution,  // off, 480p
+    kFnWideAndSides,      // 16:9 and the decorated 4:3 sides; off, 4:3 with black sides
+    kFnLetterboxing,      // 16:9 in 4:3; off, the 4:3 picture
+    kFnSharpUpscaling,    // off, smooth
+    kFnCrtFilter,         // off, none
+    kFnTextureFiltering,  // anisotropic; off, the standard
+    kFnOtherVoices,       // the Voices setting; off, the voices of the text's language (Auto)
+    kRemasterFunctions
+};
+constexpr uint32_t kAllRemasterFunctions = (1u << kRemasterFunctions) - 1;
 // a clock setting: 0 the system's own clock, kClockAuto the port's choice for the game (ClocksFor), else Hz
 constexpr uint32_t kClockAuto = 0xFFFFFFFFu;
 
@@ -62,7 +80,12 @@ struct Settings {
                                  // setting's, or the console's: Portuguese too), else 1 English, 3 German, 4 French,
                                  // 5 Spanish, 6 Italian, 7 Portuguese (the Xbox's codes)
     uint32_t state_slot = 1;     // the debug menu's save state slot, 1 to kStateSlots
+    uint32_t remaster_off = 0;   // the Remaster functions turned off: 1 << RemasterFunction each
 };
+inline bool FunctionOn(const Settings& s, RemasterFunction f) { return !(s.remaster_off >> f & 1); }
+inline void SetFunction(Settings& s, RemasterFunction f, bool on) {
+    s.remaster_off = on ? s.remaster_off & ~(1u << f) : s.remaster_off | 1u << f;
+}
 constexpr uint32_t kStateSlots = 8;
 
 // the recommended ones
@@ -72,8 +95,11 @@ Settings DefaultSettings();
 void SetGameMode(GameMode mode);
 GameMode CurrentMode();
 // the settings as the game uses them in the current mode: in Original Mode 480p, 4:3 with black sides, smooth
-// upscaling, no CRT filter, standard texture filtering, the HUD shown and the voices of the text's language
+// upscaling, no CRT filter, standard texture filtering, the HUD shown and the voices of the text's language, every
+// Remaster function off; in Remaster Mode, so for the functions turned off (WithFunctions)
 Settings Effective(const Settings& s);
+// the settings with the Remaster functions turned off as Original Mode has them, whatever the mode
+Settings WithFunctions(const Settings& s);
 // the clocks the settings ask for now, in Hz (0 the system's): Auto is 1785 MHz CPU, 1600 MHz memory, and a GPU
 // clock for the resolution: 460.8 MHz (Nintendo's handheld top) at 480p in handheld mode, else 768 MHz. The system's
 // own clocks are the default: the port overclocks only when the player chooses it

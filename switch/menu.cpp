@@ -58,6 +58,8 @@ struct Item {
     std::vector<Choice> choices;
     bool next_start = false;  // takes effect when the game starts again
     bool remaster = false;    // Remaster Mode's: Original Mode keeps the Xbox's own (shown, not changed)
+    int func = -1;            // its Remaster function (RemasterFunction): turned off on the menu before the game's
+                              // Remaster page, it is as in Original Mode (shown, not changed)
     bool mode = false;        // the mode this start plays in: chosen in the pre-launch menu
     bool clock = false;       // the Switch's clocks: only where they can be set
     int module = -1;          // a clock's: 0 CPU, 1 GPU, 2 memory (what its Auto is now)
@@ -198,6 +200,7 @@ void Build() {
     voices.set = [](Settings& s, uint32_t v) { s.voices = v; };
     voices.next_start = true;
     voices.remaster = true;
+    voices.func = kFnOtherVoices;
     voices.choices = {{0, std::string("Auto (") + LanguageName(sm2::VoicesFor(text, 0)) + ")", ""}};
     for (uint32_t code : kCodes)
         voices.choices.push_back({code, LanguageName(code),
@@ -211,6 +214,7 @@ void Build() {
     Item res;
     res.label = "Resolution";
     res.remaster = true;
+    res.func = kFnHigherResolution;
     res.get = [](const Settings& s) { return s.resolution; };
     res.set = [](Settings& s, uint32_t v) { s.resolution = v; };
     res.choices = {{480, "480p (the console's)", ""},
@@ -224,6 +228,7 @@ void Build() {
     Item screen;
     screen.label = "Screen";
     screen.remaster = true;
+    screen.func = kFnWideAndSides;
     screen.get = [](const Settings& s) { return uint32_t(s.screen); };
     screen.set = [](Settings& s, uint32_t v) { s.screen = Screen(v); };
     screen.choices = {{uint32_t(Screen::Black), "4:3, black sides", ""},
@@ -259,6 +264,7 @@ void Build() {
     Item lb;
     lb.label = "16:9 in 4:3";
     lb.remaster = true;
+    lb.func = kFnLetterboxing;
     lb.get = [](const Settings& s) { return uint32_t(s.letterbox); };
     lb.set = [](Settings& s, uint32_t v) { s.letterbox = Letterbox(v); };
     const bool wide_screen = CurrentSettings().screen == Screen::Wide || CurrentSettings().screen == Screen::WideClose;
@@ -277,6 +283,7 @@ void Build() {
     Item up;
     up.label = "Upscaling";
     up.remaster = true;
+    up.func = kFnSharpUpscaling;
     up.get = [](const Settings& s) { return uint32_t(s.sharp); };
     up.set = [](Settings& s, uint32_t v) { s.sharp = v != 0; };
     up.choices = {{0, "Smooth", ""}, {1, "Sharp", ""}};
@@ -287,6 +294,7 @@ void Build() {
     Item crt;
     crt.label = "CRT filter";
     crt.remaster = true;
+    crt.func = kFnCrtFilter;
     crt.get = [](const Settings& s) { return uint32_t(s.crt); };
     crt.set = [](Settings& s, uint32_t v) { s.crt = Crt(v); };
     crt.choices = {{uint32_t(Crt::Off), "Off", ""},
@@ -298,6 +306,7 @@ void Build() {
     Item af;
     af.label = "Texture filtering";
     af.remaster = true;
+    af.func = kFnTextureFiltering;
     af.get = [](const Settings& s) { return s.anisotropy; };
     af.set = [](Settings& s, uint32_t v) { s.anisotropy = v; };
     af.choices = {{1, "Standard", ""},
@@ -332,6 +341,7 @@ void Build() {
     Item hud;
     hud.label = "HUD";
     hud.remaster = true;
+    hud.func = kFnHudButton;
     hud.get = [](const Settings& s) { return uint32_t(s.hud); };
     hud.set = [](Settings& s, uint32_t v) {
         s.hud = v != 0;
@@ -345,6 +355,7 @@ void Build() {
     Item hs;
     hs.label = "HUD style";
     hs.remaster = true;
+    hs.func = kFnHudStyles;
     hs.get = [](const Settings& s) { return uint32_t(s.hud_style); };
     hs.set = [](Settings& s, uint32_t v) { s.hud_style = HudStyle(v); };
     hs.choices = {{uint32_t(HudStyle::Original), "Original", ""},
@@ -547,6 +558,9 @@ void Build() {
     g_items.push_back(close);
 }
 
+// its Remaster function turned off (on the menu before the game's Remaster page)
+bool TurnedOff(const Item& it) { return it.func >= 0 && !FunctionOn(CurrentSettings(), RemasterFunction(it.func)); }
+
 int Index(const Item& it) {
     uint32_t v = it.get(it.remaster ? Effective(CurrentSettings()) : CurrentSettings());
     for (size_t i = 0; i < it.choices.size(); i++)
@@ -588,6 +602,10 @@ void Step(Item& it, int dir, bool wrap) {
     }
     if (it.remaster && CurrentMode() == GameMode::Original) {
         Flash("Original Mode keeps the Xbox's own: this is a Remaster Mode setting.");
+        return;
+    }
+    if (TurnedOff(it)) {
+        Flash("Turned off on the Remaster page of the menu before the game: turn it on there to change this.");
         return;
     }
     int n = int(it.choices.size()), i = Index(it);
@@ -832,6 +850,7 @@ void Draw() {
         int lx = c.Text(label_x, ty, Show(it.label), sel ? kWhite : kDim);
         // the row's tag after its name, when it fits before the value's arrows
         const char* tag = it.remaster && CurrentMode() == GameMode::Original ? "Remaster Mode"
+                          : TurnedOff(it)                                   ? "turned off"
                           : it.next_start                                   ? "next start"
                           : it.clock && !clocks_ok                          ? "not here"
                                                                             : nullptr;
@@ -844,7 +863,7 @@ void Draw() {
         if (int(v.size()) * 16 > 2 * value_half - 40) v = v.substr(0, size_t((2 * value_half - 40) / 16 - 1)) + ".";
         if (it.kind == Kind::Setting) {
             int idx = Index(it);
-            const bool locked = it.mode || (it.remaster && CurrentMode() == GameMode::Original);
+            const bool locked = it.mode || (it.remaster && CurrentMode() == GameMode::Original) || TurnedOff(it);
             c.Text(value_mid - TextWidth(v) / 2, ty, v, (it.clock && !clocks_ok) || locked ? kGray : kWhite);
             if (sel) {
                 c.Text(value_mid - value_half - 8, ty, "<", idx != 0 && !locked ? kAmber : kGray);
@@ -891,6 +910,8 @@ void Draw() {
     }
     if (cur.remaster && CurrentMode() == GameMode::Original)
         text += " " + text::Message("Original Mode keeps the Xbox's own; this setting is kept for Remaster Mode.");
+    else if (TurnedOff(cur))
+        text += " " + text::Message("Turned off on the Remaster page of the menu before the game: as on the Xbox until it is on again.");
     const size_t chars = (kPanelW - 2 * label_x) / 16;
     for (auto& l : Wrap(Cp437(text), chars)) help.push_back({l, kDim});
     if (cur.kind == Kind::Update)
@@ -1014,6 +1035,8 @@ void ApplyPicture(const Settings& s) {
     g_letterbox.store(int(s.letterbox), std::memory_order_relaxed);
     sm2::hud_style::Set(int(s.hud_style));
     g_buttons.store(int(s.buttons), std::memory_order_relaxed);
+    sm2::SetFunctions(FunctionOn(s, kFnPhotoMode), FunctionOn(s, kFnHudButton), FunctionOn(s, kFnAchievements));
+    sm2::SetHudHidden(!s.hud);
 }
 
 bool IsOpen() { return g_open; }

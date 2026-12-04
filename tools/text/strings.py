@@ -51,7 +51,7 @@ TEMPLATES = [
     '%u: empty', '%u: unusable',
 ]
 # what reads the same in every language
-SAME = re.compile(r'^(?:%[.\d]*[uf] MHz|%u / %u|%u: %s|[\d.,]+ ?(?:MHz|%|p)?|\d+p \(.*|HUD|HD|E3|2004 PSP|deko3d|OpenGL|CPU|FPS|Original|Remaster|Auto|English|Español|Français|Deutsch|Italiano|Português|Overclock|1080p.*|480p.*|720p)$')
+SAME = re.compile(r'^(?:%[.\d]*[uf] MHz|%u / %u|%u: %s|[\d.,]+ ?(?:MHz|%|p)?|HUD|HD|E3|2004 PSP|deko3d|OpenGL|CPU|FPS|Original|Remaster|Auto|English|Español|Français|Deutsch|Italiano|Português|Overclock|1080p|480p|720p)$')
 
 def keys():
     found = {}
@@ -66,6 +66,9 @@ def keys():
     for arr in re.finditer(r'static const char\* k(?:Tab|Head)En\[kTabs\] = \{([^}]*)\}', src):
         for k in re.findall(r'"([^"]*)"', arr.group(1)):
             add(k, 'launcher tabs')
+    # its Remaster page's functions: name, help and what off does, each in English then Spanish
+    for en, es in function_pairs(src):
+        add(en, 'launcher functions')
     # the debug menu: what Build() and the drawing put on screen (pieces joined with + are its templates', below)
     src = open(os.path.join(ROOT, 'switch', 'menu.cpp')).read()
     skip = ('LOGI', 'LOGW', 'strftime', '#include', 'c.Text(kPanelW')
@@ -90,6 +93,19 @@ def keys():
             add(text, 'update')
     return found
 
+def function_pairs(src):
+    """the Remaster page's table (kFunctions in launcher.cpp): its English and Spanish texts, in pairs"""
+    at = src.find('const Function kFunctions[] = {')
+    if at < 0:
+        return []
+    block = src[at:src.index('};', at)]
+    out = []
+    for entry in re.finditer(r'\{kFn\w+,((?:\s*(?:"(?:[^"\\]|\\.)*"\s*)+,?){6})\}', block):
+        texts = [unescape(t) for _, t, _ in literal_runs(entry.group(1))]
+        assert len(texts) == 6, texts
+        out += [(texts[0], texts[1]), (texts[2], texts[3]), (texts[4], texts[5])]
+    return out
+
 def launcher_spanish():
     """the pre-launch menu's own Spanish for each of its English texts"""
     src = open(os.path.join(ROOT, 'switch', 'launcher.cpp')).read()
@@ -98,6 +114,8 @@ def launcher_spanish():
         en = unescape(''.join(re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1))))
         es = unescape(''.join(re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(2))))
         out[en] = es
+    for a, b in function_pairs(src):
+        out.setdefault(a, b)
     en = re.search(r'k(Tab)En\[kTabs\] = \{([^}]*)\}', src).group(2)
     es = re.search(r'k(Tab)Es\[kTabs\] = \{([^}]*)\}', src).group(2)
     for a, b in zip(re.findall(r'"([^"]*)"', en), re.findall(r'"([^"]*)"', es)):

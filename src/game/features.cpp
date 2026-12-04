@@ -83,6 +83,8 @@ std::atomic<bool> g_remaster{true};
     return true;
 }();
 #endif
+// the Remaster functions here (SetFunctions)
+std::atomic<bool> g_photo_ok{true}, g_hud_ok{true}, g_achievements_ok{true};
 std::atomic<bool> g_hud_hidden{false};
 std::atomic<bool> g_photo{false};
 std::atomic<int> g_filter{0};
@@ -179,6 +181,24 @@ void DebugDump() {
     LOGI("features: guest memory written to %s", name);
 }
 
+// the Remaster functions turned off as the settings do: XBE_REMASTER_OFF at start, or a file "functions" holding the
+// number (1 photo mode, 2 the HUD button, 4 achievements, added up), read and removed
+void SetFunctionsOff(int off) { SetFunctions(!(off & 1), !(off & 2), !(off & 4)); }
+void DebugFunctions() {
+    static bool started = false;
+    if (!started) {
+        started = true;
+        if (const char* e = std::getenv("XBE_REMASTER_OFF")) SetFunctionsOff(std::atoi(e));
+    }
+    FILE* f = std::fopen("functions", "rb");
+    if (!f) return;
+    int off = 0;
+    if (std::fscanf(f, "%d", &off) != 1) off = 0;
+    std::fclose(f);
+    std::remove("functions");
+    SetFunctionsOff(off);
+}
+
 // a file "gvars": every game variable (the scripts' gv_ table: both lists) with its value, into gvars_<n>.txt
 void DebugGameVars() {
     static int n = 0;
@@ -222,7 +242,7 @@ void PhotoPad(input::Pad& pad, uint16_t pressed) {
         int f = g_filter.load();
         f = (f + (pressed & kRight ? 1 : kPhotoFilters - 1)) % kPhotoFilters;
         g_filter = f;
-        if (f) achievements::PhotoUsed(f);
+        if (f && g_achievements_ok.load()) achievements::PhotoUsed(f);
     }
     if (pressed & kUp) g_help = !g_help.load();
     if (pressed & kStart) g_request = -1;
@@ -291,7 +311,7 @@ void Enter(X86Context& ctx) {
     g_zoom = 1.0f;
     g_photo = true;
     ApplyInterface();
-    achievements::PhotoUsed(0);
+    if (g_achievements_ok.load()) achievements::PhotoUsed(0);
     LOGI("features: photo mode on");
     Post(Event::PhotoOn);
 }
@@ -383,18 +403,23 @@ void Pad(int port, input::Pad& pad) {
 #if !defined(__SWITCH__)
     DebugDump();
     DebugGameVars();
+    DebugFunctions();
 #endif
-    achievements::Tick();
+    if (g_achievements_ok.load(std::memory_order_relaxed)) achievements::Tick();
     hud_style::Tick();  // the HUD's style (the settings'): its texture found and redrawn
     const uint64_t now = NowMs();
     const uint16_t b = pad.buttons, pressed = b & ~g_prev;
     g_prev = b;
 
     // - held: R3 hides or shows the HUD, L3 opens or closes photo mode. A - pressed alone reaches the game when it
-    // is let go (a short press), as the game gets nothing of - while it is held
-    if (b & kBack) {
+    // is let go (a short press), as the game gets nothing of - while it is held. With both turned off, - is the
+    // game's as in Original Mode
+    const bool photo_ok = g_photo_ok.load(std::memory_order_relaxed), hud_ok = g_hud_ok.load(std::memory_order_relaxed);
+    if (!photo_ok && !hud_ok) {
+        g_back_down = false;
+    } else if (b & kBack) {
         if (!g_back_down) g_back_down = true, g_back_used = false;
-        if (pressed & kR3) {
+        if ((pressed & kR3) && hud_ok) {
             bool hide = !g_hud_hidden.load();
             g_hud_hidden = hide;
             g_back_used = true;
@@ -402,7 +427,11 @@ void Pad(int port, input::Pad& pad) {
             Post(hide ? Event::HudHidden : Event::HudShown);
         }
         if (pressed & kL3) {
-            g_request = g_photo.load() ? -1 : 1;
+            if (photo_ok || g_photo.load()) g_request = g_photo.load() ? -1 : 1;
+            else {
+                LOGI("features: photo mode is turned off");
+                Post(Event::PhotoTurnedOff);
+            }
             g_back_used = true;
         }
         pad.buttons &= uint16_t(~(kBack | kL3 | kR3));
@@ -444,9 +473,19 @@ void SetRemaster(bool on) {
     g_remaster = on;
     if (!on) g_hud_hidden = false;
 }
+void SetFunctions(bool photo_mode, bool hud_button, bool achievements) {
+    const bool changed = (g_photo_ok.exchange(photo_mode) != photo_mode) | (g_hud_ok.exchange(hud_button) != hud_button) |
+                         (g_achievements_ok.exchange(achievements) != achievements);
+    if (changed)
+        LOGI("features: photo mode %s, the HUD button %s, achievements %s", photo_mode ? "on" : "off", hud_button ? "on" : "off",
+             achievements ? "on" : "off");
+    if (!hud_button) g_hud_hidden = false;
+    // turned off while open: it closes (on the game's thread, as - and L3 would)
+    if (!photo_mode && g_photo.load()) g_request = -1;
+}
 bool Remaster() { return g_remaster.load(std::memory_order_relaxed); }
 bool HudHidden() { return g_hud_hidden.load(); }
-void SetHudHidden(bool hidden) { g_hud_hidden = hidden && g_remaster.load(); }
+void SetHudHidden(bool hidden) { g_hud_hidden = hidden && g_remaster.load() && g_hud_ok.load(); }
 bool PhotoOn() { return g_photo.load(); }
 int PhotoFilter() { return g_photo.load() ? g_filter.load() : 0; }
 bool PhotoHelp() { return g_help.load(); }

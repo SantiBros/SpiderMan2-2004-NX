@@ -694,4 +694,20 @@ MENU = {
     'whole disc': ('disco entero', 'disque entier', 'ganze Disc', 'disco intero', 'disco inteiro'),
     'game partition': ('partición del juego', 'partition du jeu', 'Spielpartition', 'partizione del gioco', 'partição do jogo'),
     'compressed': ('comprimido', 'compressé', 'komprimiert', 'compresso', 'comprimido'),
+    # a setting whose Remaster function the menu before the game's Remaster page turned off
+    'Turned off on the Remaster page of the menu before the game: turn it on there to change this.': (
+        'Desactivado en la página Remaster del menú antes del juego: actívalo allí para cambiar esto.',
+        "Désactivé sur la page Remaster du menu d'avant le jeu : activez-le là-bas pour changer ceci.",
+        'Auf der Remaster-Seite des Menüs vor dem Spiel ausgeschaltet: Schalte es dort ein, um dies zu ändern.',
+        'Disattivato nella pagina Remaster del menu prima del gioco: attivalo lì per cambiarlo.',
+        'Desativado na página Remaster do menu antes do jogo: ative-o lá para mudar isto.'),
+    'turned off': ('desactivado', 'désactivé', 'aus', 'disattivato', 'desativado'),
+    'Turned off on the Remaster page of the menu before the game: as on the Xbox until it is on again.': (
+        'Desactivado en la página Remaster del menú antes del juego: como en Xbox hasta que se active de nuevo.',
+        "Désactivé sur la page Remaster du menu d'avant le jeu : comme sur Xbox jusqu'à ce qu'il soit réactivé.",
+        'Auf der Remaster-Seite des Menüs vor dem Spiel ausgeschaltet: wie auf der Xbox, bis es wieder eingeschaltet ist.',
+        'Disattivato nella pagina Remaster del menu prima del gioco: come su Xbox finché non viene riattivato.',
+        'Desativado na página Remaster do menu antes do jogo: como no Xbox até ser ativado de novo.'),
+    "480p (the console's)": ('480p (de la consola)', '480p (de la console)', '480p (der Konsole)', '480p (della console)',
+                             '480p (do console)'),
 }

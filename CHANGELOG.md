@@ -10,8 +10,8 @@ Hold − and press L3 to stop the game under a free camera with zoom and six fil
 the HUD; the game's 40 awards and 14 of the port's own are achievements, each with its own pixel-art icon; the port
 draws with deko3d, the Switch's own graphics API, with OpenGL as an automatic backup; and before the game starts, a
 menu drawn with the game's own art chooses Original Mode or Remaster Mode, the game file, the graphics API, the
-overclock and the rest. Also: HUD styles, a letterboxed 16:9 for 4:3 televisions, four new 4:3 sides, save states,
-and the port's menus in six languages.
+overclock and the rest, each of Remaster Mode's functions on or off. Also: HUD styles, a letterboxed 16:9 for 4:3
+televisions, four new 4:3 sides, save states, and the port's menus in six languages.
 
 ### Added
 - **Photo mode** (**−** + **L3**, while playing). The game's own pause stops the world, without its pause screen,
@@ -59,6 +59,15 @@ and the port's menus in six languages.
   says (its Remaster Mode values stay as they are); no photo mode, HUD button or achievements, and the pad reaches the
   game as it is pressed. **Remaster Mode** has all of the port's additions. The debug menu has a **Mode** row, and in
   Original Mode it shows the Remaster Mode settings without changing them.
+- **The Remaster page** in the menu before the game: each of Remaster Mode's functions **On** or **Off** on its own
+  (photo mode, the HUD button, achievements, HUD styles, higher resolution, 16:9 and the 4:3 sides, 16:9 in 4:3, sharp
+  upscaling, the CRT filter, texture filtering, the voices in other languages), kept in `settings.ini` as
+  `remaster_<function>=on|off`. One turned off is as in Original Mode while the others stay (`Effective()` and
+  `WithFunctions()` in `switch/settings.cpp`; `sm2::SetFunctions()` for the three in the game's code): photo mode off,
+  − and L3 do nothing and a notice says why; the HUD button off, the HUD is always shown; achievements off, none
+  unlock and the ones unlocked stay; with photo mode and the HUD button both off, − goes straight to the game. A
+  function's own settings stay as chosen for when it is on again, and both menus show them locked with the Xbox's own
+  meanwhile ("turned off"). Tried on a computer in the city, switched mid-game.
 - **The game file to play**, when the game folder has more than one copy (a folder and disc images in any of the
   formats): chosen in the menu and remembered.
 - **HUD styles** (Remaster Mode; the debug menu's **HUD style**, and the menu before the game): the HUD in the looks of

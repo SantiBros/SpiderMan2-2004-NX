@@ -205,7 +205,7 @@ Two backends take the draws:
 | File | What it does |
 |---|---|
 | `main.cpp` | Checks the launch mode (title takeover), loads `settings.ini`, reads the console's language, finds the game (`kernel/game_source`), shows the pre-launch menu, asks before a different release, mounts the disc image, boots the game in the mode chosen, and keeps the applet alive, running the debug menu. Until the game draws, the menu's first page says "Loading..." (or, with the start-up log on, the newest log lines show). Quitting (+ and −) takes no lock the game could hold. |
-| `launcher.cpp`, `launcher_run.cpp` | The pre-launch menu, at every start before the boot: Original or Remaster Mode, the copy to play, the graphics API, the clocks, the achievements and the other settings (the debug menu's, in the same `CurrentSettings()`, saved as they change). Drawn on the CPU into a 1280×720 picture (`sw::Picture`, shown in place of the text screen in every screen mode): the 4:3 page at 1.5 times the game's 640×480, its background (the panel's quads) drawn once at twice that on three cores and halved for smooth edges, the sides the front end's picture blurred; the words, icons and highlights over it at each change. A graphics API changed there re-creates the window's renderer (`sw::Reinit`) before the boot. |
+| `launcher.cpp`, `launcher_run.cpp` | The pre-launch menu, at every start before the boot: Original or Remaster Mode, the copy to play, each Remaster function on or off, the graphics API, the clocks, the achievements and the other settings (the debug menu's, in the same `CurrentSettings()`, saved as they change). Drawn on the CPU into a 1280×720 picture (`sw::Picture`, shown in place of the text screen in every screen mode): the 4:3 page at 1.5 times the game's 640×480, its background (the panel's quads) drawn once at twice that on three cores and halved for smooth edges, the sides the front end's picture blurred; the words, icons and highlights over it at each change. A graphics API changed there re-creates the window's renderer (`sw::Reinit`) before the boot. |
 | `game_art.cpp`, `art_draw.cpp` | The game's menu art, read from the player's copy (a folder or a disc image) when the port starts, and drawn on the CPU (below). |
 | `screen.cpp` | The 1280×720 window. With deko3d (the default): `gl/dk_gl.cpp`'s context on the window, OpenGL's calls going to deko3d; with GL: an EGL window surface and an OpenGL 4.3 core context; the main thread draws the text screens (libnx's console font, as an image) until the renderer takes the context, then the renderer puts the status text over the frames until the game draws its own picture. Without: libnx's framebuffer, presented by the main thread, with the reference renderer's frames scaled to the screen's height. Four overlay layers (the frame-rate counter, the debug menu, the notices and photo mode's bar), RGBA pictures the main thread draws on the CPU, are blended over every frame: by the renderer's thread with `glr::DrawOverlay` after the frame, or into the framebuffer. |
 | `notices.cpp` | The notices at the top of the screen (an achievement unlocked, with its icon; the HUD hidden or shown; photo mode refused) one after another, waiting while the debug menu is open, and photo mode's bar with its controls and filter, in the game's text language. The HUD's choice is saved in `settings.ini` as it changes. |
@@ -420,6 +420,17 @@ the game's code with), both on the game's thread.
   `0x32` is never set. The picture settings the renderer reads are `sw::Effective()`'s: 480p, 4:3 with black sides,
   smooth upscaling, no CRT filter, standard filtering, no letterbox, the original HUD, and Auto voices;
   `settings.ini` keeps the Remaster ones.
+- **Remaster Mode's functions, each apart** (the pre-launch menu's Remaster page; `Settings::remaster_off`, a bit for
+  each `RemasterFunction`, `remaster_<function>=on|off` in `settings.ini`). `sw::WithFunctions()` gives a function
+  turned off Original Mode's value whatever the setting says (resolution 480, Screen black sides, no letterbox, no
+  CRT filter, smooth upscaling, standard filtering, the original HUD style, the HUD shown, Auto voices), and
+  `sw::Effective()` is that in Remaster Mode (in Original Mode every bit is off). The game's code gets the other three
+  from `menu::ApplyPicture()` through `sm2::SetFunctions(photo_mode, hud_button, achievements)`: photo mode off, −
+  and L3 post `Event::PhotoTurnedOff` (a notice) and open nothing, and an open photo mode closes; the HUD button off,
+  `SetHudHidden()` keeps the HUD shown; achievements off, `achievements::Tick()` and `PhotoUsed()` aren't called. With
+  photo mode and the HUD button both off the pad hook doesn't hold − back, so the game gets it as in Original Mode.
+  Both menus show a setting whose function is off locked, with the value `WithFunctions()` gives it. The test builds
+  take `XBE_REMASTER_OFF=n` (1 photo mode, 2 the HUD button, 4 achievements) or a file `functions` holding it.
 - **HUD styles** ([`src/game/hud_style.cpp`](../src/game/hud_style.cpp), from the pad hook, Remaster Mode). The
   gauge, its arcs and the emblem are one 256x256 DXT3 texture in the `GAME` region of `amalga_xb.pak`, `I_IGO_GAUGE`:
   the ring at (0, 146)-(120, 256) drawn as the panel's `gauge_frame`, the emblem at (120, 96)-(184, 160) as

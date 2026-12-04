@@ -222,6 +222,14 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
     <td align="center"><sub>Los lados y la forma de la pantalla (aquí en inglés: los menús hablan seis idiomas)</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-remaster-es.jpg" alt="La página Remaster del menú antes del juego: cada función del Modo Remaster con Sí o No, con más resolución desactivada"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-remaster.jpg" alt="La misma página en inglés, con el modo foto desactivado y lo demás activado"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Nuevo en la 0.5.0: cada función Remaster activada o no, aquí sin más resolución</sub></td>
+    <td align="center"><sub>La misma página en inglés, sin modo foto</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/screenshots/title.jpg" alt="La pantalla de título, PRESS START TO BEGIN"></td>
     <td width="50%"><img src="docs/images/screenshots/title-es.jpg" alt="La pantalla de título en español, PRESIONAR START PARA EMPEZAR"></td>
   </tr>
@@ -276,9 +284,9 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
   adonde guardaste, mirando hacia el mismo lado, sin tocar las partidas del juego.
 - **[Original o Remaster, en cada arranque](#antes-de-que-empiece-el-juego).** Un menú dibujado con el arte del
   propio juego (la imagen de su menú principal, los marcos de su menú de pausa, sus fuentes y sus íconos de botones,
-  leídos de tu copia) pregunta cómo jugar: el juego tal como salió en Xbox, o con todo lo que añade el port. Ahí
-  también: el archivo del juego, la API gráfica, el overclock, tus logros y todos los demás ajustes, con una vista
-  previa de la pantalla y del HUD.
+  leídos de tu copia) pregunta cómo jugar: el juego tal como salió en Xbox, o con todo lo que añade el port, cada
+  novedad activada o no por separado en la página Remaster. Ahí también: el archivo del juego, la API gráfica, el
+  overclock, tus logros y todos los demás ajustes, con una vista previa de la pantalla y del HUD.
 - **Vibración** en los Joy-Con y el Pro Controller, con la fuerza que elijas, y nunca se queda encendida.
 - **[Modo foto](#modo-foto)** (**−** + **L3**): el juego se detiene y una cámara libre recorre la escena, con zoom y
   seis filtros; el HUD y la ayuda del port se ocultan para una foto limpia, y el botón de captura de la Switch la
@@ -418,7 +426,7 @@ La primera página pregunta cómo jugar:
 | Modo | Qué tienes |
 |---|---|
 | **Modo Original** | El juego tal como salió en Xbox: 480p, 4:3 con lados negros, escalado suave, sin filtro CRT, filtrado de texturas estándar, el HUD siempre visible, las voces que le daría la Xbox. El modo foto, el botón del HUD y los logros están desactivados, y **−** llega directo al juego. Tus ajustes del Modo Remaster se guardan intactos para la próxima vez. |
-| **Modo Remaster** | Todo lo que añade el port: el [modo foto](#modo-foto), el botón del HUD, los [logros](#logros), 720p o 1080p, 16:9, los lados del 4:3, el filtro CRT, el escalado nítido, el filtrado anisotrópico, las voces en otro idioma. |
+| **Modo Remaster** | Todo lo que añade el port: el [modo foto](#modo-foto), el botón del HUD, los [logros](#logros), 720p o 1080p, 16:9, los lados del 4:3, el filtro CRT, el escalado nítido, el filtrado anisotrópico, las voces en otro idioma. Cada una se puede desactivar por separado en la página **Remaster**: el Modo Remaster sin modo foto, por ejemplo, o con todo desactivado menos los logros. |
 
 **Arriba/Abajo** elige uno, **A** (la A del juego: el botón de abajo con la distribución Xbox) o **+** lo empieza,
 **Y** abre los ajustes, y también funciona la pantalla táctil. El menú empieza en el modo que elegiste la última
@@ -430,6 +438,7 @@ Los ajustes son páginas como las del menú de pausa: **L** y **R** (o **ZL** y 
 | Página | Qué tiene |
 |---|---|
 | Archivo | Cada copia del juego que encontró el port, con su formato (carpeta, ISO, XISO, CCI, CSO, en partes): la marcada es la que arranca. Los archivos de ahí que no sirven aparecen con el motivo. |
+| Remaster | Cada función del Modo Remaster, **Sí** o **No**: modo foto, botón del HUD, logros, estilos del HUD, más resolución, 16:9 y los lados 4:3, 16:9 en 4:3, escalado nítido, filtro CRT, filtrado de texturas y voces en otros idiomas. Una desactivada queda como en el Modo Original y las demás siguen: sin modo foto, **−** y **L3** no hacen nada; sin el botón del HUD, el HUD siempre se ve; sin logros, no se desbloquea ninguno (los que tienes se guardan); sin más resolución, 480p; y así con las demás. Sus ajustes en las otras páginas se guardan para cuando se active de nuevo y, mientras está desactivada, se muestran bloqueados con los de Xbox. Con el modo foto y el botón del HUD desactivados, **−** va directo al juego. |
 | Gráficos | La API gráfica: deko3d, u OpenGL (la anterior, que queda de respaldo), o la CPU para pruebas. Luego la imagen del Modo Remaster: resolución, escalado, filtrado de texturas. Y el contador de FPS. |
 | Pantalla y HUD | La pantalla del Modo Remaster: su forma y sus lados, la imagen 16:9 con bandas dentro de una 4:3, el filtro CRT, el HUD y su estilo. Al lado, una vista previa de la pantalla de la Switch tal como la dejan esos ajustes, dibujada con el arte de tu copia: los lados como los dibuja el renderizador, la imagen con bandas o a lo ancho, las líneas de barrido, el tubo del televisor; en las filas del HUD, la esquina del HUD de cerca, con el estilo elegido. |
 | Rendimiento | El overclock: **Desactivado** (los relojes de la consola, lo predeterminado), **Recomendado** (CPU a 1785 MHz, la GPU que pide la resolución, memoria a 1600 MHz) o **Personalizado**, cada reloj por su cuenta. Funciona igual con deko3d, OpenGL y el renderizador de CPU. Y el hilo de render. |
@@ -438,7 +447,8 @@ Los ajustes son páginas como las del menú de pausa: **L** y **R** (o **ZL** y 
 
 Son los ajustes del menú de depuración, en el mismo `settings.ini`: un cambio en uno se ve en el otro. El
 [menú de depuración](#menú-de-depuración) sigue abriéndose en el juego, en los dos modos; en Modo Original muestra los
-ajustes del Modo Remaster sin cambiarlos. Si no se puede leer el arte del juego de tu copia, el mismo menú se dibuja
+ajustes del Modo Remaster sin cambiarlos, y un ajuste cuya función Remaster está desactivada dice "desactivado" y
+muestra el de Xbox. Las funciones Remaster en sí solo están en el menú antes del juego. Si no se puede leer el arte del juego de tu copia, el mismo menú se dibuja
 con la fuente de la consola.
 
 ## Controles
@@ -600,7 +610,7 @@ menú antes del juego los llama overclock Recomendado) le dan al juego más velo
 | Velocidad | 🧪 La 0.1.0 iba fluida en una Switch Lite a 480p; se reportó que la 0.2.0 y la 0.2.1 iban lentas, sobre todo en 16:9, donde sus registros muestran al juego esperando a la tarjeta SD. La 0.2.2 quita las escrituras en la tarjeta del 16:9 y la 0.2.3 saca de los hilos del juego toda escritura en la tarjeta (los relojes Auto, un 16:9 y una resolución más ligeros llegaron en la 0.2.1); en 4:3 a 720p la 0.2.1 de un tester se mantuvo en 30 imágenes por segundo. Se reportó que la 0.3.0 iba mucho más lenta: su registro muestra 28–30 imágenes por segundo entre pausas largas mientras se preparaban shaders, porque su lista de shaders se había descartado; la 0.3.1 conserva la lista y quita una medición de la GPU en cada imagen: falta confirmarlo en una consola |
 | Imagen | 🧪 Nuevo en la 0.5.0: deko3d, la API gráfica propia de la Switch, con OpenGL de respaldo automático. Todos los shaders que usa el juego compilan para deko3d en un computador; aún no se ha probado en una consola. OpenGL (el renderizador de la 0.4.1, sigue en el menú de depuración): ✅ imagen por imagen |
 | Modo foto, botón del HUD, logros | 🧪 Nuevo en la 0.5.0: probado en un computador con el juego de EE. UU.; aún no en una consola |
-| Estilos de HUD, 16:9 en 4:3, los lados 4:3 nuevos, estados guardados, los seis idiomas de los menús | 🧪 Nuevo en la 0.5.0: probado en un computador con el juego de EE. UU. (cada estilo de HUD en la ciudad, un estado guardado y cargado en una azotea); aún no en una consola |
+| Estilos de HUD, 16:9 en 4:3, los lados 4:3 nuevos, estados guardados, los seis idiomas de los menús, los interruptores de la página Remaster | 🧪 Nuevo en la 0.5.0: probado en un computador con el juego de EE. UU. (cada estilo de HUD en la ciudad, un estado guardado y cargado en una azotea, los interruptores desactivados en plena partida); aún no en una consola |
 | 720p, 1080p, 16:9 | 🧪 Nuevo en la 0.2.0, más ligero en la 0.2.1, el mapa en 16:9 bien en la 0.3.0, el minimapa, las cinemáticas y la vista cercana en la 0.4.0; falta medir qué tan rápido va en una consola |
 | Actualizaciones desde el port | 🧪 Nuevo en la 0.4.0: comprobado contra GitHub y con archivos bloqueados en un computador; aún no se ha probado en una consola |
 | Página de instalación | ✅ Nueva en la 0.3.0: desbloquea el port en el navegador, comprobada con todos los formatos de imagen de disco y con imágenes divididas; todas las versiones de la 0.0.8 a la 0.3.1 en su menú |
