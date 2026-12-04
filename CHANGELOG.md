@@ -5,10 +5,12 @@ builds.
 
 ## [0.5.0]
 
-**Photo mode, a button for the HUD, achievements, and the deko3d renderer.** Hold − and press L3 to stop the game
-under a free camera with zoom and six filters; hold − and press R3 to hide or show the HUD; the game's 40 awards and 14
-of the port's own are achievements, each with its own pixel-art icon; and the port draws with deko3d, the Switch's own
-graphics API, with OpenGL as an automatic backup.
+**Photo mode, a button for the HUD, achievements, the deko3d renderer, and Original or Remaster at every start.**
+Hold − and press L3 to stop the game under a free camera with zoom and six filters; hold − and press R3 to hide or show
+the HUD; the game's 40 awards and 14 of the port's own are achievements, each with its own pixel-art icon; the port
+draws with deko3d, the Switch's own graphics API, with OpenGL as an automatic backup; and before the game starts, a
+menu drawn with the game's own art chooses Original Mode or Remaster Mode, the game file, the graphics API, the
+overclock and the rest.
 
 ### Added
 - **Photo mode** (**−** + **L3**, while playing). The game's own pause stops the world, without its pause screen,
@@ -40,6 +42,32 @@ graphics API, with OpenGL as an automatic backup.
   port uses OpenGL at once; if a start on deko3d stops in its first minute (a crash, a freeze, closed from HOME), the
   next start uses OpenGL, and keeps to it until deko3d is chosen again in the menu. **ZL** held at start draws with
   OpenGL for that start, a way back to the menu if deko3d's picture is wrong.
+- **A menu before the game starts** (`switch/launcher.cpp`), at every start once the game is found, drawn on the CPU
+  with the game's own art read from the player's copy (`switch/game_art.cpp`): from `amalga_xb.pak`, the front end's
+  and the pause menu's panels (their quads drawn as the game draws them), the game's fonts (`I_NEUE`, `I_SERPENTINE`),
+  its button icons and the front end's picture. Its first page, in the front end's style, chooses **Original Mode**
+  or **Remaster Mode**; **Y** opens the settings, pages in the pause menu's style: **Game file** (each copy found, with
+  its format, and the files that can't be used), **Graphics** (the graphics API, Remaster Mode's picture, the
+  counter), **Performance** (the overclock and the render thread), **Achievements** (the list with icons and progress)
+  and **Options** (language, voices, vibration, buttons, volume, start-up log, the recommended settings). English or
+  Spanish, with the game's text language; the touch screen works too; + and − held quit. Its settings are the debug
+  menu's, in `settings.ini`. Without the game's art it is drawn with the console's font. While the game loads, the
+  first page stays with "Loading...".
+- **Original Mode**: the game as it was released on the Xbox. 480p, 4:3 with black sides, smooth upscaling, no CRT
+  filter, standard texture filtering, the HUD shown and the voices the Xbox would give it, whatever `settings.ini`
+  says (its Remaster Mode values stay as they are); no photo mode, HUD button or achievements, and the pad reaches the
+  game as it is pressed. **Remaster Mode** has all of the port's additions. The debug menu has a **Mode** row, and in
+  Original Mode it shows the Remaster Mode settings without changing them.
+- **The game file to play**, when the game folder has more than one copy (a folder and disc images in any of the
+  formats): chosen in the menu and remembered.
+
+### Changed
+- **No overclock unless the player chooses one.** The CPU, GPU and memory clocks are the console's own by default
+  (they were Auto, 1785 MHz CPU, from 0.2.1). A `settings.ini` from 0.2.1 to 0.4.1 has Auto written as its default,
+  so it is read with the console's clocks too; set the menu's **Overclock** to **Recommended** (or the debug menu's
+  clocks to Auto) for 0.4's speed. Explicit clock rates in it are kept. The overclock works with every renderer.
+- The deko3d check (a start that stops in its first minute falls back to OpenGL) starts when the game boots, not
+  while the player is in the menu.
 
 ### Building
 - The builder installs deko3d and devkitPro's meson scripts, and builds libuam (meson, bison, flex and Python's mako)

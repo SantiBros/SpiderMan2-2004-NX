@@ -72,6 +72,15 @@ bool Readable(uint32_t va) { return va && mem::IsCommitted(va); }
 uint8_t R8(uint32_t va) { return *static_cast<uint8_t*>(kernel::HostPtr(va)); }
 void W8(uint32_t va, uint8_t v) { *static_cast<uint8_t*>(kernel::HostPtr(va)) = v; }
 
+std::atomic<bool> g_remaster{true};
+#if !defined(__SWITCH__)
+// the test builds: XBE_MODE=original plays in Original Mode
+[[maybe_unused]] const bool g_env_mode = [] {
+    const char* m = std::getenv("XBE_MODE");
+    if (m && std::strcmp(m, "original") == 0) g_remaster = false;
+    return true;
+}();
+#endif
 std::atomic<bool> g_hud_hidden{false};
 std::atomic<bool> g_photo{false};
 std::atomic<int> g_filter{0};
@@ -361,7 +370,8 @@ void PhotoFrame(X86Context& ctx) {
 }  // namespace
 
 void Pad(int port, input::Pad& pad) {
-    if (port != 0) return;
+    // Original Mode: the game gets the pad as it is pressed, and nothing of the port's runs
+    if (port != 0 || !g_remaster.load(std::memory_order_relaxed)) return;
 #if !defined(__SWITCH__)
     DebugDump();
     DebugGameVars();
@@ -421,8 +431,13 @@ std::vector<Event> TakeEvents() {
     return out;
 }
 
+void SetRemaster(bool on) {
+    g_remaster = on;
+    if (!on) g_hud_hidden = false;
+}
+bool Remaster() { return g_remaster.load(std::memory_order_relaxed); }
 bool HudHidden() { return g_hud_hidden.load(); }
-void SetHudHidden(bool hidden) { g_hud_hidden = hidden; }
+void SetHudHidden(bool hidden) { g_hud_hidden = hidden && g_remaster.load(); }
 bool PhotoOn() { return g_photo.load(); }
 int PhotoFilter() { return g_photo.load() ? g_filter.load() : 0; }
 bool PhotoHelp() { return g_help.load(); }

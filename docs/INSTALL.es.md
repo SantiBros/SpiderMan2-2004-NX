@@ -233,8 +233,13 @@ Mantén **R** mientras abres cualquier juego: se abre el Homebrew Menu en vez de
 > No lo abras desde el Álbum: ahí el homebrew solo recibe unos 440 MB de memoria, y el juego necesita unos
 > 1,3 GB. El port te avisa si se abrió así.
 
-Una pantalla azul dice **Loading...** hasta que el juego dibuja su primera imagen. Desde ahí, el juego lo
-dibuja el chip gráfico de la Switch, imagen por imagen. El juego sale en el idioma de la consola (más abajo).
+Cuando el port encuentra tu juego, un menú dibujado con el arte del propio juego pregunta cómo jugar: **Modo
+Original** (el juego tal como salió en Xbox) o **Modo Remaster** (con el modo foto, los logros, el 16:9 y las demás
+novedades del port). **Arriba/Abajo** elige uno, la **A** del juego (el botón de abajo) o **+** lo empieza, y la
+**Y** (el botón de arriba) abre los ajustes: el archivo del juego, la API gráfica, el overclock (desactivado a menos
+que lo elijas), tus logros y las opciones ([más](../README.es.md#antes-de-que-empiece-el-juego)). Luego el menú dice
+**Cargando...** hasta que el juego dibuja su primera imagen. Desde ahí, el juego lo dibuja el chip gráfico de la
+Switch, imagen por imagen. El juego sale en el idioma de la consola (más abajo).
 
 - **Salir:** mantén **+ y −** a la vez durante un segundo.
 - **Sin sonido:** mantén **L** mientras arranca el port (hasta que aparezca la pantalla azul).

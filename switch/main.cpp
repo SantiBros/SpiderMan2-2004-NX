@@ -26,6 +26,8 @@
 
 #include "app/app.h"
 #include "core/log.h"
+#include "game/achievements.h"
+#include "game/features.h"
 #include "game/language.h"
 #include "gpu/backend.h"
 #include "image_symbols.h"
@@ -33,6 +35,8 @@
 #include "kernel/kernel.h"
 #include "switch/clocks.h"
 #include "switch/folders.h"
+#include "switch/game_art.h"
+#include "switch/launcher.h"
 #include "switch/notices.h"
 #include "switch/menu.h"
 #include "switch/rumble.h"
@@ -136,6 +140,37 @@ uint64_t HeldAtStart() {
     return held;
 }
 
+// the game's own menu art for the pre-launch menu, from the copy's pack (data/packs/amalga_xb.pak)
+bool LoadArt(const kernel::GameCopy& copy, sw::art::Art& art) {
+    const uint64_t t0 = armTicksToNs(armGetSystemTick());
+    std::string why;
+    bool ok = false;
+    if (copy.disc) {
+        const kernel::Disc& disc = *copy.disc;
+        const kernel::Disc::Entry* e = disc.Find("data\\packs\\amalga_xb.pak");
+        if (!e) why = "no data\\packs\\amalga_xb.pak on the disc";
+        else
+            ok = sw::art::Load([&](uint64_t pos, void* out, uint32_t len) { return disc.Read(*e, pos, out, len) == len; },
+                               e->size, art, why);
+    } else {
+        std::string path = (copy.folder / "data" / "packs" / "amalga_xb.pak").string();
+        FILE* f = std::fopen(path.c_str(), "rb");
+        if (!f) why = "no " + path;
+        else {
+            std::fseek(f, 0, SEEK_END);
+            long size = std::ftell(f);
+            ok = sw::art::Load([&](uint64_t pos, void* out, uint32_t len) {
+                return std::fseek(f, long(pos), SEEK_SET) == 0 && std::fread(out, 1, len, f) == len;
+            }, uint64_t(size), art, why);
+            std::fclose(f);
+        }
+    }
+    const uint64_t ms = (armTicksToNs(armGetSystemTick()) - t0) / 1000000;
+    if (ok) LOGI("launcher: the game's menu art read from %s in %llu ms", copy.name.c_str(), (unsigned long long)ms);
+    else LOGW("launcher: the game's menu art not read from %s (%s): the console's font instead", copy.name.c_str(), why.c_str());
+    return ok;
+}
+
 std::string Folder(const char* argv0) {
     std::string p = argv0 ? argv0 : "";
     size_t slash = p.rfind('/');
@@ -180,8 +215,6 @@ int main(int argc, char** argv) {
         }
     }
     sw::Init(renderer);
-    if (sw::UsingDeko3d()) sw::Deko3dCheckStart();
-    gpu::g_render_thread = sw::UsingGl() && settings.render_thread && !(held & HidNpadButton_ZR);
 
     AppletType at = appletGetAppletType();
     if (at != AppletType_Application && at != AppletType_SystemApplication)
@@ -213,27 +246,11 @@ int main(int argc, char** argv) {
     LOGI("switch: core mask %llX, sound %s, built for %s SHA-1 %s", (unsigned long long)cores,
          sw::g_no_sound ? "off (L held)" : "on", IMAGE_XBE, kImageSha1);
     if (!renderer_note.empty()) LOGW("switch: %s", renderer_note.c_str());
-    LOGI("switch: screen %s, %s", sw::ScreenInfo().c_str(),
-         gpu::g_render_thread ? "render thread"
-         : !sw::UsingGl()     ? "no render thread"
-         : (held & HidNpadButton_ZR) ? "no render thread (ZR held)"
-                                     : "no render thread (settings)");
-    // the game's language: the settings', or the console's
     std::string console_name;
     uint32_t console = ConsoleLanguage(console_name);
     sw::menu::SetConsoleLanguage(console ? console : 1);
-    kernel::g_language = settings.language ? settings.language : console ? console : 1;
-    sm2::SetVoiceLanguage(settings.voices);
-    LOGI("switch: console language %s, %s", console_name.c_str(), settings.language ? "the game's set in settings.ini" : "the game follows it");
-    LOGI("switch: settings: language %u, voices %u, %up, screen %d, upscaling %s, CRT filter %d, anisotropic %ux, rumble %d, buttons %s, clocks CPU %u "
-         "GPU %u memory %u MHz (0 stock, 4294 auto), counter %d, volume %u%%, %s renderer, render thread %s, start-up log %s", settings.language, settings.voices,
-         settings.resolution, int(settings.screen), settings.sharp ? "sharp" : "smooth", int(settings.crt), settings.anisotropy, int(settings.rumble),
-         settings.buttons == sw::Buttons::Switch ? "Switch layout" : "Xbox layout",
-         settings.cpu_hz / 1000000, settings.gpu_hz / 1000000, settings.mem_hz / 1000000, int(settings.counter),
-         settings.volume,
-         settings.renderer == sw::Renderer::Cpu ? "CPU" : settings.renderer == sw::Renderer::OpenGl ? "OpenGL" : "deko3d",
-         settings.render_thread ? "on" : "off",
-         settings.startup_log ? "on" : "off");
+    sw::launcher::SetConsoleLanguage(console ? console : 1);
+    kernel::g_language = sw::CurrentSettings().language ? sw::CurrentSettings().language : console ? console : 1;
 
     // the player's copy: in game/, or beside the .nro
     std::vector<kernel::EditionPatch> editions;
@@ -250,7 +267,73 @@ int main(int argc, char** argv) {
                  "  card (name.1.iso, name.2.iso, ...: put all the parts there)\n"
                  "- the disc's files: default.xbe and the data folder" +
                  (skipped.empty() ? std::string() : "\n\nThese files are there but cannot be used:" + skipped));
-    kernel::GameCopy& copy = search.copies[0];
+
+    // the pre-launch menu: the mode, the copy and the settings, drawn with the game's own art from the player's copy
+    size_t chosen = 0;
+    sw::GameMode mode = sw::GameMode::Remaster;
+    sw::Canvas loading;  // the menu's first page as the game loads (empty without the game's art)
+    {
+        std::error_code ec;
+        std::filesystem::create_directories("sdmc:/config/SpiderMan2Xbox", ec);
+        sm2::achievements::Load("sdmc:/config/SpiderMan2Xbox/achievements.txt");
+        sw::art::Art art;
+        bool have_art = false;
+        for (const kernel::GameCopy& c : search.copies)
+            if (c.same_release && (have_art = LoadArt(c, art))) break;
+        std::vector<sw::launcher::Copy> copies;
+        for (const kernel::GameCopy& c : search.copies)
+            copies.push_back({c.name, c.kind, c.regions + (c.edition.empty() ? std::string() : " - " + c.edition),
+                              c.same_release});
+        sw::launcher::Menu menu(have_art ? &art : nullptr, copies, search.skipped, kVersion);
+        if (!sw::launcher::Run(menu)) {
+            LOGI("switch: quit from the pre-launch menu");
+            logx::Sync();
+            sw::clocks::Exit();
+            sw::Close();
+            std::_Exit(0);
+        }
+        chosen = std::min(menu.CopyIndex(), search.copies.size() - 1);
+        mode = menu.Mode();
+        // a graphics API changed in the menu: the screen drawn with it from now on (held ZL keeps OpenGL otherwise)
+        sw::Renderer wanted = sw::CurrentSettings().renderer;
+        if (wanted == sw::Renderer::Deko3d && sw::CurrentSettings().deko3d_failed) wanted = sw::Renderer::OpenGl;
+        menu.DrawLoading(loading);
+        if (loading.w) sw::Picture(loading);
+        else sw::Loading(start_title, "Loading...", start_footer);
+        if (menu.RendererChanged() && wanted != renderer) {
+            sw::Reinit(wanted);
+            renderer = wanted;
+            LOGI("switch: the pre-launch menu changed the renderer: screen %s", sw::ScreenInfo().c_str());
+        }
+        sw::Pump();
+    }
+    sw::StartWithCurrentSettings();
+    sw::SetGameMode(mode);
+    sm2::SetRemaster(mode == sw::GameMode::Remaster);
+    sw::menu::ApplyPicture(sw::Effective(settings));
+    if (sw::UsingDeko3d()) sw::Deko3dCheckStart();
+    gpu::g_render_thread = sw::UsingGl() && settings.render_thread && !(held & HidNpadButton_ZR);
+    LOGI("switch: %s Mode; screen %s, %s", mode == sw::GameMode::Original ? "Original" : "Remaster",
+         sw::ScreenInfo().c_str(),
+         gpu::g_render_thread ? "render thread"
+         : !sw::UsingGl()     ? "no render thread"
+         : (held & HidNpadButton_ZR) ? "no render thread (ZR held)"
+                                     : "no render thread (settings)");
+    // the game's language: the settings', or the console's; Original Mode's voices are the Xbox's choice
+    kernel::g_language = settings.language ? settings.language : console ? console : 1;
+    sm2::SetVoiceLanguage(sw::Effective(settings).voices);
+    LOGI("switch: console language %s, %s", console_name.c_str(), settings.language ? "the game's set in settings.ini" : "the game follows it");
+    LOGI("switch: settings: language %u, voices %u, %up, screen %d, upscaling %s, CRT filter %d, anisotropic %ux, rumble %d, buttons %s, clocks CPU %u "
+         "GPU %u memory %u MHz (0 stock, 4294 auto), counter %d, volume %u%%, %s renderer, render thread %s, start-up log %s", settings.language, settings.voices,
+         settings.resolution, int(settings.screen), settings.sharp ? "sharp" : "smooth", int(settings.crt), settings.anisotropy, int(settings.rumble),
+         settings.buttons == sw::Buttons::Switch ? "Switch layout" : "Xbox layout",
+         settings.cpu_hz / 1000000, settings.gpu_hz / 1000000, settings.mem_hz / 1000000, int(settings.counter),
+         settings.volume,
+         settings.renderer == sw::Renderer::Cpu ? "CPU" : settings.renderer == sw::Renderer::OpenGl ? "OpenGL" : "deko3d",
+         settings.render_thread ? "on" : "off",
+         settings.startup_log ? "on" : "off");
+
+    kernel::GameCopy& copy = search.copies[chosen];
     if (!copy.same_release) {
         char id[16];
         std::snprintf(id, sizeof(id), "%08X", copy.title_id);
@@ -288,7 +371,8 @@ int main(int argc, char** argv) {
                     "game.ini, movies, packs and sound inside)");
     }
     LOGI("switch: the game from %s (%s)", copy.name.c_str(), copy.kind.c_str());
-    sw::Loading(start_title, "Loading...", start_footer);
+    if (loading.w) sw::Picture(loading);
+    else sw::Loading(start_title, "Loading...", start_footer);
     sw::Pump();
 
     // the saves in save/, the rest of the Xbox's hard disk in cache/ (hdd/ before 0.1.0, moved there)
@@ -304,12 +388,9 @@ int main(int argc, char** argv) {
     sw::update::SetGame(copy.xbe, copy.same_release);
     if (copy.disc) kernel::MountDisc(std::move(copy.disc));
     if (app::kGame.init) app::kGame.init();
-    // the achievements, outside the port's folder as the saves' copy is, so an update or another folder keeps them
-    {
-        std::error_code ec;
-        std::filesystem::create_directories("sdmc:/config/SpiderMan2Xbox", ec);
-        sw::notices::Start("sdmc:/config/SpiderMan2Xbox/achievements.txt");
-    }
+    // the achievements (read for the pre-launch menu, outside the port's folder as the saves' copy is, so an update
+    // or another folder keeps them) and the HUD's setting: Remaster Mode's
+    if (mode == sw::GameMode::Remaster) sw::notices::Start();
     if (!kernel::Boot(std::move(copy.xbe), IMAGE_XBE, copy.folder.string(), folders.cache.string()))
         Fail("The game did not start", "See the newest file in " + dir + "/logs");
     sw::StartSaveBackup(folders);

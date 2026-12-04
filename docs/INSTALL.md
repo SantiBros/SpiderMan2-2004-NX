@@ -228,8 +228,13 @@ Hold **R** while you start any game: the Homebrew Menu opens instead of the game
 > Don't start it from the Album: there, homebrew only gets about 440 MB of memory, and the game needs about
 > 1.3 GB. The port tells you if it was started that way.
 
-A blue screen says **Loading...** until the game draws its first picture. From then on the game is drawn by
-the Switch's graphics chip, every frame. The game is in the console's language (below).
+Once the port has found your game, a menu drawn with the game's own art asks how to play: **Original Mode** (the
+game exactly as it was released on the Xbox) or **Remaster Mode** (with photo mode, the achievements, 16:9 and the
+rest of the port's additions). **Up/Down** picks one, the game's **A** (the bottom button) or **+** starts it, and
+**Y** (the top button) opens the settings: your game file, the graphics API, the overclock (off unless you choose
+it), your achievements and the options ([more](../README.md#before-the-game-starts)). Then the menu says
+**Loading...** until the game draws its first picture. From then on the game is drawn by the Switch's graphics chip,
+every frame. The game is in the console's language (below).
 
 - **Quit:** hold **+ and −** together for one second.
 - **Sound off:** hold **L** while the port starts (until the blue screen appears).

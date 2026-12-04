@@ -199,10 +199,7 @@ void Photo(uint64_t now) {
 
 }  // namespace
 
-void Start(const std::string& achievements_path) {
-    sm2::achievements::Load(achievements_path);
-    sm2::SetHudHidden(!CurrentSettings().hud);
-}
+void Start() { sm2::SetHudHidden(!CurrentSettings().hud); }
 
 void Update() {
     uint64_t now = NowMs();

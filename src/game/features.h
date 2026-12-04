@@ -12,6 +12,11 @@ namespace sm2 {
 // each polled pad before the game gets it (app::GameInfo::pad): the HUD button, photo mode, achievements
 void Pad(int port, input::Pad& pad);
 
+// Remaster Mode (the default): all of the above. Original Mode (off): none of it, the game as it was released; the
+// pre-launch menu sets it before boot
+void SetRemaster(bool on);
+bool Remaster();
+
 // what happened, for the Switch's notices
 enum class Event : uint8_t {
     HudHidden,      // - and R3: the HUD hidden

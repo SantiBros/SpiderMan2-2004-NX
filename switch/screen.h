@@ -25,6 +25,12 @@ const std::string& ScreenInfo();
 void Message(const std::string& title, const std::string& detail, const std::string& footer);
 // the start screen: a title and one line in the middle, a footer line
 void Loading(const std::string& title, const std::string& line, const std::string& footer);
+// a whole 1280x720 picture (the pre-launch menu's) in place of the text screen until the next Message or Loading;
+// an empty canvas takes it away
+struct Canvas;
+void Picture(const Canvas& c);
+// the window drawn another way from now on: what Init(r) gives (main thread, before the game's renderer starts)
+void Reinit(Renderer r);
 // framebuffer mode: a frame of the game, RGBA8 with red in the low byte, top row first; any thread, copied for the
 // next Pump
 void Frame(const uint32_t* rgba, uint32_t w, uint32_t h);

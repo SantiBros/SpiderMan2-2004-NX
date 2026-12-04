@@ -63,7 +63,10 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
 > show the HUD while you play. The game's 40 awards are now achievements, with 14 more of the port's own, each with a
 > pixel-art icon: a notice pops up as each one unlocks, and the debug menu lists them all. And the port now draws with
 > **deko3d**, the Switch's own graphics API, which asks less of the CPU than OpenGL; if it can't start, the port uses
-> OpenGL by itself.
+> OpenGL by itself. **[Before the game starts](#before-the-game-starts)**, a menu drawn with the game's own art lets
+> you play in **Original Mode** (the game exactly as it was released on the Xbox) or **Remaster Mode** (with all of
+> the above), and choose your game file, the graphics API, the overclock (off unless you turn it on) and the other
+> settings, or look at your achievements.
 
 > [!TIP]
 > **New in 0.4.1: the European French, German and Spanish disc works.** "Spider-Man 2 (Europe) (Fr,De,Es)" is a
@@ -194,6 +197,14 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
     <td align="center"><sub>Every achievement, in the debug menu</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-graphics.jpg" alt="The menu before the game starts, in the style of the game's pause menu: the Graphics page with the graphics API, deko3d, and Remaster Mode's picture settings"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-performance.jpg" alt="The Performance page of the same menu: Overclock off, the CPU, GPU and memory at the console's own clocks"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.5.0: the menu before the game, drawn with the game's own art</sub></td>
+    <td align="center"><sub>No overclock unless you choose one</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/screenshots/title.jpg" alt="The title screen, PRESS START TO BEGIN"></td>
     <td width="50%"><img src="docs/images/screenshots/title-es.jpg" alt="The title screen in Spanish, PRESIONAR START PARA EMPEZAR"></td>
   </tr>
@@ -241,6 +252,10 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
   the sides, with the HUD and menus kept 4:3; the close view shows Spider-Man and the city a third bigger, with a
   HUD a tenth bigger. The cutscenes fill the width. Or keep 4:3, with black, blurred, spider-web or suit-coloured
   sides, or on a 2000s or a 70s CRT TV.
+- **[Original or Remaster, at every start](#before-the-game-starts).** A menu drawn with the game's own art (its
+  front end's picture, its pause menu's frames, its fonts and button icons, read from your copy) asks how to play:
+  the game exactly as it was released on the Xbox, or with everything the port adds. There too: your game file, the
+  graphics API, the overclock, your achievements and every other setting.
 - **Vibration** on Joy-Con and the Pro Controller, at the strength you choose, and never left running.
 - **[Photo mode](#photo-mode)** (**−** + **L3**): the game stops and a free camera flies around the scene, with zoom
   and six filters; the HUD and the port's help hide for a clean picture, and the Switch's Capture button saves it.
@@ -260,9 +275,10 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
   Italian menus and subtitles, from the texts every disc has. The voices are your copy's (English on the US disc;
   French, German and Spanish, or Italian, on the European ones), in their own language if you like.
 - **A debug menu** (**ZL + ZR + −**) with the resolution, the screen shape, the vibration, a frame-rate
-  counter, the Switch's CPU, GPU and memory clocks (Auto by default, and only rates Nintendo's own profiles use,
-  given back in the HOME menu and when you quit), the language and the voices, the sound volume and the renderer. Saved in
-  `settings.ini`.
+  counter, the Switch's CPU, GPU and memory clocks (the console's own by default: the port overclocks only if you
+  choose it, and only to rates Nintendo's own profiles use, given back in the HOME menu and when you quit), the
+  language and the voices, the sound volume and the renderer. Saved in `settings.ini`, shared with the menu before
+  the game.
 - **Says what's wrong.** Missing data folder, an archive that needs extracting, an Xbox 360 image, another
   release of the game: the screen explains it in plain words.
 - **Made for testing.** The log reaches the SD card several times a second, so it survives a frozen console,
@@ -365,6 +381,39 @@ same way. Saved games don't load before 0.2.3, so back up `save/` first. The ear
 folder of their own, `switch/SpiderMan2Xbox-<version>`, with your game copied into its `game/` too, so they never
 touch your saves.
 
+## Before the game starts
+
+Every time the port starts, once it has found your game, it shows a menu of its own, drawn with the game's own art
+read from your copy: the front end's picture and frame for the first page, the pause menu's for the settings, the
+game's fonts and its button icons. None of it comes with the port.
+
+The first page asks how to play:
+
+| Mode | What you get |
+|---|---|
+| **Original Mode** | The game exactly as it was released on the Xbox: 480p, 4:3 with black sides, smooth upscaling, no CRT filter, standard texture filtering, the HUD always shown, the voices the Xbox would give it. Photo mode, the HUD button and the achievements are off, and **−** goes straight to the game. Your Remaster Mode settings are kept, untouched, for the next time. |
+| **Remaster Mode** | Everything the port adds: [photo mode](#photo-mode), the HUD button, the [achievements](#achievements), 720p or 1080p, 16:9, the 4:3 sides, the CRT filter, sharper upscaling, anisotropic filtering, the voices in another language. |
+
+**Up/Down** picks one, **A** (the game's A: the bottom button with the Xbox layout) or **+** starts it, **Y** opens
+the settings, and the touch screen works too. The menu starts on the mode you chose last time. Hold **+ and −** to
+quit.
+
+The settings are pages like the pause menu's: **L** and **R** (or **ZL** and **ZR**) go from one to the next,
+**Left/Right** change a setting, **B** goes back to the first page.
+
+| Page | What's on it |
+|---|---|
+| Game file | Every copy of the game the port found, with its format (folder, ISO, XISO, CCI, CSO, split in parts): the ticked one is the one that starts. Files there that can't be used are listed with the reason. |
+| Graphics | The graphics API: deko3d, or OpenGL (the previous one, kept as the backup), or the CPU for tests. Then Remaster Mode's picture: resolution, screen, upscaling, CRT filter, texture filtering, HUD. And the frame-rate counter. |
+| Performance | The overclock: **Off** (the console's own clocks, the default), **Recommended** (1785 MHz CPU, the GPU clock the resolution needs, 1600 MHz memory) or **Custom**, each clock on its own. It works the same with deko3d, OpenGL and the CPU renderer. And the render thread. |
+| Achievements | All 54 with their icons, the day each was unlocked or how far along it is. They unlock as you play in Remaster Mode. |
+| Options | Language, voices, vibration, buttons, sound volume, start-up log, and the recommended settings back. |
+
+These are the debug menu's settings, in the same `settings.ini`: a change in one shows in the other. The
+[debug menu](#debug-menu) still opens in the game, in both modes; in Original Mode it shows the Remaster Mode settings
+without changing them. If your copy can't be read for the game's art, the same menu is drawn with the console's
+font.
+
 ## Controls
 
 The game shows the Xbox controller's buttons. They are mapped by **position**, so the button the game
@@ -435,6 +484,7 @@ game gets no input (press **+** first if you want the game paused). Changes are 
 
 | Setting | Choices | What it does |
 |---|---|---|
+| Mode | Original, Remaster | The mode this start plays in, chosen in the [menu before the game](#before-the-game-starts). In Original Mode the Voices, Resolution, Screen, Upscaling, CRT filter, Texture filtering and HUD rows show the Xbox's own and don't change, so your Remaster Mode settings stay as they are. |
 | Language | Auto, English, Español, Français, Deutsch, Italiano | The game's menus and subtitles, in any of its five languages from any disc. Auto follows the console; a language the game doesn't have is English. From the next start. |
 | Voices | Auto, English, Español, Français, Deutsch, Italiano | The language the characters speak (the lip sync follows). A disc has only its edition's voices: the US one English, the European ones French, German and Spanish, or Italian; the menu says which your copy has. Auto speaks the menus' language when your copy has those voices, else your copy's own. From the next start. |
 | Resolution | 480p (the console's), 720p, 1080p (docked) | How many pixels the game and its movies are drawn with. 720p fills the handheld screen pixel for pixel; 1080p, docked, is drawn bigger and shrunk, with smoother edges (in handheld mode it draws 720p, the screen's own). More work for the GPU, which the Auto GPU clock raises. |
@@ -445,7 +495,7 @@ game gets no input (press **+** first if you want the game paused). Changes are 
 | Buttons | Xbox layout, Switch layout | Xbox layout maps the buttons by position, as on the Xbox's controller (the game's A is the bottom button, the Switch's B). Switch layout maps them by letter: the game's A is the Switch's A, B is B, X is X, Y is Y. |
 | HUD | Shown, Hidden | The game's HUD in play: health, the map, the prompts and the game's messages. **−** + **R3** changes it while you play. |
 | Vibration | Off, Low, Medium, High | The game's rumble on Joy-Con or a Pro Controller (the Switch Lite has no rumble of its own). A rumble the game leaves on stops after 2 seconds, and none runs while the menu is open or in the HOME menu. |
-| CPU clock | Auto (1785 MHz), Stock (1020 MHz), 1224, 1428, 1581, 1785 MHz | The game's translated code and the graphics driver run on the CPU. Auto keeps it at 1785 MHz while the game runs. |
+| CPU clock | Auto (1785 MHz), Stock (1020 MHz), 1224, 1428, 1581, 1785 MHz | The game's translated code and the graphics driver run on the CPU. Stock, the console's own, unless you choose another; Auto keeps it at 1785 MHz while the game runs. |
 | GPU clock | Auto, Stock, 307.2, 384, 460.8, 614.4, 768 MHz | The graphics chip. Auto is 460.8 MHz (the highest Nintendo uses in handheld mode) at 480p in handheld mode, 768 MHz at 720p and docked. |
 | Memory clock | Auto (1600 MHz), Stock, 1331.2, 1600 MHz | 1600 MHz is the docked memory clock; Nintendo uses it in handheld mode too. |
 | Frame-rate counter | Off, FPS, Full | In the top left corner. Full adds the time of a frame, the draw calls, the clocks and the memory. |
@@ -459,9 +509,10 @@ game gets no input (press **+** first if you want the game paused). Changes are 
 The clocks only offer rates Nintendo's own performance profiles use. The console's own clocks come back
 while the port is in the HOME menu and when it closes, and the port puts yours back after docking or sleep.
 "Restore recommended settings" puts everything back to the defaults (the console's language, Auto voices, 480p, 4:3 with
-black sides, smooth upscaling, standard filtering, medium vibration, the Xbox button layout, the HUD shown, Auto clocks, no
-counter, full volume, deko3d on its own thread). The picture settings, the clocks and the vibration change at once, while you play. The
-Auto clocks use more battery than the console's own: choose Stock for a longer battery life.
+black sides, smooth upscaling, standard filtering, medium vibration, the Xbox button layout, the HUD shown, the console's
+own clocks, no counter, full volume, deko3d on its own thread). The picture settings, the clocks and the vibration change at once, while you play. The
+port doesn't overclock unless you choose it: Auto clocks (the menu before the game calls them the Recommended
+overclock) give the game more speed for more heat and battery.
 
 ## Status
 
@@ -611,6 +662,15 @@ Yes, on a Switch Lite in handheld mode it plays smoothly at the game's own pace:
 the Xbox. The debug menu's frame-rate counter shows it on screen, and if a busy place ever drops under 30 you
 can raise the CPU clock there (up to 1785 MHz, a rate Nintendo's own profiles use). Docked play hasn't been
 measured yet.
+</details>
+
+<details>
+<summary><b>It was faster in 0.4. Why?</b></summary>
+
+From 0.5.0 the port doesn't overclock unless you choose it: the console's own clocks are the default, as with any
+game. 0.4.1 and before raised them by themselves (Auto), and a `settings.ini` from them is read with the console's
+clocks too. For 0.4's speed, open **Performance** in the menu before the game and set **Overclock** to
+**Recommended** (or set the debug menu's clocks to Auto): more heat and battery use.
 </details>
 
 <details>

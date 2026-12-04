@@ -6,8 +6,9 @@
 // language: Spanish when it is Spanish, else English.
 namespace sw::notices {
 
-// at start: the achievements' file read, the HUD as the settings have it
-void Start(const std::string& achievements_path);
+// at start, in Remaster Mode (Original Mode has none of this): the HUD as the settings have it. The achievements'
+// file is read before, for the pre-launch menu (sm2::achievements::Load)
+void Start();
 // main thread, every 60th of a second or so
 void Update();
 

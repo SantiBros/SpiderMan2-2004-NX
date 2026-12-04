@@ -52,6 +52,8 @@ struct Item {
     std::function<void(Settings&, uint32_t)> set;
     std::vector<Choice> choices;
     bool next_start = false;  // takes effect when the game starts again
+    bool remaster = false;    // Remaster Mode's: Original Mode keeps the Xbox's own (shown, not changed)
+    bool mode = false;        // the mode this start plays in: chosen in the pre-launch menu
     bool clock = false;       // the Switch's clocks: only where they can be set
     int module = -1;          // a clock's: 0 CPU, 1 GPU, 2 memory (what its Auto is now)
     std::string help;
@@ -152,6 +154,16 @@ void Build() {
     for (uint32_t code : kCodes)
         if (on_copy >> code & 1) copy_has += std::string(copy_has.empty() ? "" : ", ") + EnglishName(code);
 
+    Item mode;
+    mode.label = "Mode";
+    mode.mode = true;
+    mode.get = [](const Settings&) { return uint32_t(CurrentMode()); };
+    mode.set = [](Settings&, uint32_t) {};
+    mode.choices = {{uint32_t(GameMode::Original), "Original", ""}, {uint32_t(GameMode::Remaster), "Remaster", ""}};
+    mode.help = "Chosen at every start, in the pre-launch menu. Original: the game as it was released on the Xbox, "
+                "none of the port's additions. Remaster: photo mode, the HUD button, achievements, the picture settings.";
+    g_items.push_back(mode);
+
     Item lang;
     lang.label = "Language";
     lang.get = [](const Settings& s) { return s.language; };
@@ -174,6 +186,7 @@ void Build() {
     voices.get = [](const Settings& s) { return s.voices; };
     voices.set = [](Settings& s, uint32_t v) { s.voices = v; };
     voices.next_start = true;
+    voices.remaster = true;
     voices.choices = {{0, std::string("Auto (") + LanguageName(sm2::VoicesFor(text, 0)) + ")", ""}};
     for (uint32_t code : kCodes)
         voices.choices.push_back({code, LanguageName(code),
@@ -186,6 +199,7 @@ void Build() {
 
     Item res;
     res.label = "Resolution";
+    res.remaster = true;
     res.get = [](const Settings& s) { return s.resolution; };
     res.set = [](Settings& s, uint32_t v) { s.resolution = v; };
     res.choices = {{480, "480p (the console's)", ""},
@@ -198,6 +212,7 @@ void Build() {
 
     Item screen;
     screen.label = "Screen";
+    screen.remaster = true;
     screen.get = [](const Settings& s) { return uint32_t(s.screen); };
     screen.set = [](Settings& s, uint32_t v) { s.screen = Screen(v); };
     screen.choices = {{uint32_t(Screen::Black), "4:3, black sides", ""},
@@ -222,6 +237,7 @@ void Build() {
 
     Item up;
     up.label = "Upscaling";
+    up.remaster = true;
     up.get = [](const Settings& s) { return uint32_t(s.sharp); };
     up.set = [](Settings& s, uint32_t v) { s.sharp = v != 0; };
     up.choices = {{0, "Smooth", ""}, {1, "Sharp", ""}};
@@ -231,6 +247,7 @@ void Build() {
 
     Item crt;
     crt.label = "CRT filter";
+    crt.remaster = true;
     crt.get = [](const Settings& s) { return uint32_t(s.crt); };
     crt.set = [](Settings& s, uint32_t v) { s.crt = Crt(v); };
     crt.choices = {{uint32_t(Crt::Off), "Off", ""},
@@ -241,6 +258,7 @@ void Build() {
 
     Item af;
     af.label = "Texture filtering";
+    af.remaster = true;
     af.get = [](const Settings& s) { return s.anisotropy; };
     af.set = [](Settings& s, uint32_t v) { s.anisotropy = v; };
     af.choices = {{1, "Standard", ""},
@@ -274,6 +292,7 @@ void Build() {
 
     Item hud;
     hud.label = "HUD";
+    hud.remaster = true;
     hud.get = [](const Settings& s) { return uint32_t(s.hud); };
     hud.set = [](Settings& s, uint32_t v) {
         s.hud = v != 0;
@@ -414,8 +433,8 @@ void Build() {
     restore.kind = Kind::Restore;
     restore.label = "Restore recommended settings";
     restore.help = "The console's language and Auto voices, 480p, 4:3 with black sides, smooth upscaling, standard texture "
-                   "filtering, medium vibration, the Xbox button layout, the HUD shown, Auto clocks, no counter, full "
-                   "volume, deko3d on its own thread, no start-up log.";
+                   "filtering, medium vibration, the Xbox button layout, the HUD shown, the console's own clocks (no "
+                   "overclock), no counter, full volume, deko3d on its own thread, no start-up log.";
     g_items.push_back(restore);
 
     Item close;
@@ -426,7 +445,7 @@ void Build() {
 }
 
 int Index(const Item& it) {
-    uint32_t v = it.get(CurrentSettings());
+    uint32_t v = it.get(it.remaster ? Effective(CurrentSettings()) : CurrentSettings());
     for (size_t i = 0; i < it.choices.size(); i++)
         if (it.choices[i].value == v) return int(i);
     return -1;  // a value written into settings.ini by hand
@@ -441,7 +460,7 @@ void ApplyClocks() {
 
 void ApplyLive() {
     ApplyClocks();
-    ApplyPicture(CurrentSettings());
+    ApplyPicture(Effective(CurrentSettings()));
 }
 
 void SetIndex(Item& it, int i) {
@@ -455,8 +474,18 @@ void SetIndex(Item& it, int i) {
     if (it.label == "Language" || it.label == "Voices") Build();
 }
 
+void Flash(const std::string& s);
+
 void Step(Item& it, int dir, bool wrap) {
     if (it.kind != Kind::Setting || it.choices.empty()) return;
+    if (it.mode) {
+        Flash("The mode is chosen in the pre-launch menu: quit and start the port again.");
+        return;
+    }
+    if (it.remaster && CurrentMode() == GameMode::Original) {
+        Flash("Original Mode keeps the Xbox's own: this is a Remaster Mode setting.");
+        return;
+    }
     int n = int(it.choices.size()), i = Index(it);
     if (i < 0) i = dir > 0 ? -1 : n;
     int j = wrap ? ((i + dir) % n + n) % n : std::clamp(i + dir, 0, n - 1);
@@ -485,14 +514,18 @@ void Activate(Item& it) {
             update::Act();
             g_dirty = true;
             break;
-        case Kind::Restore:
+        case Kind::Restore: {
+            Settings keep = CurrentSettings();
             CurrentSettings() = DefaultSettings();
+            CurrentSettings().mode = keep.mode;
+            CurrentSettings().game_file = keep.game_file;
             SaveSettings();
             ApplyLive();
             sm2::SetHudHidden(!CurrentSettings().hud);
             LOGI("debug menu: the recommended settings back");
             Flash("The recommended settings are back.");
             break;
+        }
         case Kind::Close:
             Close();
             break;
@@ -632,7 +665,8 @@ void Draw() {
         }
         int ty = y0 + (row_h - 2 - 16) / 2;
         int lx = c.Text(label_x, ty, it.label, sel ? kWhite : kDim);
-        if (it.next_start) c.Text(lx + 16, ty, "next start", kGray);
+        if (it.remaster && CurrentMode() == GameMode::Original) c.Text(lx + 16, ty, "Remaster Mode", kGray);
+        else if (it.next_start) c.Text(lx + 16, ty, "next start", kGray);
         else if (it.clock && !clocks_ok) c.Text(lx + 16, ty, "not here", kGray);
         if (it.kind == Kind::Setting) {
             int idx = Index(it);
@@ -644,10 +678,11 @@ void Draw() {
                 ClocksFor(CurrentSettings(), clocks::Docked(), hz[0], hz[1], hz[2]);
                 v = "Auto (" + MhzText(hz[it.module]) + ")";
             }
-            c.Text(value_mid - TextWidth(v) / 2, ty, v, it.clock && !clocks_ok ? kGray : kWhite);
+            const bool locked = it.mode || (it.remaster && CurrentMode() == GameMode::Original);
+            c.Text(value_mid - TextWidth(v) / 2, ty, v, (it.clock && !clocks_ok) || locked ? kGray : kWhite);
             if (sel) {
-                c.Text(value_mid - value_half - 8, ty, "<", idx != 0 ? kAmber : kGray);
-                c.Text(value_mid + value_half - 8, ty, ">", idx != int(it.choices.size()) - 1 ? kAmber : kGray);
+                c.Text(value_mid - value_half - 8, ty, "<", idx != 0 && !locked ? kAmber : kGray);
+                c.Text(value_mid + value_half - 8, ty, ">", idx != int(it.choices.size()) - 1 && !locked ? kAmber : kGray);
             }
         } else if (it.kind == Kind::Achievements) {
             char v[48];
@@ -666,11 +701,13 @@ void Draw() {
     const Item& cur = g_items[g_sel];
     std::vector<std::pair<std::string, uint32_t>> help;
     std::string text = cur.help;
-    if (cur.kind == Kind::Setting) {
+    if (cur.kind == Kind::Setting && !cur.mode) {
         uint32_t def = cur.get(DefaultSettings());
         for (const Choice& ch : cur.choices)
             if (ch.value == def) text += " Recommended: " + ch.text + ".";
     }
+    if (cur.remaster && CurrentMode() == GameMode::Original)
+        text += " Original Mode keeps the Xbox's own; this setting is kept for Remaster Mode.";
     const size_t chars = (kPanelW - 2 * label_x) / 16;
     for (auto& l : Wrap(text, chars)) help.push_back({l, kDim});
     if (cur.kind == Kind::Update)

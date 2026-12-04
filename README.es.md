@@ -65,7 +65,10 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
 > para ocultar o mostrar el HUD mientras juegas. Los 40 premios del juego ahora son logros, con 14 más del propio
 > port, cada uno con su ícono en pixel art: aparece un aviso cuando se desbloquea uno, y el menú de depuración los
 > lista todos. Y el port ahora dibuja con **deko3d**, la API gráfica propia de la Switch, que le exige menos a la CPU
-> que OpenGL; si no puede arrancar, el port usa OpenGL solo.
+> que OpenGL; si no puede arrancar, el port usa OpenGL solo. **[Antes de que empiece el juego](#antes-de-que-empiece-el-juego)**,
+> un menú dibujado con el arte del propio juego te deja jugar en **Modo Original** (el juego tal como salió en Xbox) o
+> **Modo Remaster** (con todo lo anterior), y elegir el archivo del juego, la API gráfica, el overclock (desactivado
+> a menos que lo actives) y los demás ajustes, o ver tus logros.
 
 > [!TIP]
 > **Novedades de la 0.4.1: funciona el disco europeo en francés, alemán y español.** "Spider-Man 2 (Europe)
@@ -203,6 +206,14 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
     <td align="center"><sub>Todos los logros, en el menú de depuración</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-graphics-es.jpg" alt="El menú antes del juego, con el estilo del menú de pausa del juego: la página Gráficos con la API gráfica, deko3d, y los ajustes de imagen del Modo Remaster"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-performance-es.jpg" alt="La página Rendimiento del mismo menú: overclock desactivado, la CPU, la GPU y la memoria con los relojes de la consola"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Nuevo en la 0.5.0: el menú antes del juego, dibujado con el arte del propio juego</sub></td>
+    <td align="center"><sub>Sin overclock a menos que elijas uno</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/screenshots/title.jpg" alt="La pantalla de título, PRESS START TO BEGIN"></td>
     <td width="50%"><img src="docs/images/screenshots/title-es.jpg" alt="La pantalla de título en español, PRESIONAR START PARA EMPEZAR"></td>
   </tr>
@@ -250,6 +261,10 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
 - **Pantalla completa sin estirar.** La cámara 16:9 oculta del propio juego: la vista amplia muestra más ciudad a
   los lados, con el HUD y los menús en 4:3; la vista cercana muestra a Spider-Man y la ciudad un tercio más grandes,
   con un HUD un décimo más grande. Las cinemáticas llenan el ancho. O deja el 4:3, con los lados negros, desenfocados, con telaraña o con los colores del traje, o en un televisor CRT de los 2000 o de los 70.
+- **[Original o Remaster, en cada arranque](#antes-de-que-empiece-el-juego).** Un menú dibujado con el arte del
+  propio juego (la imagen de su menú principal, los marcos de su menú de pausa, sus fuentes y sus íconos de botones,
+  leídos de tu copia) pregunta cómo jugar: el juego tal como salió en Xbox, o con todo lo que añade el port. Ahí
+  también: el archivo del juego, la API gráfica, el overclock, tus logros y todos los demás ajustes.
 - **Vibración** en los Joy-Con y el Pro Controller, con la fuerza que elijas, y nunca se queda encendida.
 - **[Modo foto](#modo-foto)** (**−** + **L3**): el juego se detiene y una cámara libre recorre la escena, con zoom y
   seis filtros; el HUD y la ayuda del port se ocultan para una foto limpia, y el botón de captura de la Switch la
@@ -270,9 +285,10 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
   alemán o italiano, con los textos que trae cualquier disco. Las voces son las de tu copia (en inglés en el disco
   de EE. UU.; en francés, alemán y español, o en italiano, en los europeos), en su propio idioma si quieres.
 - **Un menú de depuración** (**ZL + ZR + −**) con la resolución, la forma de la pantalla, la vibración, un
-  contador de imágenes por segundo, los relojes de CPU, GPU y memoria de la Switch (Auto de fábrica, y solo
-  velocidades que usan los perfiles de Nintendo, devueltas en el menú HOME y al salir), el idioma y las voces, el volumen y el renderizador. Se guarda
-  en `settings.ini`.
+  contador de imágenes por segundo, los relojes de CPU, GPU y memoria de la Switch (los de la consola de fábrica:
+  el port solo hace overclock si lo eliges, y solo a velocidades que usan los perfiles de Nintendo, devueltas en el
+  menú HOME y al salir), el idioma y las voces, el volumen y el renderizador. Se guarda en `settings.ini`, el mismo
+  del menú antes del juego.
 - **Dice qué está mal.** Falta la carpeta data, hay un archivo comprimido que extraer, una imagen de Xbox
   360, otra edición del juego: la pantalla lo explica con palabras sencillas.
 - **Pensado para las pruebas.** El registro llega a la tarjeta SD varias veces por segundo, así que
@@ -376,6 +392,39 @@ su zip encima de la misma forma. Antes de la 0.2.3 las partidas guardadas no car
 de `save/`. Las pruebas tempranas 0.0.8 a 0.0.10 van en una carpeta propia, `switch/SpiderMan2Xbox-<versión>`, con
 tu juego copiado también en su `game/`, para que nunca toquen tus partidas.
 
+## Antes de que empiece el juego
+
+Cada vez que arranca, cuando ya encontró tu juego, el port muestra un menú propio, dibujado con el arte del
+propio juego leído de tu copia: la imagen y el marco de su menú principal en la primera página, los de su menú de
+pausa en los ajustes, sus fuentes y sus íconos de botones. Nada de eso viene con el port.
+
+La primera página pregunta cómo jugar:
+
+| Modo | Qué tienes |
+|---|---|
+| **Modo Original** | El juego tal como salió en Xbox: 480p, 4:3 con lados negros, escalado suave, sin filtro CRT, filtrado de texturas estándar, el HUD siempre visible, las voces que le daría la Xbox. El modo foto, el botón del HUD y los logros están desactivados, y **−** llega directo al juego. Tus ajustes del Modo Remaster se guardan intactos para la próxima vez. |
+| **Modo Remaster** | Todo lo que añade el port: el [modo foto](#modo-foto), el botón del HUD, los [logros](#logros), 720p o 1080p, 16:9, los lados del 4:3, el filtro CRT, el escalado nítido, el filtrado anisotrópico, las voces en otro idioma. |
+
+**Arriba/Abajo** elige uno, **A** (la A del juego: el botón de abajo con la distribución Xbox) o **+** lo empieza,
+**Y** abre los ajustes, y también funciona la pantalla táctil. El menú empieza en el modo que elegiste la última
+vez. Mantén **+ y −** para salir.
+
+Los ajustes son páginas como las del menú de pausa: **L** y **R** (o **ZL** y **ZR**) pasan de una a otra,
+**Izquierda/Derecha** cambian un ajuste, **B** vuelve a la primera página.
+
+| Página | Qué tiene |
+|---|---|
+| Archivo | Cada copia del juego que encontró el port, con su formato (carpeta, ISO, XISO, CCI, CSO, en partes): la marcada es la que arranca. Los archivos de ahí que no sirven aparecen con el motivo. |
+| Gráficos | La API gráfica: deko3d, u OpenGL (la anterior, que queda de respaldo), o la CPU para pruebas. Luego la imagen del Modo Remaster: resolución, pantalla, escalado, filtro CRT, filtrado de texturas, HUD. Y el contador de FPS. |
+| Rendimiento | El overclock: **Desactivado** (los relojes de la consola, lo predeterminado), **Recomendado** (CPU a 1785 MHz, la GPU que pide la resolución, memoria a 1600 MHz) o **Personalizado**, cada reloj por su cuenta. Funciona igual con deko3d, OpenGL y el renderizador de CPU. Y el hilo de render. |
+| Logros | Los 54 con sus íconos, el día en que se desbloqueó cada uno o cuánto le falta. Se desbloquean al jugar en Modo Remaster. |
+| Opciones | Idioma, voces, vibración, botones, volumen, registro de inicio, y volver a los ajustes recomendados. |
+
+Son los ajustes del menú de depuración, en el mismo `settings.ini`: un cambio en uno se ve en el otro. El
+[menú de depuración](#menú-de-depuración) sigue abriéndose en el juego, en los dos modos; en Modo Original muestra los
+ajustes del Modo Remaster sin cambiarlos. Si no se puede leer el arte del juego de tu copia, el mismo menú se dibuja
+con la fuente de la consola.
+
 ## Controles
 
 El juego muestra los botones del control de la Xbox. Están asignados por **posición**, así que el botón que
@@ -448,6 +497,7 @@ Los cambios se guardan al momento en `settings.ini`, junto al `.nro`. El menú e
 
 | Ajuste | Opciones | Qué hace |
 |---|---|---|
+| Mode (modo) | Original, Remaster | El modo de este arranque, elegido en el [menú antes del juego](#antes-de-que-empiece-el-juego). En Modo Original, las filas Voices, Resolution, Screen, Upscaling, CRT filter, Texture filtering y HUD muestran lo de la Xbox y no cambian, así tus ajustes del Modo Remaster se quedan como están. |
 | Language (idioma) | Auto, English, Español, Français, Deutsch, Italiano | Los menús y subtítulos del juego, en cualquiera de sus cinco idiomas con cualquier disco. Auto sigue a la consola; un idioma que el juego no tiene es inglés. Desde el siguiente arranque. |
 | Voices (voces) | Auto, English, Español, Français, Deutsch, Italiano | El idioma en que hablan los personajes (la sincronía de labios lo sigue). Un disco solo trae las voces de su edición: el de EE. UU. en inglés, los europeos en francés, alemán y español, o en italiano; el menú dice cuáles tiene tu copia. Auto usa el idioma de los menús si tu copia tiene esas voces; si no, las de tu copia. Desde el siguiente arranque. |
 | Resolution (resolución) | 480p (la de la consola), 720p, 1080p (docked: en el dock) | Con cuántos píxeles se dibujan el juego y sus videos. 720p llena la pantalla portátil píxel a píxel; 1080p, en el dock, se dibuja más grande y se reduce, con bordes más suaves (en modo portátil dibuja 720p, la de la pantalla). Más trabajo para la GPU, que el reloj Auto de la GPU sube. |
@@ -458,7 +508,7 @@ Los cambios se guardan al momento en `settings.ini`, junto al `.nro`. El menú e
 | Buttons (botones) | Xbox layout, Switch layout | Xbox layout asigna los botones por posición, como en el control de la Xbox (la A del juego es el botón de abajo, la B de la Switch). Switch layout los asigna por letra: la A del juego es la A de la Switch, la B es la B, la X es la X y la Y es la Y. |
 | HUD | Shown, Hidden | El HUD del juego mientras juegas: la salud, el mapa, las indicaciones y los mensajes del juego. **−** + **R3** lo cambia mientras juegas. |
 | Vibration (vibración) | Off, Low, Medium, High | La vibración del juego en los Joy-Con o un Pro Controller (la Switch Lite no tiene motor propio). Si el juego deja una vibración encendida, se apaga a los 2 segundos, y no vibra con el menú abierto ni en el menú HOME. |
-| CPU clock | Auto (1785 MHz), Stock (1020 MHz), 1224, 1428, 1581, 1785 MHz | El código traducido del juego y el controlador gráfico corren en la CPU. Auto la deja en 1785 MHz mientras corre el juego. |
+| CPU clock | Auto (1785 MHz), Stock (1020 MHz), 1224, 1428, 1581, 1785 MHz | El código traducido del juego y el controlador gráfico corren en la CPU. Stock, el de la consola, a menos que elijas otro; Auto la deja en 1785 MHz mientras corre el juego. |
 | GPU clock | Auto, Stock, 307.2, 384, 460.8, 614.4, 768 MHz | El chip gráfico. Auto es 460,8 MHz (lo más alto que usa Nintendo en modo portátil) a 480p en modo portátil, y 768 MHz a 720p y en el dock. |
 | Memory clock | Auto (1600 MHz), Stock, 1331.2, 1600 MHz | 1600 MHz es el reloj de memoria en el dock; Nintendo también lo usa en modo portátil. |
 | Frame-rate counter | Off, FPS, Full | Arriba a la izquierda. Full añade el tiempo de cada imagen, las llamadas de dibujo, los relojes y la memoria. |
@@ -473,9 +523,9 @@ Los relojes solo ofrecen velocidades que usan los perfiles de rendimiento de Nin
 vuelven mientras el port está en el menú HOME y al cerrarlo, y el port vuelve a poner los tuyos después de
 conectar al dock o del modo reposo. "Restore recommended settings" deja todo como al principio (el idioma de la
 consola, voces en Auto, 480p, 4:3 con lados negros, escalado suave, filtrado estándar, vibración media, la disposición de botones de la Xbox, el HUD
-visible, relojes Auto, sin contador, volumen completo, deko3d en su propio hilo). Los ajustes de imagen, los relojes y la
-vibración cambian al momento, mientras juegas. Los relojes Auto gastan más batería que los de la consola: elige
-Stock para que la batería dure más.
+visible, los relojes de la consola, sin contador, volumen completo, deko3d en su propio hilo). Los ajustes de imagen, los relojes y la
+vibración cambian al momento, mientras juegas. El port no hace overclock a menos que lo elijas: los relojes Auto (el
+menú antes del juego los llama overclock Recomendado) le dan al juego más velocidad a cambio de más calor y batería.
 
 ## Estado
 
@@ -630,6 +680,15 @@ Sí: en una Switch Lite en modo portátil se juega fluido, al ritmo propio del j
 como en la Xbox. El contador del menú de depuración lo muestra en pantalla, y si algún sitio con mucho
 movimiento baja de 30 puedes subir ahí el reloj de la CPU (hasta 1785 MHz, una velocidad que usan los perfiles de
 Nintendo). En el dock todavía no se ha medido.
+</details>
+
+<details>
+<summary><b>En la 0.4 iba más rápido. ¿Por qué?</b></summary>
+
+Desde la 0.5.0 el port no hace overclock a menos que lo elijas: los relojes de la consola son los predeterminados,
+como con cualquier juego. La 0.4.1 y anteriores los subían solas (Auto), y un `settings.ini` de ellas también se lee
+con los relojes de la consola. Para la velocidad de la 0.4, abre **Rendimiento** en el menú antes del juego y pon
+**Overclock** en **Recomendado** (o los relojes del menú de depuración en Auto): más calor y gasto de batería.
 </details>
 
 <details>

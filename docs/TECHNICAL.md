@@ -196,7 +196,9 @@ Two backends take the draws:
 
 | File | What it does |
 |---|---|
-| `main.cpp` | Checks the launch mode (title takeover), loads `settings.ini`, reads the console's language, finds the game (`kernel/game_source`), asks before a different release, mounts the disc image, boots the game, and keeps the applet alive, running the debug menu. Until the game draws, the start screen says "Loading..." (or, with the start-up log on, shows the newest log lines). Quitting (+ and −) takes no lock the game could hold. |
+| `main.cpp` | Checks the launch mode (title takeover), loads `settings.ini`, reads the console's language, finds the game (`kernel/game_source`), shows the pre-launch menu, asks before a different release, mounts the disc image, boots the game in the mode chosen, and keeps the applet alive, running the debug menu. Until the game draws, the menu's first page says "Loading..." (or, with the start-up log on, the newest log lines show). Quitting (+ and −) takes no lock the game could hold. |
+| `launcher.cpp`, `launcher_run.cpp` | The pre-launch menu, at every start before the boot: Original or Remaster Mode, the copy to play, the graphics API, the clocks, the achievements and the other settings (the debug menu's, in the same `CurrentSettings()`, saved as they change). Drawn on the CPU into a 1280×720 picture (`sw::Picture`, shown in place of the text screen in every screen mode): the 4:3 page at 1.5 times the game's 640×480, its background (the panel's quads) drawn once at twice that on three cores and halved for smooth edges, the sides the front end's picture blurred; the words, icons and highlights over it at each change. A graphics API changed there re-creates the window's renderer (`sw::Reinit`) before the boot. |
+| `game_art.cpp`, `art_draw.cpp` | The game's menu art, read from the player's copy (a folder or a disc image) when the port starts, and drawn on the CPU (below). |
 | `screen.cpp` | The 1280×720 window. With deko3d (the default): `gl/dk_gl.cpp`'s context on the window, OpenGL's calls going to deko3d; with GL: an EGL window surface and an OpenGL 4.3 core context; the main thread draws the text screens (libnx's console font, as an image) until the renderer takes the context, then the renderer puts the status text over the frames until the game draws its own picture. Without: libnx's framebuffer, presented by the main thread, with the reference renderer's frames scaled to the screen's height. Four overlay layers (the frame-rate counter, the debug menu, the notices and photo mode's bar), RGBA pictures the main thread draws on the CPU, are blended over every frame: by the renderer's thread with `glr::DrawOverlay` after the frame, or into the framebuffer. |
 | `notices.cpp` | The notices at the top of the screen (an achievement unlocked, with its icon; the HUD hidden or shown; photo mode refused) one after another, waiting while the debug menu is open, and photo mode's bar with its controls and filter, in the game's text language. The HUD's choice is saved in `settings.ini` as it changes. |
 | `icons.cpp` | The achievements' 16×16 icons (`achievement_icons.h`, made by [`tools/art/achievement_icons.py`](../tools/art/achievement_icons.py)) drawn on a tile, in colour or grey. |
@@ -351,6 +353,32 @@ Things the PC test build couldn't show, found on the console or by reading libnx
   leaving corners at screen positions in the billions (which x86 skipped by accident and ARM drew as smears).
 - **Plain `char` is unsigned on ARM.** The generated code never uses it.
 
+## The game's own art for the pre-launch menu
+
+The menu before the game is drawn with the game's own assets, read from the player's copy at start (none of them is
+in the port): about 0.5 MB of `data/packs/amalga_xb.pak`.
+
+- **The pack.** A table of regions from `0x30`, 56 bytes each (name, offset, size; the offsets count from `0x8800`,
+  where the table ends). Each region starts with its own header (version `0x0B`; at +0x18 where its data starts) and
+  a directory of 40-byte records: name (28 bytes), the type in the top byte of the next word (an index into the game's
+  table of extensions at `0x4B1F34`: 4 `.DDS`, 13 `.FDF`, 14 `.PANEL`), the offset from the region's data and the
+  size. The menu reads the regions `GAME` and `SPIDERMANLOGO`, and the first region of a room with the upgrade
+  store for one icon.
+- **Pictures** (`.DDS`) are plain DDS files, DXT1, DXT3 or DXT5, decoded once: `I_LOA_BKG_BLU` (the front end's
+  picture), `I_SO_ICON_NORMAL` (its swing icon), `I_US_STRENGTHUPGRADE` (an upgrade's icon), `I_BAR_FADE`.
+- **Fonts** (`.FDF`) are text: `cellheight`, `ascent`, `firstglyph`, then a line a glyph (`x y` of its picture in the
+  texture of the same name, `w` the advance, `gx gy` where the picture goes in the cell, `gw gh` its size).
+  `I_NEUE` writes the menus, `I_SERPENTINE` their headings, `I_BUTTON_ICONS` has the controller's buttons as glyphs.
+- **Panels** (`.PANEL`) are the menus' layouts, saved from memory: named elements, each a run of quads marked by the
+  class word `0x7ACE5BAD`; a quad has its four points in the element's space, its colour, then its four screen
+  vertices at 640×480 (x, y, u, v, a D3DCOLOR) as a strip, its depth (drawn far to near) and flags (2: textured); the
+  element's name follows its quads. `LOADING_SCREEN` is the front end (the name entry and the swing choice),
+  `PM_ALL` the pause menu (its tab bar, frames, lines, arrows, check squares). Their textures are chosen by the
+  game's code, so the menu gives the few textured elements it draws theirs by name.
+
+The menu draws these quads as the game would (vertex colours, bilinear textures, blended in depth order) and adds
+its own words in the game's fonts and colours, sampled from its screens.
+
 ## The port's own features
 
 [`src/game/features.cpp`](../src/game/features.cpp) runs from the pad hook (`app::GameInfo::pad`, every time the
@@ -379,6 +407,10 @@ the game's code with), both on the game's thread.
   (`gv_number_of_swings`, `gv_longest_combo`, ...). Read once a second; kept in
   `sdmc:/config/SpiderMan2Xbox/achievements.txt` (name, the time it was unlocked, progress), written as a new file
   then renamed. More than three unlocked by one reading (a save that has them loaded) make one notice.
+- **Original Mode** (`sm2::SetRemaster(false)`, from the pre-launch menu; `XBE_MODE=original` in the test builds):
+  the pad hook returns at once, so none of the above runs and the game reads its pad unchanged, and the debug option
+  `0x32` is never set. The picture settings the renderer reads are `sw::Effective()`'s: 480p, 4:3 with black sides,
+  smooth upscaling, no CRT filter, standard filtering, and Auto voices; `settings.ini` keeps the Remaster ones.
 
 ## Test builds
 
@@ -483,7 +515,8 @@ src/game/features.cpp  the HUD button and photo mode
 src/game/achievements.cpp, gamevars.cpp  the achievements, from the game's script variables
 gl/                  the GPU renderer: OpenGL 4.3 (loader, GLSL translation, the backend), and dk_gl/dk_glsl: the
                      same GL calls on deko3d, its GLSL made fit for deko3d
-switch/              the Switch program: start-up, screen, debug menu, notices and achievement icons, settings,
+switch/              the Switch program: start-up, the pre-launch menu and the game's art, screen, debug menu,
+                     notices and achievement icons, settings,
                      clocks, renderer host, sound, controls, rumble, watch, crash handler, in-app updates
 tools/switch/        libuam (deko3d's shader compiler) built for the Switch
 tools/xbe/           the PC tools build (xbe_recomp, xbe_symbols, xbe_extract)

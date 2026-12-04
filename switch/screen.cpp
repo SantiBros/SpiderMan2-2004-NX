@@ -47,6 +47,7 @@ std::vector<uint32_t> g_canvas;        // the text screen, drawn on the CPU and 
 std::mutex g_lock;  // guards what is waiting for the next Pump, never held while presenting
 std::string g_title, g_detail, g_footer;
 bool g_text_dirty = false;
+std::vector<uint32_t> g_picture;  // a whole screen in place of the text (the pre-launch menu), under g_lock
 std::vector<uint32_t> g_frame;  // the newest game frame
 uint32_t g_frame_w = 0, g_frame_h = 0;
 bool g_frame_dirty = false;
@@ -133,6 +134,15 @@ void Centered(uint32_t* dst, uint32_t stride, int y, const std::string& s, uint3
 }
 
 void DrawText(uint32_t* dst, uint32_t stride, const std::string& title, const std::string& detail, const std::string& footer) {
+    {
+        std::lock_guard<std::mutex> lock(g_lock);
+        if (g_picture.size() == size_t(kWidth) * kHeight) {
+            for (uint32_t y = 0; y < kHeight; y++)
+                std::copy(g_picture.begin() + size_t(y) * kWidth, g_picture.begin() + size_t(y + 1) * kWidth,
+                          dst + size_t(y) * stride);
+            return;
+        }
+    }
     for (uint32_t y = 0; y < kHeight; y++) std::fill(dst + size_t(y) * stride, dst + size_t(y) * stride + kWidth, kBack);
     if (!detail.empty() && detail[0] == kCentered) {
         Centered(dst, stride, 288, title, kTitle, 2);
@@ -366,6 +376,7 @@ const std::string& ScreenInfo() { return g_info; }
 
 void Message(const std::string& title, const std::string& detail, const std::string& footer) {
     std::lock_guard<std::mutex> lock(g_lock);
+    g_picture.clear();
     g_title = title;
     g_detail = detail;
     g_footer = footer;
@@ -374,6 +385,15 @@ void Message(const std::string& title, const std::string& detail, const std::str
 
 void Loading(const std::string& title, const std::string& line, const std::string& footer) {
     Message(title, std::string(1, kCentered) + line, footer);
+}
+
+void Picture(const Canvas& c) {
+    std::lock_guard<std::mutex> lock(g_lock);
+    if (c.w == kWidth && c.h == kHeight)
+        g_picture = c.px;
+    else
+        g_picture.clear();
+    g_text_dirty = true;
 }
 
 void Frame(const uint32_t* rgba, uint32_t w, uint32_t h) {
@@ -537,6 +557,15 @@ void Close() {
     // the renderer's thread may still be drawing with the context: only the main thread's own is closed
     if (mode == Mode::Gl && g_main_gl) CloseGl();
     g_mode = Mode::None;
+}
+
+void Reinit(Renderer r) {
+    LOGI("screen: from %s to the %s renderer", g_info.c_str(),
+         r == Renderer::Deko3d ? "deko3d" : r == Renderer::OpenGl ? "OpenGL" : "CPU");
+    Close();
+    Init(r);
+    std::lock_guard<std::mutex> lock(g_lock);
+    g_text_dirty = true;  // whatever was on screen, again
 }
 
 bool QuitRequested() {

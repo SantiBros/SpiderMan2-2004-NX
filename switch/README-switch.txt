@@ -10,7 +10,9 @@ effects and voices.
     deko3d (the Switch's own graphics API; OpenGL takes over by itself if it
     can't start). The debug menu's counter (ZL + ZR + -) shows the frame rate.
   - New in 0.5.0: photo mode (- and L3), the HUD hidden or shown (- and R3),
-    and 54 achievements with their own icons.
+    54 achievements with their own icons, and a menu before the game starts
+    (drawn with the game's own art): Original Mode or Remaster Mode, your
+    game file, the graphics API, the overclock and the other settings.
   - Sound goes through the Switch speaker/headphones.
   - Not confirmed on a console yet: playing docked on a TV. Saved games
     didn't load before 0.2.3; they do now.
@@ -117,6 +119,30 @@ and press L3 for photo mode. A quick press of - alone still reaches the game.
 Hold + and - together for one second to quit.
 
 
+Before the game starts
+----------------------
+
+At every start, once the game is found, a menu drawn with the game's own art
+(read from your copy) asks how to play:
+
+  Original Mode   the game exactly as it was released on the Xbox: 480p,
+                  4:3 with black sides, the HUD always shown; no photo mode,
+                  HUD button or achievements. Your Remaster settings are
+                  kept for next time.
+  Remaster Mode   everything the port adds: photo mode, the HUD button,
+                  achievements, 720p or 1080p, 16:9, the 4:3 sides, the CRT
+                  filter, sharper upscaling, texture filtering, voices.
+
+Up/Down picks one, the game's A (the bottom button with the Xbox layout) or +
+starts it, the game's Y opens the settings: L/R (or ZL/ZR) go through the
+pages (Game file, Graphics, Performance, Achievements, Options), Left/Right
+change a setting, B goes back. Game file lists every copy found with its
+format (folder, ISO, XISO, CCI, CSO); Graphics has the graphics API (deko3d,
+or OpenGL, kept as the backup); Performance has the overclock: Off (the
+console's own clocks, the default), Recommended or Custom. They are the
+debug menu's settings, in the same settings.ini.
+
+
 Photo mode
 ----------
 
@@ -150,7 +176,9 @@ the console.
 
 Hold ZL + ZR and press - (in any order) to open the port's settings; the
 same, B or + close it. Up/Down picks a setting, Left/Right or A changes it
-(the touch screen works too). The game gets no input while it is open.
+(the touch screen works too). The game gets no input while it is open. Its
+first row shows the mode; in Original Mode the Remaster settings (voices and
+the picture) are shown but not changed.
 
   Language            Auto (the console's), English, Espanol, Francais,
                       Deutsch, Italiano: menus and subtitles - from the next
@@ -179,11 +207,11 @@ same, B or + close it. Up/Down picks a setting, Left/Right or A changes it
   Buttons             Xbox layout (by position, the default) or Switch
                       layout (by letter: A is A, B is B...)
   HUD                 shown or hidden (- and R3 change it while you play)
-  CPU / GPU / memory  auto (the default: 1785 MHz CPU, 1600 MHz memory,
-  clock               the GPU by the picture), stock, or rates Nintendo's
-                      own profiles use (up to 1785 / 768 / 1600 MHz); the
-                      console's own clocks come back in the HOME menu and
-                      when you quit
+  CPU / GPU / memory  stock (the default: the console's own, no overclock),
+  clock               auto (1785 MHz CPU, 1600 MHz memory, the GPU by the
+                      picture), or rates Nintendo's own profiles use (up to
+                      1785 / 768 / 1600 MHz); the console's own clocks come
+                      back in the HOME menu and when you quit
   Frame-rate counter  off, FPS, full (top left)
   Sound volume        100% to 25%, off
   Renderer            deko3d (the default), OpenGL or CPU - from the next
@@ -202,7 +230,8 @@ same, B or + close it. Up/Down picks a setting, Left/Right or A changes it
 
 The settings are kept in settings.ini beside the .nro: delete it to go back
 to the recommended ones. If the game runs under 30 frames a second in busy
-places, check that the clocks are on Auto, then try a lower resolution.
+places, choose an overclock (Recommended, or the clocks on Auto), then try a
+lower resolution.
 
 
 
