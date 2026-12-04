@@ -248,6 +248,7 @@ int main(int argc, char** argv) {
          (unsigned long long)(used >> 20), (unsigned long long)(total >> 20));
     u64 cores = 0;
     svcGetInfo(&cores, InfoType_CoreMask, CUR_PROCESS_HANDLE, 0);
+    LOGI("switch: started from %s", argc > 0 && argv[0] ? argv[0] : "(no path)");
     LOGI("switch: core mask %llX, sound %s, built for %s SHA-1 %s", (unsigned long long)cores,
          sw::g_no_sound ? "off (L held)" : "on", IMAGE_XBE, kImageSha1);
     if (!renderer_note.empty()) LOGW("switch: %s", renderer_note.c_str());

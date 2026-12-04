@@ -1,11 +1,14 @@
 // What a crash leaves behind on the SD card: logs/crash.txt with the exception, the registers, the program counter
 // as an offset into the .nro (the build's SpiderMan2Xbox.map names it) and return addresses found on the stack.
-// Uncaught C++ exceptions are written there too. After the dump the process ends as it would have (svcBreak).
+// Uncaught C++ exceptions are written there too, and the ends libnx, deko3d and Mesa make on their own (an error code
+// such as 2345-0008 on the screen, nothing in the log): who called them, and the return addresses on the stack.
+// After the dump the process ends as it would have (svcBreak, or the error screen).
 #include <switch.h>
 
 #include <fcntl.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -19,6 +22,9 @@ extern "C" {
 alignas(16) u8 __nx_exception_stack[0x8000];
 u64 __nx_exception_stack_size = sizeof(__nx_exception_stack);
 void __libnx_exception_handler(ThreadExceptionDump* ctx);
+void diagAbortWithResult(Result res);
+void __wrap_fatalThrow(Result err);
+void __real_fatalThrow(Result err);
 extern char _start;   // the module's first byte (libnx crt0)
 extern char __end__;  // its end (linker script)
 }
@@ -89,12 +95,56 @@ const char* Desc(u32 d) {
     std::abort();
 }
 
+// a libnx, deko3d or Mesa end: the code as the error screen shows it, the caller and the return addresses on the stack
+void Ending(const char* how, Result rc, uintptr_t caller, const void* frame) {
+    uintptr_t lo = uintptr_t(&_start), hi = uintptr_t(&__end__);
+    auto off = [&](uint64_t a) -> long long { return a >= lo && a < hi ? (long long)(a - lo) : -1; };
+    g_len = g_logged = 0;
+    Put("Spider-Man 2 (Xbox) test: %s with %04u-%04u (%08X), called from offset %llX\n", how,
+        unsigned(2000 + R_MODULE(rc)), unsigned(R_DESCRIPTION(rc)), unsigned(rc), off(caller));
+    if (kernel::Thread* t = kernel::Current()) Put("guest thread %u\n", t->id);
+    Put("log: %s\n", logx::Path().c_str());
+    Save();
+    Put("stack:");
+    int found = 0;
+    const uint64_t* sp = reinterpret_cast<const uint64_t*>(uintptr_t(frame) & ~7ull);
+    // up to the end of the stack's mapping, never past it
+    MemoryInfo mi = {};
+    u32 page = 0;
+    size_t words = 4096;
+    if (R_SUCCEEDED(svcQueryMemory(&mi, &page, uintptr_t(sp))))
+        words = std::min<size_t>(words, (mi.addr + mi.size - uintptr_t(sp)) / 8);
+    for (size_t i = 0; i < words && found < 48; i++) {
+        uint64_t v = sp[i];
+        if (v >= lo + 0x80 && v < hi && !(v & 3)) {
+            Put("%s%llX", found % 8 ? " " : "\n  ", off(v));
+            found++;
+        }
+    }
+    Put("\n");
+    Save();
+}
+
 const bool g_installed = [] {
     std::set_terminate(Terminate);
     return true;
 }();
 
 }  // namespace
+
+// libnx's own is weak: its ends (a HID or thread call made too early or too late...) and deko3d's come here
+extern "C" void diagAbortWithResult(Result res) {
+    Ending("libnx stopped the port", res, uintptr_t(__builtin_return_address(0)), __builtin_frame_address(0));
+    svcBreak(BreakReason_Panic, uintptr_t(&res), sizeof(res));
+    __builtin_unreachable();
+}
+
+// Mesa's EGL ends with fatalThrow when the window refuses a picture (linked with --wrap=fatalThrow)
+extern "C" void __wrap_fatalThrow(Result err) {
+    Ending("the error screen was called", err, uintptr_t(__builtin_return_address(0)), __builtin_frame_address(0));
+    __real_fatalThrow(err);
+    __builtin_unreachable();
+}
 
 extern "C" void __libnx_exception_handler(ThreadExceptionDump* ctx) {
     uintptr_t lo = uintptr_t(&_start), hi = uintptr_t(&__end__);

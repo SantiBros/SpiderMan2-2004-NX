@@ -79,7 +79,7 @@ if [ ! "$OUT/uam_private.o" -nt "$PORTLIBS/lib/libuam.a" ]; then
     rm -f "$OUT/uam_all.o"
 fi
 echo "link"
-$CXX -specs=$DKP/libnx/switch.specs $ARCH -Wl,--gc-sections -Wl,-Map,"$OUT/SpiderMan2Xbox.map" -o "$OUT/SpiderMan2Xbox.elf" \
+$CXX -specs=$DKP/libnx/switch.specs $ARCH -Wl,--gc-sections -Wl,--wrap=fatalThrow -Wl,-Map,"$OUT/SpiderMan2Xbox.map" -o "$OUT/SpiderMan2Xbox.elf" \
     "${objs[@]}" "$OUT/uam_private.o" "$OUT"/gen/*.o -L$PORTLIBS/lib -L$DKP/libnx/lib -ldeko3d -lEGL -lglapi -ldrm_nouveau -lnx
 nacptool --create "Spider-Man 2 (Xbox)" "SantiBros" "$VERSION" "$OUT/SpiderMan2Xbox.nacp"
 elf2nro "$OUT/SpiderMan2Xbox.elf" "$OUT/SpiderMan2Xbox.nro" --icon="$R/switch/icon.jpg" --nacp="$OUT/SpiderMan2Xbox.nacp"
