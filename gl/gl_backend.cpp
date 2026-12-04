@@ -3490,10 +3490,30 @@ GLuint GlBackend::Scratch(uint32_t w, uint32_t h) {
 
 std::unique_ptr<Backend> CreateBackend(Host* host) { return std::make_unique<GlBackend>(host); }
 
+// DrawImage's and DrawOverlay's objects, made in the context current at their first call (ForgetScreenObjects)
+namespace screen_objects {
+GLuint image_program = 0, image_tex = 0, image_vao = 0;
+GLint image_opts = -1;
+uint32_t image_w = 0, image_h = 0;
+GLuint overlay_program = 0, overlay_vao = 0, overlay_tex[4] = {};
+GLint overlay_opts = -1;
+uint32_t overlay_w[4] = {}, overlay_h[4] = {};
+}  // namespace screen_objects
+
+void ForgetScreenObjects() {
+    using namespace screen_objects;
+    image_program = image_tex = image_vao = 0;
+    image_opts = -1;
+    image_w = image_h = 0;
+    overlay_program = overlay_vao = 0;
+    for (int i = 0; i < 4; ++i) overlay_tex[i] = overlay_w[i] = overlay_h[i] = 0;
+    overlay_opts = -1;
+}
+
 void DrawImage(const uint32_t* rgba, uint32_t w, uint32_t h, uint32_t screen_w, uint32_t screen_h, bool upload) {
-    static GLuint program = 0, tex = 0, vao = 0;
-    static GLint opts = -1;
-    static uint32_t tw = 0, th = 0;
+    GLuint &program = screen_objects::image_program, &tex = screen_objects::image_tex, &vao = screen_objects::image_vao;
+    GLint& opts = screen_objects::image_opts;
+    uint32_t &tw = screen_objects::image_w, &th = screen_objects::image_h;
     if (!program) {
         program = Link(Compile(GL_VERTEX_SHADER, glsl::kFullScreenVertex), Compile(GL_FRAGMENT_SHADER, kBlitFragment));
         if (!program) return;
@@ -3533,9 +3553,11 @@ void DrawImage(const uint32_t* rgba, uint32_t w, uint32_t h, uint32_t screen_w, 
 
 void DrawOverlay(int slot, const uint32_t* rgba, uint32_t w, uint32_t h, int x, int y, uint32_t screen_w,
                  uint32_t screen_h, bool upload) {
-    static GLuint program = 0, vao = 0, tex[4] = {};
-    static GLint opts = -1;
-    static uint32_t tw[4] = {}, th[4] = {};
+    GLuint &program = screen_objects::overlay_program, &vao = screen_objects::overlay_vao;
+    GLuint(&tex)[4] = screen_objects::overlay_tex;
+    GLint& opts = screen_objects::overlay_opts;
+    uint32_t(&tw)[4] = screen_objects::overlay_w;
+    uint32_t(&th)[4] = screen_objects::overlay_h;
     if (slot < 0 || slot >= 4 || !w || !h) return;
     if (!program) {
         program = Link(Compile(GL_VERTEX_SHADER, glsl::kFullScreenVertex), Compile(GL_FRAGMENT_SHADER, kBlitFragment));

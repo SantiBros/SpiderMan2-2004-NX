@@ -1,6 +1,7 @@
 // The pre-launch menu on the Switch: its buttons and touch screen, and its picture on the screen (switch/launcher.h).
 #include <switch.h>
 
+#include "core/log.h"
 #include "switch/launcher.h"
 #include "switch/screen.h"
 #include "switch/settings.h"
@@ -86,14 +87,24 @@ bool Run(Menu& menu) {
 
         if (menu.Done()) return true;
         if (menu.Dirty()) {
+            const uint64_t t0 = NowMs();
             menu.Draw(canvas);
             Picture(canvas);
+            if (!prepared) {
+                LOGI("launcher: its first page drawn in %llu ms (%ux%u)", (unsigned long long)(NowMs() - t0), canvas.w, canvas.h);
+                logx::Sync();
+            }
         }
         Pump();
         if (!prepared) {
             // the first page is on screen: the settings' background now, while the player reads it
             prepared = true;
+            LOGI("launcher: on screen");
+            logx::Sync();
+            const uint64_t t0 = NowMs();
             menu.Prepare();
+            LOGI("launcher: the pages' backgrounds made in %llu ms", (unsigned long long)(NowMs() - t0));
+            logx::Sync();
         }
         svcSleepThread(16'000'000);
     }

@@ -446,15 +446,30 @@ void AddCmdMemory(void*, DkCmdBuf cmd, size_t min) {
     g->cmd_chunks.push_back(a);
 }
 
+// the queue in its error state (a GPU fault, a rejected command list): deko3d's release build ends the program at the
+// next submit, flush, image acquired or presented on it, before anything reaches the log. None is made from here on;
+// the screen goes to OpenGL (switch/screen.cpp) and the next starts too, until deko3d is chosen again
+bool Broken() {
+    if (!g->queue || !dkQueueIsInErrorState(g->queue)) return false;
+    if (!g->failed) {
+        g->failed = true;
+        LOGE("deko3d: the GPU reported an error: nothing more goes to it");
+        logx::Sync();
+    }
+    return true;
+}
+
 // the commands so far to the GPU, with a fence; a new command buffer after them
 void Submit() {
     if (!g->recorded) return;
     DkCmdList list = dkCmdBufFinishList(g->cmd);
-    dkQueueSubmitCommands(g->queue, list);
-    Context::Batch b{};
+    Context::Batch b{};  // an empty fence when nothing went: waiting for it ends at once
     b.serial = g->serial;
-    dkQueueSignalFence(g->queue, &b.fence, true);
-    dkQueueFlush(g->queue);
+    if (!Broken()) {
+        dkQueueSubmitCommands(g->queue, list);
+        dkQueueSignalFence(g->queue, &b.fence, true);
+        if (!Broken()) dkQueueFlush(g->queue);
+    }
     g->inflight.push_back(b);
     std::vector<Alloc> chunks = std::move(g->cmd_chunks);
     g->cmd_chunks.clear();
@@ -469,10 +484,7 @@ void Submit() {
     g->bound_targets_key = 0;
     g->pending_render = g->pending_transfer = false;
     g->epoch++;
-    if (dkQueueIsInErrorState(g->queue) && !g->failed) {
-        g->failed = true;
-        LOGE("deko3d: the GPU reported an error: the queue stopped");
-    }
+    Broken();
     Poll();
 }
 
@@ -482,7 +494,7 @@ void WaitFor(uint64_t s) {
     while (g->done < s && !g->inflight.empty()) {
         if (dkFenceWait(&g->inflight.front().fence, 2'000'000'000ll) != DkResult_Success) {
             LOGE("deko3d: a batch did not finish in 2 s");
-            if (dkQueueIsInErrorState(g->queue)) g->failed = true;
+            Broken();
             break;
         }
         Poll();
@@ -942,6 +954,7 @@ Storage* AttachmentStorage(GLuint tex) {
 // the swapchain image of this frame, acquired at its first use
 Storage* WindowImage() {
     if (g->slot < 0) {
+        if (Broken()) return g->swap[0].get();  // drawn into, never shown: nothing goes to the GPU any more
         g->slot = dkQueueAcquireImage(g->queue, g->swapchain);
         if (g->slot < 0 || g->slot >= int(kSwapImages)) g->slot = 0;
     }
@@ -2420,7 +2433,7 @@ void SwapBuffers() {
     if (!g) return;
     WindowImage();  // a frame that drew nothing on the window still shows one
     Submit();
-    if (g->slot >= 0) dkQueuePresentImage(g->queue, g->swapchain, g->slot);
+    if (g->slot >= 0 && !Broken()) dkQueuePresentImage(g->queue, g->swapchain, g->slot);
     g->slot = -1;
     g->dirty |= Context::kDirtyTargets;
     FlushCache(false);

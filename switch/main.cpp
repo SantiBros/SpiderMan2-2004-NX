@@ -214,7 +214,7 @@ int main(int argc, char** argv) {
             sw::SaveSettings();
         }
         if (stopped || settings.deko3d_failed) {
-            renderer_note = stopped ? "the last start on deko3d stopped in its first minute: OpenGL this time and until deko3d is chosen again"
+            renderer_note = stopped ? "the last start on deko3d stopped before the game had drawn for a minute: OpenGL this time and until deko3d is chosen again"
                                     : "deko3d stopped in its first minute once: OpenGL until deko3d is chosen again in the debug menu";
             renderer = sw::Renderer::OpenGl;
         }
@@ -251,6 +251,11 @@ int main(int argc, char** argv) {
     LOGI("switch: core mask %llX, sound %s, built for %s SHA-1 %s", (unsigned long long)cores,
          sw::g_no_sound ? "off (L held)" : "on", IMAGE_XBE, kImageSha1);
     if (!renderer_note.empty()) LOGW("switch: %s", renderer_note.c_str());
+    // deko3d is checked from here on, the menu before the game too: a start that stops before the game has drawn for
+    // a minute (Deko3dCheckFound above) uses OpenGL the next time. Each step of the start goes onto the card at once
+    if (sw::UsingDeko3d()) sw::Deko3dCheckStart();
+    LOGI("switch: screen %s", sw::ScreenInfo().c_str());
+    logx::Sync();
     std::string console_name;
     uint32_t console_menus = 0;
     uint32_t console = ConsoleLanguage(console_name, console_menus);
@@ -292,8 +297,11 @@ int main(int argc, char** argv) {
             copies.push_back({c.name, c.kind, c.regions + (c.edition.empty() ? std::string() : " - " + c.edition),
                               c.same_release});
         sw::launcher::Menu menu(have_art ? &art : nullptr, copies, search.skipped, kVersion);
+        LOGI("launcher: %zu copies, %s", copies.size(), have_art ? "drawn with the game's art" : "the plain menu");
+        logx::Sync();
         if (!sw::launcher::Run(menu)) {
             LOGI("switch: quit from the pre-launch menu");
+            sw::Deko3dCheckQuit();
             logx::Sync();
             sw::clocks::Exit();
             sw::Close();
@@ -307,6 +315,8 @@ int main(int argc, char** argv) {
         menu.DrawLoading(loading);
         if (loading.w) sw::Picture(loading);
         else sw::Loading(start_title, "Loading...", start_footer);
+        // the screen may have left deko3d by itself in the menu (the GPU reported an error): OpenGL in use then
+        if (renderer == sw::Renderer::Deko3d && !sw::UsingDeko3d() && sw::UsingGl()) renderer = sw::Renderer::OpenGl;
         if (menu.RendererChanged() && wanted != renderer) {
             sw::Reinit(wanted);
             renderer = wanted;

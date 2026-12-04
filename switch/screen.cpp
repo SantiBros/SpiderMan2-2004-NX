@@ -239,6 +239,7 @@ bool InitFramebuffer() {
 }
 
 void CloseGl() {
+    glr::ForgetScreenObjects();  // made in this context: made again in the next
     if (g_dk) {
         dkgl::Shutdown();
         g_dk = false;
@@ -478,8 +479,21 @@ void Pump() {
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glr::DrawImage(g_canvas.data(), kWidth, kHeight, kWidth, kHeight, text);
         DrawLayersGl(mine, changed);
-        if (g_dk) dkgl::SwapBuffers();
-        else eglSwapBuffers(g_dpy, g_surface);
+        if (g_dk) {
+            dkgl::SwapBuffers();
+            // deko3d stopped while the main thread draws (the start, the menu before the game): OpenGL from here on,
+            // and at the next starts until deko3d is chosen again in the menus
+            if (dkgl::Failed()) {
+                LOGW("screen: deko3d stopped: OpenGL from now on, until deko3d is chosen again");
+                CurrentSettings().deko3d_failed = true;
+                SaveSettings();
+                Reinit(Renderer::OpenGl);
+                LOGI("screen: %s", g_info.c_str());
+                logx::Sync();
+            }
+        } else {
+            eglSwapBuffers(g_dpy, g_surface);
+        }
         return;
     }
     if (mode != Mode::Framebuffer) return;
