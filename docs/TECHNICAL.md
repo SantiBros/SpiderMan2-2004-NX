@@ -272,7 +272,8 @@ regions, title and signature), so another edition built from the same code opens
 header (`SM2NXLK1` or `SM2NXLK2`, the 12 byte nonce, the `.nro`'s size, the SHA-1 of the `default.xbe` or of the game
 code it needs; all of it authenticated) and the ciphertext with GCM's tag.
 
-The [installer page](../installer/index.html) is one HTML file served by GitHub Pages beside a folder for each
+The [installer page](../installer/index.html) is one HTML file (with its fonts, Barlow Condensed under the SIL Open
+Font License, and a few of the README's pictures in `installer/assets/`) served by GitHub Pages beside a folder for each
 version (its locked `.nro` and the SD card folder's text files) and `versions.json`, which lists them. The player
 picks the version, the newest unless they choose another (or the address names one: `?v=0.2.3`). In the browser,
 with no upload: it finds `default.xbe` in what the player chooses (the file

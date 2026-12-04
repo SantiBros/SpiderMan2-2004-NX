@@ -48,6 +48,9 @@ cp "$T/switch/game-folder-README.txt" "$V/PUT_YOUR_GAME_HERE.txt"
     cat "$T/THIRD_PARTY.md"
 } > "$V/LICENSES.txt"
 cp "$R/installer/index.html" "$OUT/index.html"
+# the page's fonts and pictures (installer/assets)
+mkdir -p "$OUT/assets"
+cp "$R"/installer/assets/* "$OUT/assets/"
 SHA1=$(python3 -c "import hashlib,sys; print(hashlib.sha1(open(sys.argv[1],'rb').read()).hexdigest())" "$XBE")
 CODE=$(python3 "$R/tools/lock_nro.py" code "$XBE")
 # the editions built apart (installer/editions.json): their patch to the supported default.xbe, locked with their
