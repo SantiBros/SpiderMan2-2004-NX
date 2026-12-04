@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdlib>
+#include <cstdio>
 #include <cstring>
 #include <mutex>
 #include <vector>
@@ -632,6 +633,16 @@ void Tick() {
         return e ? std::atol(e) : 0L;
     }();
     static uint32_t found_at = 0;
+    // a file "hud_style" holding a style's number sets it (for pictures of each)
+    if ((g_frames & 15) == 0) {
+        if (FILE* f = std::fopen("hud_style", "rb")) {
+            int n = 0;
+            if (std::fscanf(f, "%d", &n) != 1) n = 0;
+            std::fclose(f);
+            std::remove("hud_style");
+            Set(n);
+        }
+    }
     if (cycle > 0) {
         if (!g_va) Set(1);
         else {

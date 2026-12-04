@@ -154,6 +154,86 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
     <td colspan="2" align="center"><sub>La primera azotea, al atardecer</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-modes-es.jpg" alt="La primera página del menú antes del juego, dibujada con el arte del propio juego: el Modo Original, el juego tal como salió en Xbox, y el Modo Remaster, elegido, con modo foto, 54 logros, el botón del HUD, 16:9, más resolución y filtros"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-remaster-es.jpg" alt="La página Remaster del menú antes del juego: cada función del Modo Remaster con Sí o No, con más resolución desactivada"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Nuevo en la 0.5.0: Original o Remaster, elegido en cada arranque en un menú dibujado con el arte del propio juego</sub></td>
+    <td align="center"><sub>Cada función Remaster activada o no por separado, aquí sin más resolución</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/photo-mode-es.jpg" alt="El modo foto: el juego detenido en una azotea vista desde una cámara libre, en sepia, con los controles en una barra abajo" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Nuevo en la 0.5.0: el modo foto (− + L3), una cámara libre con zoom y filtros; Arriba oculta la barra</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/photo-filters-es.jpg" alt="La misma azotea con los seis filtros del modo foto: blanco y negro, sepia, cómic, vintage, noir y vívido" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Los seis filtros del modo foto</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/hud-styles-es.jpg" alt="La esquina del HUD en el juego con cada uno de sus ocho aspectos: Original, Juego 2002 con un retrato y una barra, Estilo 2002, 2004 PSP con arcos verdes, Estilo PSP 2004 con la salud en verde, E3 con un anillo plateado, HD, y HD con el anillo en rojo" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Nuevo en la 0.5.0: los estilos de HUD, dibujados en cada arranque a partir del HUD de tu copia</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/achievement-unlocked-es.jpg" alt="Un aviso arriba en la pantalla: logro desbloqueado, Amigo de los niños, con el ícono de un globo"></td>
+    <td width="50%"><img src="docs/images/screenshots/achievements-es.jpg" alt="La lista de logros del menú de depuración, cada uno con su ícono en pixel art, los desbloqueados a color con el día"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Nuevo en la 0.5.0: un logro desbloqueado</sub></td>
+    <td align="center"><sub>Todos los logros, en el menú de depuración</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/sides-comic.jpg" alt="La primera azotea a 720p en 4:3, con páginas de cómic a los lados: viñetas con tramas de puntos, un estallido, azoteas al atardecer, líneas de velocidad"></td>
+    <td width="50%"><img src="docs/images/screenshots/sides-skyline.jpg" alt="Lo mismo en 4:3 con Nueva York de noche a los lados: la luna, estrellas y edificios con ventanas encendidas"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Nuevo en la 0.5.0: 4:3 con páginas de cómic a los lados</sub></td>
+    <td align="center"><sub>Nueva York de noche</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/sides-newspaper.jpg" alt="Lo mismo en 4:3 con páginas de periódico en una mesa a los lados: la cabecera, titulares, columnas y una foto de las azoteas"></td>
+    <td width="50%"><img src="docs/images/screenshots/sides-interface.jpg" alt="Lo mismo en 4:3 en un marco con el estilo de la interfaz del juego: paneles azul marino y acero con esquinas cortadas y tornillos"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Páginas de periódico en una mesa</sub></td>
+    <td align="center"><sub>Un marco con el estilo de la interfaz del juego</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/letterbox.jpg" alt="La imagen 16:9 del juego dentro de la 4:3, con bandas negras arriba y abajo, y el HUD en su sitio" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Nuevo en la 0.5.0: 16:9 en 4:3, la imagen 16:9 con bandas para televisores 4:3, como el ajuste Letterbox de la propia Xbox</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/save-states-es.jpg" alt="El menú de depuración en español sobre el juego con sus filas de estados guardados: Ranura de estado 1 con el día en que se guardó, Guardar estado, Cargar estado elegido, y el mensaje Ranura 1 cargada"></td>
+    <td width="50%"><img src="docs/images/screenshots/debug-menu.jpg" alt="El menú de depuración en inglés, PORT SETTINGS, con la fila Menu language elegida"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Nuevo en la 0.5.0: estados guardados en el menú de depuración, cinco ranuras aparte de las partidas del juego</sub></td>
+    <td align="center"><sub>Los menús del port en seis idiomas: aquí el menú de depuración en inglés</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-graphics-es.jpg" alt="El menú antes del juego, con el estilo del menú de pausa del juego: la página Gráficos con la API gráfica, deko3d, y los ajustes de imagen del Modo Remaster"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-performance-es.jpg" alt="La página Rendimiento del mismo menú: overclock desactivado, la CPU, la GPU y la memoria con los relojes de la consola"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>La página Gráficos del menú: deko3d y la imagen</sub></td>
+    <td align="center"><sub>Sin overclock a menos que elijas uno</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-screen-es.jpg" alt="La página Pantalla y HUD del menú antes del juego, con el estilo del HUD E3: la vista previa muestra el HUD de cerca, un anillo plateado con el emblema de la araña dentro"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-screen.jpg" alt="La misma página en inglés, con la Pantalla en 4:3 con páginas de cómic: la vista previa muestra toda la pantalla de la Switch con páginas de cómic a los lados"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Los estilos de HUD, con vista previa de cerca</sub></td>
+    <td align="center"><sub>Los lados y la forma de la pantalla (aquí en inglés)</sub></td>
+  </tr>
+  <tr>
     <td colspan="2" align="center"><img src="docs/images/screenshots/wide.jpg" alt="La primera azotea con la imagen 16:9 propia del juego a 720p, con el HUD en 4:3" width="100%"></td>
   </tr>
   <tr>
@@ -186,50 +266,6 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
     <td colspan="2" align="center"><sub>Nuevo en la 0.3.1: 4:3 en un televisor CRT de los 2000</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/images/screenshots/photo-mode-es.jpg" alt="El modo foto: el juego detenido en una azotea vista desde una cámara libre, en sepia, con los controles en una barra abajo" width="100%"></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub>Nuevo en la 0.5.0: el modo foto (− + L3), una cámara libre con zoom y filtros; Arriba oculta la barra</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><img src="docs/images/screenshots/photo-filters-es.jpg" alt="La misma azotea con los seis filtros del modo foto: blanco y negro, sepia, cómic, vintage, noir y vívido" width="100%"></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub>Los seis filtros del modo foto</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/screenshots/achievement-unlocked-es.jpg" alt="Un aviso arriba en la pantalla: logro desbloqueado, Amigo de los niños, con el ícono de un globo"></td>
-    <td width="50%"><img src="docs/images/screenshots/achievements-es.jpg" alt="La lista de logros del menú de depuración, cada uno con su ícono en pixel art, los desbloqueados a color con el día"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Nuevo en la 0.5.0: un logro desbloqueado</sub></td>
-    <td align="center"><sub>Todos los logros, en el menú de depuración</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/screenshots/launcher-graphics-es.jpg" alt="El menú antes del juego, con el estilo del menú de pausa del juego: la página Gráficos con la API gráfica, deko3d, y los ajustes de imagen del Modo Remaster"></td>
-    <td width="50%"><img src="docs/images/screenshots/launcher-performance-es.jpg" alt="La página Rendimiento del mismo menú: overclock desactivado, la CPU, la GPU y la memoria con los relojes de la consola"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Nuevo en la 0.5.0: el menú antes del juego, dibujado con el arte del propio juego</sub></td>
-    <td align="center"><sub>Sin overclock a menos que elijas uno</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/screenshots/launcher-screen-es.jpg" alt="La página Pantalla y HUD del menú antes del juego, con el estilo del HUD E3: la vista previa muestra el HUD de cerca, un anillo plateado con el emblema de la araña dentro"></td>
-    <td width="50%"><img src="docs/images/screenshots/launcher-screen.jpg" alt="La misma página en inglés, con la Pantalla en 4:3 con páginas de cómic: la vista previa muestra toda la pantalla de la Switch con páginas de cómic a los lados"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Nuevo en la 0.5.0: estilos de HUD, con vista previa de cerca</sub></td>
-    <td align="center"><sub>Los lados y la forma de la pantalla (aquí en inglés: los menús hablan seis idiomas)</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/screenshots/launcher-remaster-es.jpg" alt="La página Remaster del menú antes del juego: cada función del Modo Remaster con Sí o No, con más resolución desactivada"></td>
-    <td width="50%"><img src="docs/images/screenshots/launcher-remaster.jpg" alt="La misma página en inglés, con el modo foto desactivado y lo demás activado"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Nuevo en la 0.5.0: cada función Remaster activada o no, aquí sin más resolución</sub></td>
-    <td align="center"><sub>La misma página en inglés, sin modo foto</sub></td>
-  </tr>
-  <tr>
     <td width="50%"><img src="docs/images/screenshots/title.jpg" alt="La pantalla de título, PRESS START TO BEGIN"></td>
     <td width="50%"><img src="docs/images/screenshots/title-es.jpg" alt="La pantalla de título en español, PRESIONAR START PARA EMPEZAR"></td>
   </tr>
@@ -239,18 +275,18 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/screenshots/menu.jpg" alt="El menú del control del balanceo"></td>
-    <td width="50%"><img src="docs/images/screenshots/debug-menu.jpg" alt="El menú de depuración del port sobre el juego, con el contador de imágenes por segundo"></td>
+    <td width="50%"><img src="docs/images/screenshots/debug-menu-es.jpg" alt="El menú de depuración del port sobre el juego, AJUSTES DEL PORT, con el contador de imágenes por segundo"></td>
   </tr>
   <tr>
     <td align="center"><sub>Eligiendo el control del balanceo</sub></td>
     <td align="center"><sub>El menú de depuración (ZL + ZR + −) y el contador; los números son un ejemplo</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/start.jpg" alt="La pantalla de arranque del port, Loading"></td>
+    <td width="50%"><img src="docs/images/screenshots/start.jpg" alt="La pantalla de arranque del port: SPIDER-MAN 2, Looking for the game..., la versión y los botones del menú de depuración y para salir"></td>
     <td width="50%"><img src="docs/images/screenshots/not-found.jpg" alt="El port explicando qué poner en la carpeta del juego"></td>
   </tr>
   <tr>
-    <td align="center"><sub>La pantalla de arranque del port, hasta que el juego dibuja</sub></td>
+    <td align="center"><sub>La pantalla de arranque del port, mientras busca tu copia</sub></td>
     <td align="center"><sub>Si no encuentra una copia que sirva, dice qué poner y dónde</sub></td>
   </tr>
   <tr>

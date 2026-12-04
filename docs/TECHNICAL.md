@@ -444,7 +444,9 @@ the game's code with), both on the game's thread.
   their measured circles (an outer circle at (70, 95.6), radius 46.6, less an ellipse to its left), the mask icon
   (61, 76) copied round into the ring for the portraits, a sharpen for HD; then a DXT3 encoder (the colours' main
   axis, refined by least squares; the colour error where seen is about 1 of 255). `tools/test/hud_style_test.cpp`
-  writes every style as a picture. The test builds take `XBE_HUD_STYLE=n`, or `XBE_HUD_STYLE_CYCLE=frames`.
+  writes every style as a picture. The test builds take `XBE_HUD_STYLE=n`, or `XBE_HUD_STYLE_CYCLE=frames`, or a
+  file `hud_style` holding a style's number (and the GL test build a file `sides` holding 0 to 9, as `XBE_SIDES`), for
+  the README's pictures.
 - **Save states** ([`src/game/states.cpp`](../src/game/states.cpp), from the render hook, both modes). Spider-Man is
   the game's `HERO` entity (`[0x00601DEC]`, vtable `0x00467BF0`, its name at +0x10); its po, the matrix of rows right,
   up, forward and position at `[+0x0C]`, moves with him and his skeleton, the camera and the collision follow it. A

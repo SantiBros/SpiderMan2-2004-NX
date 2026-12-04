@@ -99,7 +99,7 @@ public:
         h = kScreenH;
     }
     glr::Picture GetPicture() override {
-        static const glr::Picture p = [] {
+        static glr::Picture p = [] {
             glr::Picture q;
             q.height = uint32_t(Env("XBE_RES"));
             q.wide = app::Widescreen();
@@ -121,6 +121,20 @@ public:
             q.anisotropy = uint32_t(std::max(1L, Env("XBE_ANISO")));
             return q;
         }();
+        // a file "sides" in the run folder holding 0 to 9 changes the sides as XBE_SIDES would (for pictures of each)
+        if (FILE* f = std::fopen("sides", "rb")) {
+            int n = 0;
+            if (std::fscanf(f, "%d", &n) != 1) n = 0;
+            std::fclose(f);
+            std::remove("sides");
+            static const glr::Picture::Sides kSides[] = {
+                glr::Picture::Sides::Black, glr::Picture::Sides::Blur,   glr::Picture::Sides::Web,
+                glr::Picture::Sides::Suit,  glr::Picture::Sides::Tv,     glr::Picture::Sides::Tv2000,
+                glr::Picture::Sides::Comic, glr::Picture::Sides::Skyline, glr::Picture::Sides::Newspaper,
+                glr::Picture::Sides::Interface};
+            p.sides = kSides[std::clamp(n, 0, 9)];
+            LOGI("gl harness: sides %d", n);
+        }
         return p;
     }
     // the part of the screen captures keep

@@ -118,6 +118,14 @@ struct Row {
     }
 };
 
+// more of a list above or below: a small arrow over or under its middle, its tip at the top (up) or the bottom
+void ListArrow(art::Painter& p, float y, bool up) {
+    for (int k = 0; k < 5; k++) {
+        const float row = up ? y + k : y + 4 - k;
+        p.Fill(320 - k - 0.5f, row, 320 + k + 0.5f, row + 1, art::Argb(220, 255, 255, 255));
+    }
+}
+
 struct Rect {
     float x0 = 0, y0 = 0, x1 = 0, y1 = 0;  // game units
     bool Has(float x, float y) const { return x >= x0 && x < x1 && y >= y0 && y < y1; }
@@ -1027,8 +1035,8 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
             p.Fill(70, y + 31, 570, y + 32, Argb(50, 255, 255, 255));
         }
         // the game's arrows when there is more above or below
-        if (ach_top > 0) p.DrawElement(art->pause, "detail_arrow_up");
-        if (ach_top + visible < int(list.size())) p.DrawElement(art->pause, "detail_arrow_down");
+        if (ach_top > 0) ListArrow(p, list_y - 9, true);
+        if (ach_top + visible < int(list.size())) ListArrow(p, list_y + visible * 33 - 1, false);
         std::string note = Up(T("Unlocked as you play in Remaster Mode; kept for every save on this console.",
                                 "Se desbloquean al jugar en Modo Remaster; se guardan para todas las partidas de la consola."), neue);
         float hy = help_y + 10;
@@ -1102,15 +1110,8 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
                 value_rect = Rect{vx - 20, y - 2, row_r, y + rh - 2};
             }
         }
-        // more above or below: small arrows over and under the list's middle
-        auto arrow = [&](float cy, bool up) {
-            for (int k = 0; k < 5; k++) {
-                const float row = up ? cy + k : cy + 4 - k;
-                p.Fill(320 - k - 0.5f, row, 320 + k + 0.5f, row + 1, Argb(220, 255, 255, 255));
-            }
-        };
-        if (top > 0) arrow(list_y - 9, true);
-        if (top + visible < n) arrow(list_y + visible * rh - 1, false);
+        if (top > 0) ListArrow(p, list_y - 9, true);
+        if (top + visible < n) ListArrow(p, list_y + visible * rh - 1, false);
         if (preview && art->hud.w) {
             // the picture as these settings show it: the whole screen, or the HUD close up while its rows are chosen
             const bool hud_rows = !rows.empty() && (rows[size_t(s)].label == "HUD" || rows[size_t(s)].label == T("HUD style", "Estilo del HUD"));

@@ -145,6 +145,86 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
     <td colspan="2" align="center"><sub>The first rooftop, at dusk</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-modes.jpg" alt="The first page of the menu before the game, drawn with the game's own art: Original Mode, the game as released on the Xbox, and Remaster Mode, chosen, with photo mode, 54 achievements, the HUD button, 16:9, higher resolutions and filters"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-remaster.jpg" alt="The Remaster page of the menu before the game: each of Remaster Mode's functions with On or Off, photo mode turned off and the rest on"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.5.0: Original or Remaster, chosen at every start in a menu drawn with the game's own art</sub></td>
+    <td align="center"><sub>Each Remaster function on or off on its own, here photo mode off</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/photo-mode.jpg" alt="Photo mode: the game stopped on a rooftop seen from a free camera, in sepia, with the controls in a bar at the bottom" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>New in 0.5.0: photo mode (− + L3), a free camera with zoom and filters; Up hides the bar</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/photo-filters.jpg" alt="The same rooftop in photo mode's six filters: black and white, sepia, comic, vintage, noir and vivid" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Photo mode's six filters</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/hud-styles.jpg" alt="The HUD's corner in the game in each of its eight looks: Original, 2002 Game with a portrait and a bar, 2002 Style, 2004 PSP with green arcs, 2004 PSP Style with green health, E3 with a silver ring, HD, and HD with its ring in red" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>New in 0.5.0: the HUD styles, drawn at every start from your own copy's HUD</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/achievement-unlocked.jpg" alt="A notice at the top of the screen: achievement unlocked, Friend to Children, with a balloon icon"></td>
+    <td width="50%"><img src="docs/images/screenshots/achievements.jpg" alt="The debug menu's list of achievements, each with its pixel-art icon, the unlocked ones in colour with the day"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.5.0: an achievement unlocked</sub></td>
+    <td align="center"><sub>Every achievement, in the debug menu</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/sides-comic.jpg" alt="The first rooftop at 720p in 4:3, with comic book pages at the sides: halftone panels, an impact burst, rooftops at dusk, speed lines"></td>
+    <td width="50%"><img src="docs/images/screenshots/sides-skyline.jpg" alt="The same in 4:3 with New York at night at the sides: the moon, stars and buildings with lit windows"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.5.0: 4:3 with comic book pages at the sides</sub></td>
+    <td align="center"><sub>New York at night</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/sides-newspaper.jpg" alt="The same in 4:3 with newspaper pages on a desk at the sides: the masthead, headlines, columns and a halftone photo of the rooftops"></td>
+    <td width="50%"><img src="docs/images/screenshots/sides-interface.jpg" alt="The same in 4:3 in a frame in the game's own interface style: navy and steel panels with cut corners and screws"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Newspaper pages on a desk</sub></td>
+    <td align="center"><sub>A frame in the game's interface style</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/letterbox.jpg" alt="The game's 16:9 picture letterboxed inside the 4:3 one, black above and below, with the HUD in its place" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>New in 0.5.0: 16:9 in 4:3, the 16:9 picture letterboxed for 4:3 televisions, like the Xbox's own Letterbox setting</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/save-states.jpg" alt="The debug menu over the game with its save state rows: State slot 1 with the day it was saved, Save state, Load state chosen, and the message Slot 1 loaded"></td>
+    <td width="50%"><img src="docs/images/screenshots/debug-menu-es.jpg" alt="The debug menu in Spanish, AJUSTES DEL PORT, with the Menu language row chosen on Español"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.5.0: save states in the debug menu, five slots apart from the game's saves</sub></td>
+    <td align="center"><sub>The port's menus in six languages: here the debug menu in Spanish</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-graphics.jpg" alt="The menu before the game starts, in the style of the game's pause menu: the Graphics page with the graphics API, deko3d, and Remaster Mode's picture settings"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-performance.jpg" alt="The Performance page of the same menu: Overclock off, the CPU, GPU and memory at the console's own clocks"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>The menu's Graphics page: deko3d and the picture</sub></td>
+    <td align="center"><sub>No overclock unless you choose one</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/launcher-screen.jpg" alt="The Screen and HUD page of the menu before the game: the Screen set to 4:3 with comic book pages, and beside the rows a preview of the whole Switch screen with comic book pages at the sides"></td>
+    <td width="50%"><img src="docs/images/screenshots/launcher-screen-es.jpg" alt="The same page in Spanish, with the HUD style set to E3: the preview shows the HUD close up, a silver ring with the spider emblem in it"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>The screen's sides and shape, with a preview</sub></td>
+    <td align="center"><sub>HUD styles, previewed close up (here in Spanish)</sub></td>
+  </tr>
+  <tr>
     <td colspan="2" align="center"><img src="docs/images/screenshots/wide.jpg" alt="The first rooftop in the game's own 16:9 picture at 720p, with the HUD kept 4:3" width="100%"></td>
   </tr>
   <tr>
@@ -177,50 +257,6 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
     <td colspan="2" align="center"><sub>New in 0.3.1: 4:3 on a 2000s CRT TV</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/images/screenshots/photo-mode.jpg" alt="Photo mode: the game stopped on a rooftop seen from a free camera, in sepia, with the controls in a bar at the bottom" width="100%"></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub>New in 0.5.0: photo mode (− + L3), a free camera with zoom and filters; Up hides the bar</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><img src="docs/images/screenshots/photo-filters.jpg" alt="The same rooftop in photo mode's six filters: black and white, sepia, comic, vintage, noir and vivid" width="100%"></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub>Photo mode's six filters</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/screenshots/achievement-unlocked.jpg" alt="A notice at the top of the screen: achievement unlocked, Friend to Children, with a balloon icon"></td>
-    <td width="50%"><img src="docs/images/screenshots/achievements.jpg" alt="The debug menu's list of achievements, each with its pixel-art icon, the unlocked ones in colour with the day"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>New in 0.5.0: an achievement unlocked</sub></td>
-    <td align="center"><sub>Every achievement, in the debug menu</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/screenshots/launcher-graphics.jpg" alt="The menu before the game starts, in the style of the game's pause menu: the Graphics page with the graphics API, deko3d, and Remaster Mode's picture settings"></td>
-    <td width="50%"><img src="docs/images/screenshots/launcher-performance.jpg" alt="The Performance page of the same menu: Overclock off, the CPU, GPU and memory at the console's own clocks"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>New in 0.5.0: the menu before the game, drawn with the game's own art</sub></td>
-    <td align="center"><sub>No overclock unless you choose one</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/screenshots/launcher-screen.jpg" alt="The Screen and HUD page of the menu before the game: the Screen set to 4:3 with comic book pages, and beside the rows a preview of the whole Switch screen with comic book pages at the sides"></td>
-    <td width="50%"><img src="docs/images/screenshots/launcher-screen-es.jpg" alt="The same page in Spanish, with the HUD style set to E3: the preview shows the HUD close up, a silver ring with the spider emblem in it"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>New in 0.5.0: the screen's sides and shape, with a preview</sub></td>
-    <td align="center"><sub>HUD styles, previewed close up (here in Spanish: the menus speak six languages)</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/screenshots/launcher-remaster.jpg" alt="The Remaster page of the menu before the game: each of Remaster Mode's functions with On or Off, photo mode turned off and the rest on"></td>
-    <td width="50%"><img src="docs/images/screenshots/launcher-remaster-es.jpg" alt="The same page in Spanish, with the higher resolution turned off"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>New in 0.5.0: each Remaster function on or off, here photo mode off</sub></td>
-    <td align="center"><sub>The same page in Spanish, the higher resolution off</sub></td>
-  </tr>
-  <tr>
     <td width="50%"><img src="docs/images/screenshots/title.jpg" alt="The title screen, PRESS START TO BEGIN"></td>
     <td width="50%"><img src="docs/images/screenshots/title-es.jpg" alt="The title screen in Spanish, PRESIONAR START PARA EMPEZAR"></td>
   </tr>
@@ -230,18 +266,18 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/screenshots/menu.jpg" alt="The swing control menu"></td>
-    <td width="50%"><img src="docs/images/screenshots/debug-menu.jpg" alt="The port's debug menu over the game, with the frame-rate counter"></td>
+    <td width="50%"><img src="docs/images/screenshots/debug-menu.jpg" alt="The port's debug menu over the game, PORT SETTINGS, with the frame-rate counter"></td>
   </tr>
   <tr>
     <td align="center"><sub>Choosing the swing controls</sub></td>
     <td align="center"><sub>The debug menu (ZL + ZR + −) and the frame-rate counter; the numbers are an example</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/start.jpg" alt="The port's start screen, Loading"></td>
+    <td width="50%"><img src="docs/images/screenshots/start.jpg" alt="The port's start screen: SPIDER-MAN 2, Looking for the game..., the version and the buttons for the debug menu and quitting"></td>
     <td width="50%"><img src="docs/images/screenshots/not-found.jpg" alt="The port explaining what to put in the game folder"></td>
   </tr>
   <tr>
-    <td align="center"><sub>The port's start screen, until the game draws</sub></td>
+    <td align="center"><sub>The port's start screen, while it looks for your copy</sub></td>
     <td align="center"><sub>When no usable copy is found, it says what to put where</sub></td>
   </tr>
   <tr>
