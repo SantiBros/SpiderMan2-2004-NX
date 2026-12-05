@@ -11,6 +11,7 @@
 
 #include "core/log.h"
 #include "game/achievements.h"
+#include "game/button_icons.h"
 #include "game/language.h"
 #include "switch/art_draw.h"
 #include "switch/clocks.h"
@@ -40,6 +41,8 @@ constexpr uint32_t kEdge = Argb(255, 0, 0, 0);
 
 // the button font's glyphs
 constexpr char kGlyphR = '!', kGlyphA = '"', kGlyphX = '#', kGlyphY = '$', kGlyphB = '%', kGlyphL = '&';
+// the Xbox's white and black buttons: their icons show the Switch's L and R (sm2::button_icons)
+constexpr char kGlyphShoulderL = '\'', kGlyphShoulderR = '(';
 constexpr char kGlyphUpDown = '/', kGlyphLeftRight = '.';
 
 constexpr float kScale = 1.5f, kSideX = 160.0f;  // 640x480 to the middle of 1280x720
@@ -138,6 +141,10 @@ void SetConsoleLanguage(uint32_t code) { g_console_language = code; }
 struct Menu::Impl {
     const art::Art* art = nullptr;
     bool fancy = false;
+    // the button font with the Switch's buttons for icons, for the Buttons setting it was made for
+    art::Font buttons;
+    int buttons_for = -1;
+    const art::Font& ButtonFont();
     std::vector<Copy> copies;
     std::vector<std::string> skipped;
     std::string version;
@@ -288,6 +295,10 @@ std::vector<Row> Menu::Impl::Rows(int t) {
             {kFnOtherVoices, "Voices in other languages", "Voces en otros idiomas", "The Voices setting on the Options page.",
              "El ajuste Voces de la página Opciones.", "Off: the voices of the game's language, as on the Xbox.",
              "Desactivado: las voces del idioma del juego, como en Xbox."},
+            {kFnControlsPage, "Controls page", "Página de controles",
+             "On the game's pause screen, - shows the controls and the port's combinations.",
+             "En la pantalla de pausa del juego, - muestra los controles y las combinaciones del port.",
+             "Off: - is the game's on the pause screen.", "Desactivado: - es del juego en la pantalla de pausa."},
         };
         for (const Function& fn : kFunctions) {
             Row r;
@@ -493,8 +504,8 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         };
         oc.opts = {{0, T("Off", "Desactivado"), T("The console's own clocks, as any game.", "Los relojes de la propia consola, como cualquier juego.")},
                    {1, T("Recommended", "Recomendado"),
-                    T("1785 MHz CPU, the GPU the resolution needs, 1600 MHz memory: more heat and battery use.",
-                      "CPU a 1785 MHz, la GPU que pide la resolución, memoria a 1600 MHz: más calor y gasto de batería.")},
+                    T("A medium overclock: 1581 MHz CPU, 614.4 MHz GPU (768 docked), the console's memory clock.",
+                      "Un overclock medio: CPU a 1581 MHz, GPU a 614,4 MHz (768 en el dock), la memoria de la consola.")},
                    {2, T("Custom", "Personalizado"), T("Each clock below as you choose it.", "Cada reloj de abajo como lo elijas.")}};
         oc.help = T("Off unless you choose it. Works with deko3d, OpenGL and the CPU renderer alike.",
                     "Desactivado a menos que lo elijas. Funciona igual con deko3d, OpenGL y el renderizador de CPU.");
@@ -507,7 +518,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         cpu.get = [](const Settings& st) { return st.cpu_hz; };
         cpu.set = [](Settings& st, uint32_t v) { st.cpu_hz = v; };
         cpu.opts = {{0, T("Stock (1020 MHz)", "De serie (1020 MHz)"), ""},
-                    {kClockAuto, T("Auto (1785 MHz)", "Auto (1785 MHz)"), above},
+                    {kClockAuto, T("Auto (1581 MHz)", "Auto (1581 MHz)"), above},
                     {1224000000, "1224 MHz", above}, {1428000000, "1428 MHz", above},
                     {1581000000, "1581 MHz", above}, {1785000000, "1785 MHz", above}};
         cpu.help = T("The game's translated code and the graphics driver run on the CPU.",
@@ -520,8 +531,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         gpu.get = [](const Settings& st) { return st.gpu_hz; };
         gpu.set = [](Settings& st, uint32_t v) { st.gpu_hz = v; };
         gpu.opts = {{0, docked ? T("Stock (768 MHz)", "De serie (768 MHz)") : T("Stock (307.2 MHz)", "De serie (307,2 MHz)"), ""},
-                    {kClockAuto, "Auto", T("460.8 MHz at 480p in handheld mode; 768 MHz at 720p and 1080p, and docked.",
-                                           "460,8 MHz a 480p en portátil; 768 MHz a 720p y 1080p, y en el dock.")},
+                    {kClockAuto, "Auto", T("614.4 MHz in handheld mode, 768 MHz docked.", "614,4 MHz en portátil, 768 MHz en el dock.")},
                     {307200000, "307.2 MHz", ""}, {384000000, "384 MHz", ""}, {460800000, "460.8 MHz", ""},
                     {614400000, "614.4 MHz", hot}, {768000000, "768 MHz", hot}};
         gpu.help = T("The Switch's graphics chip.", "El chip gráfico de la Switch.");
@@ -532,7 +542,7 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         mem.get = [](const Settings& st) { return st.mem_hz; };
         mem.set = [](Settings& st, uint32_t v) { st.mem_hz = v; };
         mem.opts = {{0, docked ? T("Stock (1600 MHz)", "De serie (1600 MHz)") : T("Stock (1331.2 MHz)", "De serie (1331,2 MHz)"), ""},
-                    {kClockAuto, "Auto (1600 MHz)", ""}, {1331200000, "1331.2 MHz", ""},
+                    {kClockAuto, T("Auto (stock)", "Auto (de serie)"), ""}, {1331200000, "1331.2 MHz", ""},
                     {1600000000, "1600 MHz", docked ? "" : above}};
         mem.help = T("1600 MHz is the docked memory clock; Nintendo uses it in handheld mode too.",
                      "1600 MHz es el reloj de memoria en el dock; Nintendo también lo usa en portátil.");
@@ -596,9 +606,12 @@ std::vector<Row> Menu::Impl::Rows(int t) {
         btn.set = [](Settings& s, uint32_t v) { s.buttons = Buttons(v); };
         btn.opts = {{uint32_t(Buttons::Xbox), T("Xbox layout", "Distribución Xbox"), ""},
                     {uint32_t(Buttons::Switch), T("Switch layout", "Distribución Switch"), ""}};
-        btn.help = T("Xbox layout: by position, so the game's A is the bottom button. Switch layout: by letter. This menu too.",
-                     "Distribución Xbox: por posición, así la A del juego es el botón de abajo. Switch: por letra. Este menú también.");
+        btn.help = T("Xbox layout: by position, so the game's A is the bottom button. Switch layout: by letter. The icons "
+                     "always show the Switch's button. This menu too.",
+                     "Distribución Xbox: por posición, así la A del juego es el botón de abajo. Switch: por letra. Los iconos "
+                     "siempre muestran el botón de la Switch. Este menú también.");
         rows.push_back(btn);
+
 
         Row vol;
         vol.label = T("Sound volume", "Volumen");
@@ -884,6 +897,18 @@ void Menu::DrawLoading(Canvas& out) {
     m.DrawFancy(out, true);
 }
 
+const art::Font& Menu::Impl::ButtonFont() {
+    const int layout = int(CurrentSettings().buttons);
+    if (buttons_for != layout && art) {
+        const art::Font& game = art->buttons;
+        buttons = game;
+        if (game.tex.w == sm2::button_icons::kWidth && game.tex.h == sm2::button_icons::kHeight)
+            sm2::button_icons::Make(layout, game.tex.px.data(), buttons.tex.px.data());
+        buttons_for = layout;
+    }
+    return buttons;
+}
+
 float Menu::Impl::Prompts(art::Painter& p, const std::vector<std::pair<char, std::string>>& items, float y) {
     const art::Font& f = art->neue;
     const float icon = 0.62f, text = 0.85f, gap = 14;
@@ -891,7 +916,7 @@ float Menu::Impl::Prompts(art::Painter& p, const std::vector<std::pair<char, std
     float total = 0;
     for (auto& [g, w] : items) {
         words.push_back(Up(w, f));
-        total += art::TextWidth(art->buttons, std::string(1, g), icon) + 4 + art::TextWidth(f, words.back(), text) +
+        total += art::TextWidth(ButtonFont(), std::string(1, g), icon) + 4 + art::TextWidth(f, words.back(), text) +
                  (w.empty() ? 0 : gap);
     }
     total -= gap;
@@ -899,12 +924,12 @@ float Menu::Impl::Prompts(art::Painter& p, const std::vector<std::pair<char, std
     for (size_t i = 0; i < items.size(); i++) {
         float x0 = x;
         // the bottom bar's middle is at y 425
-        x += p.Text(art->buttons, x, y - 1, std::string(1, items[i].first), 0xFFFFFFFFu, icon) + 4;
+        x += p.Text(ButtonFont(), x, y - 1, std::string(1, items[i].first), 0xFFFFFFFFu, icon) + 4;
         x += p.Text(f, x, y + 1, words[i], kDim, text) + (words[i].empty() ? 0 : gap);
         // a prompt is a button on the touch screen too
         uint32_t key = items[i].first == kGlyphA ? kConfirm : items[i].first == kGlyphB ? kBack
-                       : items[i].first == kGlyphY ? kSettings : items[i].first == kGlyphR ? kNextTab
-                       : items[i].first == kGlyphL ? kPrevTab : 0;
+                       : items[i].first == kGlyphY ? kSettings : items[i].first == kGlyphShoulderR ? kNextTab
+                       : items[i].first == kGlyphShoulderL ? kPrevTab : 0;
         if (key) hot.push_back({Rect{x0 - 4, y - 6, x - (words[i].empty() ? 0 : gap) + 4, y + 22}, key});
     }
     return x;
@@ -1003,7 +1028,7 @@ void Menu::Impl::DrawFancy(Canvas& out, bool loading) {
     p.TextOutlined(serp, 82, 106, Up(sub, serp), kYellow, kEdge, 0.72f);
 
     const float list_y = 136, help_y = 338;
-    std::vector<std::pair<char, std::string>> prompts = {{kGlyphL, ""}, {kGlyphR, T("Menus", "Menús")}};
+    std::vector<std::pair<char, std::string>> prompts = {{kGlyphShoulderL, ""}, {kGlyphShoulderR, T("Menus", "Menús")}};
     if (tab == kAchievements) {
         auto list = sm2::achievements::List();
         const int visible = 6;

@@ -13,6 +13,7 @@
 #include "core/log.h"
 #include "game/achievements.h"
 #include "game/features.h"
+#include "game/button_icons.h"
 #include "game/hud_style.h"
 #include "game/language.h"
 #include "game/states.h"
@@ -335,8 +336,10 @@ void Build() {
     btn.set = [](Settings& s, uint32_t v) { s.buttons = Buttons(v); };
     btn.choices = {{uint32_t(Buttons::Xbox), "Xbox layout", ""}, {uint32_t(Buttons::Switch), "Switch layout", ""}};
     btn.help = "Xbox layout: by position, as on the Xbox's controller, so the game's A is the bottom button (the "
-               "Switch's B). Switch layout: by letter, so the game's A is the Switch's A, B is B, X is X and Y is Y.";
+               "Switch's B). Switch layout: by letter. Either way the game's button icons show the Switch's button to "
+               "press: ZL and ZR for the triggers, + and - for Start and Back.";
     g_items.push_back(btn);
+
 
     Item hud;
     hud.label = "HUD";
@@ -381,14 +384,14 @@ void Build() {
     cpu.set = [](Settings& s, uint32_t v) { s.cpu_hz = v; };
     cpu.clock = true;
     cpu.module = 0;
-    cpu.choices = {{kClockAuto, "Auto", "The recommended clock for the game: its translated code needs the CPU's speed."},
+    cpu.choices = {{kClockAuto, "Auto", "The recommended clock for the game: a medium overclock."},
                    {0, "Stock (1020 MHz)", "The console's normal clock: busy places can drop under 30 FPS."},
                    {1224000000, "1224 MHz", "A clock some Switch games use: a little more battery use."},
                    {1428000000, "1428 MHz", above},
                    {1581000000, "1581 MHz", above},
                    {1785000000, "1785 MHz", above}};
-    cpu.help = "The game's translated code and the graphics driver run on the CPU. Auto keeps it at 1785 MHz, "
-               "a clock Nintendo uses too, while the game runs.";
+    cpu.help = "The game's translated code and the graphics driver run on the CPU. Auto keeps it at 1581 MHz "
+               "while the game runs.";
     g_items.push_back(cpu);
 
     Item gpu;
@@ -400,15 +403,14 @@ void Build() {
     const char* hot = docked ? "" : "Above Nintendo's handheld limit: more heat and battery drain.";
     const char* more = docked ? "" : "Above the normal handheld clock: more battery use.";
     const char* low = docked ? "Below the normal docked clock: slower graphics." : "";
-    gpu.choices = {{kClockAuto, "Auto", "460.8 MHz at 480p in handheld mode; 768 MHz at 720p and 1080p, and docked."},
+    gpu.choices = {{kClockAuto, "Auto", "614.4 MHz in handheld mode, 768 MHz docked."},
                    {0, docked ? "Stock (768 MHz)" : "Stock (307.2 MHz)", ""},
                    {307200000, "307.2 MHz", low},
                    {384000000, "384 MHz", docked ? low : more},
                    {460800000, "460.8 MHz", docked ? low : more},
                    {614400000, "614.4 MHz", docked ? low : hot},
                    {768000000, "768 MHz", hot}};
-    gpu.help = "The Switch's graphics chip. Auto raises it with the resolution; 460.8 MHz is the highest clock "
-               "Nintendo uses in handheld mode.";
+    gpu.help = "The Switch's graphics chip. 460.8 MHz is the highest clock Nintendo uses in handheld mode.";
     g_items.push_back(gpu);
 
     Item mem;
@@ -417,7 +419,7 @@ void Build() {
     mem.set = [](Settings& s, uint32_t v) { s.mem_hz = v; };
     mem.clock = true;
     mem.module = 2;
-    mem.choices = {{kClockAuto, "Auto", ""},
+    mem.choices = {{kClockAuto, "Auto", "The console's own clock."},
                    {0, docked ? "Stock (1600 MHz)" : "Stock (1331.2 MHz)", ""},
                    {1331200000, "1331.2 MHz", docked ? "Slower memory: a lower frame rate in busy places." : ""},
                    {1600000000, "1600 MHz", docked ? "" : "Above the normal handheld clock: more battery use."}};
@@ -775,8 +777,11 @@ std::string ValueText(const Item& it) {
                                    : std::to_string(it.get(CurrentSettings()));
         if (it.module >= 0 && it.get(CurrentSettings()) == kClockAuto) {
             uint32_t hz[3];
-            ClocksFor(CurrentSettings(), clocks::Docked(), hz[0], hz[1], hz[2]);
-            v = Show("Auto (" + MhzText(hz[it.module]) + ")");
+            const bool docked = clocks::Docked();
+            ClocksFor(CurrentSettings(), docked, hz[0], hz[1], hz[2]);
+            // 0: the console's own clock
+            const uint32_t stock[3] = {1020000000u, docked ? 768000000u : 307200000u, docked ? 1600000000u : 1331200000u};
+            v = Show("Auto (" + MhzText(hz[it.module] ? hz[it.module] : stock[it.module]) + ")");
         }
         return v;
     }
@@ -1034,7 +1039,9 @@ void ApplyPicture(const Settings& s) {
     g_letterbox.store(int(s.letterbox), std::memory_order_relaxed);
     sm2::hud_style::Set(int(s.hud_style));
     g_buttons.store(int(s.buttons), std::memory_order_relaxed);
+    sm2::button_icons::SetLayout(int(s.buttons));
     sm2::SetFunctions(FunctionOn(s, kFnPhotoMode), FunctionOn(s, kFnHudButton), FunctionOn(s, kFnAchievements));
+    sm2::SetControlsPage(FunctionOn(s, kFnControlsPage));
     sm2::SetHudHidden(!s.hud);
 }
 

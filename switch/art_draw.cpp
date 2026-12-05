@@ -228,6 +228,10 @@ std::string Latin1Upper(const std::string& in, const Font* f) {
         else if (n == 3 && i + 2 < in.size()) c = (c & 0x0F) << 12 | (uint8_t(in[i + 1]) & 0x3F) << 6 | (uint8_t(in[i + 2]) & 0x3F);
         else if (n == 4) c = '?';
         i += n;
+        if (c == 0xDF) {
+            out += "SS";  // German's sharp s in capitals
+            continue;
+        }
         if (c >= 'a' && c <= 'z') c -= 32;
         else if (c >= 0xE0 && c <= 0xFE && c != 0xF7) c -= 0x20;
         else if (c == 0x2019 || c == 0x2018) c = '\'';

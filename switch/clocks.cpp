@@ -1,5 +1,5 @@
 // Clock rates offered by the debug menu are only those of Nintendo's own performance configurations (at most
-// 1785 MHz CPU, 768 MHz GPU, 1600 MHz memory). While custom clocks are in use the exit is locked, so that closing
+// 1785 MHz CPU, 768 MHz GPU, 1600 MHz memory; the recommended ones are lower, settings.h). While custom clocks are in use the exit is locked, so that closing
 // the port from the HOME menu first gives the system's clocks back; at the system's clocks it is never locked, so the
 // system can always close the port, even when the game hangs. Adapted from the NFS Most Wanted port's.
 #include "switch/clocks.h"

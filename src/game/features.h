@@ -40,6 +40,16 @@ void SetHudHidden(bool hidden);
 // Spider-Man in play: a level running, not paused, no cutscene, no front-end screen, no photo mode (save states)
 bool InPlay();
 
+// The controls page (Remaster Mode): on the game's pause screen, - opens a page of the controls, the game's and the
+// port's own (its combinations); -, + or the game's B close it, and the game gets nothing while it is open. Turned
+// off on the Remaster page of the menu before the game, - is the game's there again
+void SetControlsPage(bool on);
+bool ControlsPageOn();
+// the game's pause screen is up (a level paused under a frontend screen, not photo mode): the page's hint shows
+bool PauseScreenUp();
+// the page is open
+bool ControlsPageShown();
+
 // photo mode: the game paused under a free camera, without the HUD, with a filter over the picture
 bool PhotoOn();
 // 0 none, 1 black and white, 2 sepia, 3 comic, 4 vintage, 5 noir, 6 vivid

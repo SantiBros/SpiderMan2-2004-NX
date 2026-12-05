@@ -198,11 +198,11 @@ LAUNCHER = {
                                                'Le frequenze della console stessa, come qualsiasi gioco.',
                                                'Os clocks do próprio console, como qualquer jogo.'),
     'Recommended': ('Recommandé', 'Empfohlen', 'Consigliato', 'Recomendado'),
-    '1785 MHz CPU, the GPU the resolution needs, 1600 MHz memory: more heat and battery use.': (
-        'CPU à 1785 MHz, le GPU que demande la résolution, mémoire à 1600 MHz : plus de chaleur et de batterie consommée.',
-        'CPU mit 1785 MHz, die GPU, die die Auflösung braucht, Speicher mit 1600 MHz: mehr Wärme und Akkuverbrauch.',
-        'CPU a 1785 MHz, la GPU che chiede la risoluzione, memoria a 1600 MHz: più calore e consumo di batteria.',
-        'CPU a 1785 MHz, a GPU que a resolução pede, memória a 1600 MHz: mais calor e gasto de bateria.'),
+    "A medium overclock: 1581 MHz CPU, 614.4 MHz GPU (768 docked), the console's memory clock.": (
+        'Un overclocking moyen : CPU à 1581 MHz, GPU à 614,4 MHz (768 sur le dock), la mémoire de la console.',
+        'Mittleres Übertakten: CPU 1581 MHz, GPU 614,4 MHz (768 im Dock), Speicher wie die Konsole.',
+        'Un overclock medio: CPU a 1581 MHz, GPU a 614,4 MHz (768 nel dock), la memoria della console.',
+        'Um overclock médio: CPU a 1581 MHz, GPU a 614,4 MHz (768 no dock), a memória do console.'),
     'Custom': ('Personnalisé', 'Eigene', 'Personalizzato', 'Personalizado'),
     'Each clock below as you choose it.': ('Chaque fréquence ci-dessous comme vous la choisissez.', 'Jeder Takt unten so, wie du ihn wählst.',
                                            'Ogni frequenza qui sotto come la scegli.', 'Cada clock abaixo como você escolher.'),
@@ -218,7 +218,11 @@ LAUNCHER = {
         'Acima do clock do console: mais calor e gasto de bateria.'),
     'CPU clock': ('Fréquence du CPU', 'CPU-Takt', 'Frequenza della CPU', 'Clock da CPU'),
     'Stock (1020 MHz)': ('D\'origine (1020 MHz)', 'Standard (1020 MHz)', 'Di serie (1020 MHz)', 'Padrão (1020 MHz)'),
-    'Auto (1785 MHz)': ('Auto (1785 MHz)', 'Auto (1785 MHz)', 'Auto (1785 MHz)', 'Auto (1785 MHz)'),
+    'Auto (1581 MHz)': (
+        'Auto (1581 MHz)',
+        'Auto (1581 MHz)',
+        'Auto (1581 MHz)',
+        'Auto (1581 MHz)'),
     "The game's translated code and the graphics driver run on the CPU.": (
         'Le code traduit du jeu et le pilote graphique tournent sur le CPU.',
         'Der übersetzte Code des Spiels und der Grafiktreiber laufen auf der CPU.',
@@ -231,11 +235,11 @@ LAUNCHER = {
     'GPU clock': ('Fréquence du GPU', 'GPU-Takt', 'Frequenza della GPU', 'Clock da GPU'),
     'Stock (768 MHz)': ('D\'origine (768 MHz)', 'Standard (768 MHz)', 'Di serie (768 MHz)', 'Padrão (768 MHz)'),
     'Stock (307.2 MHz)': ('D\'origine (307,2 MHz)', 'Standard (307,2 MHz)', 'Di serie (307,2 MHz)', 'Padrão (307,2 MHz)'),
-    '460.8 MHz at 480p in handheld mode; 768 MHz at 720p and 1080p, and docked.': (
-        '460,8 MHz en 480p en mode portable ; 768 MHz en 720p et 1080p, et sur le dock.',
-        '460,8 MHz bei 480p im Handheld-Modus; 768 MHz bei 720p und 1080p und im Dock.',
-        '460,8 MHz a 480p in modalità portatile; 768 MHz a 720p e 1080p, e nel dock.',
-        '460,8 MHz em 480p no modo portátil; 768 MHz em 720p e 1080p, e no dock.'),
+    '614.4 MHz in handheld mode, 768 MHz docked.': (
+        '614,4 MHz en mode portable, 768 MHz sur le dock.',
+        '614,4 MHz im Handheld-Modus, 768 MHz im Dock.',
+        '614,4 MHz in modalità portatile, 768 MHz nel dock.',
+        '614,4 MHz no modo portátil, 768 MHz no dock.'),
     "The Switch's graphics chip.": ('La puce graphique de la Switch.', 'Der Grafikchip der Switch.', 'Il chip grafico della Switch.',
                                     'O chip gráfico do Switch.'),
     'Memory clock': ('Fréquence de la mémoire', 'Speichertakt', 'Frequenza della memoria', 'Clock da memória'),
@@ -283,11 +287,11 @@ LAUNCHER = {
     'Buttons': ('Boutons', 'Tasten', 'Pulsanti', 'Botões'),
     'Xbox layout': ('Disposition Xbox', 'Xbox-Belegung', 'Disposizione Xbox', 'Layout Xbox'),
     'Switch layout': ('Disposition Switch', 'Switch-Belegung', 'Disposizione Switch', 'Layout Switch'),
-    "Xbox layout: by position, so the game's A is the bottom button. Switch layout: by letter. This menu too.": (
-        'Disposition Xbox : par position, le A du jeu est le bouton du bas. Disposition Switch : par lettre. Ce menu aussi.',
-        'Xbox-Belegung: nach Position, das A des Spiels ist die untere Taste. Switch-Belegung: nach Buchstabe. Auch dieses Menü.',
-        'Disposizione Xbox: per posizione, l\'A del gioco è il pulsante in basso. Disposizione Switch: per lettera. Anche questo menu.',
-        'Layout Xbox: por posição, o A do jogo é o botão de baixo. Layout Switch: por letra. Este menu também.'),
+    "Xbox layout: by position, so the game's A is the bottom button. Switch layout: by letter. The icons always show the Switch's button. This menu too.": (
+        'Disposition Xbox : par position, le A du jeu est le bouton du bas. Disposition Switch : par lettre. Les icônes montrent toujours le bouton de la Switch. Ce menu aussi.',
+        'Xbox-Belegung: nach Position, das A des Spiels ist die untere Taste. Switch-Belegung: nach Buchstabe. Die Symbole zeigen immer die Taste der Switch. Auch dieses Menü.',
+        'Disposizione Xbox: per posizione, la A del gioco è il tasto in basso. Disposizione Switch: per lettera. Le icone mostrano sempre il tasto della Switch. Anche questo menu.',
+        'Layout Xbox: por posição, o A do jogo é o botão de baixo. Layout Switch: por letra. Os ícones sempre mostram o botão do Switch. Este menu também.'),
     'Sound volume': ('Volume', 'Lautstärke', 'Volume', 'Volume'),
     "The game's sound, music and voices.": ('Le son, la musique et les voix du jeu.', 'Ton, Musik und Stimmen des Spiels.',
                                             'Il suono, la musica e le voci del gioco.', 'O som, a música e as vozes do jogo.'),
@@ -484,4 +488,24 @@ LAUNCHER = {
         'Desativado: as vozes do idioma do jogo, como no Xbox.'),
     "480p (the Xbox's)": ('480p (celle de la Xbox)', '480p (die der Xbox)', '480p (quella della Xbox)', '480p (a do Xbox)'),
     '1080p (docked)': ('1080p (sur le dock)', '1080p (im Dock)', '1080p (nel dock)', '1080p (no dock)'),
+    'Auto (stock)': (
+        "Auto (d'origine)",
+        'Auto (Standard)',
+        'Auto (di serie)',
+        'Auto (padrão)'),
+    'Controls page': (
+        'Page des commandes',
+        'Steuerungsseite',
+        'Pagina dei comandi',
+        'Página de controles'),
+    "On the game's pause screen, - shows the controls and the port's combinations.": (
+        "Sur l'écran de pause du jeu, - montre les commandes et les combinaisons du portage.",
+        'Auf dem Pausebildschirm des Spiels zeigt - die Steuerung und die Kombinationen der Portierung.',
+        'Nella schermata di pausa del gioco, - mostra i comandi e le combinazioni del port.',
+        'Na tela de pausa do jogo, - mostra os controles e as combinações do port.'),
+    "Off: - is the game's on the pause screen.": (
+        "Désactivé : - est au jeu sur l'écran de pause.",
+        'Aus: - gehört auf dem Pausebildschirm dem Spiel.',
+        'Disattivato: - è del gioco nella schermata di pausa.',
+        'Desativado: - é do jogo na tela de pausa.'),
 }

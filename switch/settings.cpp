@@ -74,7 +74,7 @@ constexpr Named kHudStyles[] = {{"original", uint32_t(HudStyle::Original)},   {"
 constexpr const char* kFunctionKeys[kRemasterFunctions] = {"photo_mode",      "hud_button",      "achievements",
                                                            "hud_styles",      "higher_resolution", "wide_and_sides",
                                                            "letterboxing",    "sharp_upscaling", "crt_filter",
-                                                           "texture_filtering", "other_voices"};
+                                                           "texture_filtering", "other_voices", "controls_page"};
 constexpr Named kMenuLanguages[] = {{"auto", 0}, {"en", 1}, {"de", 3}, {"fr", 4}, {"es", 5}, {"it", 6}, {"pt", 7}};
 const char* KeyOf(const Named* list, size_t n, uint32_t v) {
     for (size_t i = 0; i < n; i++)
@@ -138,9 +138,11 @@ Settings Effective(const Settings& s) {
 }
 
 void ClocksFor(const Settings& s, bool docked, uint32_t& cpu, uint32_t& gpu, uint32_t& mem) {
-    cpu = s.cpu_hz == kClockAuto ? 1785000000u : s.cpu_hz;
-    gpu = s.gpu_hz == kClockAuto ? (docked || s.resolution > 480 ? 768000000u : 460800000u) : s.gpu_hz;
-    mem = s.mem_hz == kClockAuto ? 1600000000u : s.mem_hz;
+    // a medium overclock, as Pepperland's: the CPU at 1581 MHz, the GPU at 614.4 MHz in handheld mode (its docked
+    // clock, 768 MHz, docked), the memory at the console's own clock
+    cpu = s.cpu_hz == kClockAuto ? 1581000000u : s.cpu_hz;
+    gpu = s.gpu_hz == kClockAuto ? (docked ? 768000000u : 614400000u) : s.gpu_hz;
+    mem = s.mem_hz == kClockAuto ? 0u : s.mem_hz;
 }
 Settings& CurrentSettings() { return g_now; }
 const Settings& StartSettings() { return g_start; }
@@ -225,6 +227,7 @@ void LoadSettings() {
             s.deko3d_failed = On(v, false);
         } else if (k == "hud") {
             s.hud = v != "hidden" && v != "off";
+
         } else if (k == "render_thread") {
             s.render_thread = On(v, true);
         } else if (k == "startup_log") {

@@ -3,6 +3,36 @@
 All notable changes to the port. 0.1.0 is the first version played on a Switch; the versions before it were test
 builds.
 
+## [0.5.1]
+
+**The button icons are the Switch's, a controls page on the pause screen, a medium overclock, and OpenGL by default.**
+
+### Added
+- **The game's button icons show the Switch's buttons** (both modes). The font the game draws its prompts with
+  (`I_BUTTON_ICONS`) is found in the game's memory and redrawn from the player's own copy: with the Buttons setting
+  by position (the default) the game's A shows B, B shows A, X shows Y and Y shows X; by letter each its own. The
+  triggers show ZL and ZR, the white and black buttons L and R, Start and Back + and −. The pre-launch menu's
+  prompts show the same.
+- **A controls page** (Remaster Mode): on the game's pause screen a hint shows in the top right corner, and **−**
+  opens a page with the game's controls (with the icons above), the port's combinations (photo mode, the HUD, the
+  port's menu, quitting) and photo mode's, in the menus' six languages; **−**, **+** or B close it. It is a new
+  function on the Remaster page.
+- The log and `logs/crash.txt` name the code, the caller and the stack when libnx, deko3d or Mesa end the port on
+  their own (an error screen such as 2345-0008), and the `.nro` the port was started from.
+
+### Changed
+- **OpenGL draws the game by default; deko3d is experimental.** On a Switch Lite deko3d's first start closed the port
+  in the menu before the game. A `settings.ini` from 0.5.0's first files, with deko3d as their default, starts on
+  OpenGL; deko3d chosen in a menu stays. deko3d no longer ends the port on a GPU error: nothing more goes to it, and
+  in the menu before the game the screen goes to OpenGL at once.
+- **The Recommended overclock is a medium one**, as in the Pepperland port: 1581 MHz CPU, 614.4 MHz GPU in handheld
+  mode (768 MHz docked) and the console's own memory clock (it was 1785 MHz, the GPU by resolution, 1600 MHz).
+
+### Fixed
+- After a switch from deko3d to OpenGL (the new fallback, or the graphics API changed in the menu), the menu's
+  pictures were drawn with the old context's GL objects.
+- German's ß in the game's fonts (the menus' "Schließen").
+
 ## [0.5.0]
 
 **Photo mode, a button for the HUD, achievements, the deko3d renderer, and Original or Remaster at every start.**

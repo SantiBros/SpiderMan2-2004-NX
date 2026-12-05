@@ -51,7 +51,7 @@ TEMPLATES = [
     '%u: empty', '%u: unusable',
 ]
 # what reads the same in every language
-SAME = re.compile(r'^(?:%[.\d]*[uf] MHz|%u / %u|%u: %s|[\d.,]+ ?(?:MHz|%|p)?|HUD|HD|E3|2004 PSP|deko3d|OpenGL|CPU|FPS|Original|Remaster|Auto|English|Español|Français|Deutsch|Italiano|Português|Overclock|1080p|480p|720p)$')
+SAME = re.compile(r'^(?:x[\d.]+|%[.\d]*[uf] MHz|%u / %u|%u: %s|[\d.,]+ ?(?:MHz|%|p)?|HUD|HD|E3|2004 PSP|deko3d|OpenGL|CPU|FPS|Original|Remaster|Auto|English|Español|Français|Deutsch|Italiano|Português|Overclock|1080p|480p|720p)$')
 
 def keys():
     found = {}
@@ -82,6 +82,13 @@ def keys():
         add(text, 'menu')
     for t in TEMPLATES:
         add(t, 'template')
+    # the controls page on the pause screen: every literal but the keys' own (L3, +, the plain font's arrows)
+    src = open(os.path.join(ROOT, 'switch', 'controls_page.cpp')).read()
+    for start, text, end in literal_runs(src):
+        line = src[src.rfind('\n', 0, start) + 1:src.find('\n', start)]
+        if '#include' in line or text in ('L3', 'R3', '+', '/', '- ', ' ', 'A', 'B', 'X', 'Y', 'ZR', 'ZL', 'L', 'R', '-', '- / ', '  ') or text.startswith('\\x'):
+            continue
+        add(text, 'controls page')
     # the update's row and help (Set(state, row, help) and the network's errors)
     src = open(os.path.join(ROOT, 'switch', 'update.cpp')).read()
     for start, text, end in literal_runs(src):

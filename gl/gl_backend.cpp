@@ -3495,9 +3495,9 @@ namespace screen_objects {
 GLuint image_program = 0, image_tex = 0, image_vao = 0;
 GLint image_opts = -1;
 uint32_t image_w = 0, image_h = 0;
-GLuint overlay_program = 0, overlay_vao = 0, overlay_tex[4] = {};
+GLuint overlay_program = 0, overlay_vao = 0, overlay_tex[kOverlaySlots] = {};
 GLint overlay_opts = -1;
-uint32_t overlay_w[4] = {}, overlay_h[4] = {};
+uint32_t overlay_w[kOverlaySlots] = {}, overlay_h[kOverlaySlots] = {};
 }  // namespace screen_objects
 
 void ForgetScreenObjects() {
@@ -3506,7 +3506,7 @@ void ForgetScreenObjects() {
     image_opts = -1;
     image_w = image_h = 0;
     overlay_program = overlay_vao = 0;
-    for (int i = 0; i < 4; ++i) overlay_tex[i] = overlay_w[i] = overlay_h[i] = 0;
+    for (int i = 0; i < kOverlaySlots; ++i) overlay_tex[i] = overlay_w[i] = overlay_h[i] = 0;
     overlay_opts = -1;
 }
 
@@ -3554,11 +3554,11 @@ void DrawImage(const uint32_t* rgba, uint32_t w, uint32_t h, uint32_t screen_w, 
 void DrawOverlay(int slot, const uint32_t* rgba, uint32_t w, uint32_t h, int x, int y, uint32_t screen_w,
                  uint32_t screen_h, bool upload) {
     GLuint &program = screen_objects::overlay_program, &vao = screen_objects::overlay_vao;
-    GLuint(&tex)[4] = screen_objects::overlay_tex;
+    GLuint(&tex)[kOverlaySlots] = screen_objects::overlay_tex;
     GLint& opts = screen_objects::overlay_opts;
-    uint32_t(&tw)[4] = screen_objects::overlay_w;
-    uint32_t(&th)[4] = screen_objects::overlay_h;
-    if (slot < 0 || slot >= 4 || !w || !h) return;
+    uint32_t(&tw)[kOverlaySlots] = screen_objects::overlay_w;
+    uint32_t(&th)[kOverlaySlots] = screen_objects::overlay_h;
+    if (slot < 0 || slot >= kOverlaySlots || !w || !h) return;
     if (!program) {
         program = Link(Compile(GL_VERTEX_SHADER, glsl::kFullScreenVertex), Compile(GL_FRAGMENT_SHADER, kBlitFragment));
         if (!program) return;

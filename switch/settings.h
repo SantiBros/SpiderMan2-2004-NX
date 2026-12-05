@@ -44,6 +44,7 @@ enum RemasterFunction : uint32_t {
     kFnCrtFilter,         // off, none
     kFnTextureFiltering,  // anisotropic; off, the standard
     kFnOtherVoices,       // the Voices setting; off, the voices of the text's language (Auto)
+    kFnControlsPage,      // - on the pause screen shows the controls; off, - is the game's there
     kRemasterFunctions
 };
 constexpr uint32_t kAllRemasterFunctions = (1u << kRemasterFunctions) - 1;
@@ -100,9 +101,9 @@ GameMode CurrentMode();
 Settings Effective(const Settings& s);
 // the settings with the Remaster functions turned off as Original Mode has them, whatever the mode
 Settings WithFunctions(const Settings& s);
-// the clocks the settings ask for now, in Hz (0 the system's): Auto is 1785 MHz CPU, 1600 MHz memory, and a GPU
-// clock for the resolution: 460.8 MHz (Nintendo's handheld top) at 480p in handheld mode, else 768 MHz. The system's
-// own clocks are the default: the port overclocks only when the player chooses it
+// the clocks the settings ask for now, in Hz (0 the system's): Auto, the recommended overclock, is a medium one (as
+// Pepperland's): 1581 MHz CPU, 614.4 MHz GPU in handheld mode (768 MHz, the console's own, docked) and the console's
+// own memory clock. The system's own clocks are the default: the port overclocks only when the player chooses it
 void ClocksFor(const Settings& s, bool docked, uint32_t& cpu_hz, uint32_t& gpu_hz, uint32_t& mem_hz);
 // what the menu shows and changes, and what this run started with
 Settings& CurrentSettings();

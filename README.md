@@ -57,13 +57,21 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
 > long pauses while shaders were built, which 0.3.1 fixes.
 
 > [!TIP]
+> **New in 0.5.1: the button icons are the Switch's, a controls page in the pause menu and a medium overclock.** The game's prompts now show the Switch button to press: with the default layout by position its A
+> shows **B**, the triggers show **ZL** and **ZR**, Start and Back show **+** and **−**. On the pause screen, **−**
+> opens a page with every control, the port's own combinations (photo mode, the HUD, the port's menu) and photo
+> mode's. The Recommended overclock is now a medium one, as in the Pepperland port: CPU at 1581 MHz, GPU at 614.4 MHz, the
+> memory as it is. OpenGL draws the game by default again: deko3d stays as an experimental choice, as its first
+> start closed the port on a Switch Lite. Each of the new things can be turned off on the Remaster page.
+
+> [!TIP]
 > **New in 0.5.0: photo mode, a button for the HUD, 54 achievements and the deko3d renderer.** Hold **−** and press
 > **L3** to stop the game and fly a free camera around the scene, with zoom and six filters (black and white, sepia,
 > comic, vintage, noir, vivid); the Switch's Capture button saves the picture. Hold **−** and press **R3** to hide or
 > show the HUD while you play. The game's 40 awards are now achievements, with 14 more of the port's own, each with a
-> pixel-art icon: a notice pops up as each one unlocks, and the debug menu lists them all. And the port now draws with
-> **deko3d**, the Switch's own graphics API, which asks less of the CPU than OpenGL; if it can't start, the port uses
-> OpenGL by itself. **[Before the game starts](#before-the-game-starts)**, a menu drawn with the game's own art lets
+> pixel-art icon: a notice pops up as each one unlocks, and the debug menu lists them all. And the port can draw with
+> **deko3d**, the Switch's own graphics API, which asks less of the CPU than OpenGL (experimental from 0.5.1, with
+> OpenGL the default). **[Before the game starts](#before-the-game-starts)**, a menu drawn with the game's own art lets
 > you play in **Original Mode** (the game exactly as it was released on the Xbox) or **Remaster Mode** (with all of
 > the above), and choose your game file, the graphics API, the overclock (off unless you turn it on) and the other
 > settings, or look at your achievements.
@@ -294,10 +302,10 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
   translated to C++ ahead of time and compiled for the Switch's ARM processor. The Xbox's kernel,
   Direct3D 8, DirectSound and controller interfaces are rebuilt as native Switch code
   ([how it works](#how-it-works)).
-- **Drawn by the Switch's GPU, with deko3d.** The game's Direct3D 8 drawing goes to the Switch's graphics chip
-  through deko3d, the console's own graphics API: its vertex programs and pixel combiners are translated to shaders
-  and compiled on the console, its textures decoded once and kept, on a render thread beside the game's. OpenGL
-  stays as a backup: if deko3d can't start, or a start on it stops early, the port uses OpenGL by itself.
+- **Drawn by the Switch's GPU.** The game's Direct3D 8 drawing goes to the Switch's graphics chip through OpenGL:
+  its vertex programs and pixel combiners are translated to shaders, its textures decoded once and kept, on a render
+  thread beside the game's. deko3d, the console's own graphics API, is there to try (experimental): if a start on it
+  stops early, the next one uses OpenGL by itself.
 - **At 480p, 720p or 1080p.** Every surface the game draws is made bigger alike, so the whole picture is
   sharper, movies included, with sharper upscaling and anisotropic filtering if you like.
 - **Full screen without stretching.** The game's own hidden 16:9 camera: the wide view shows more of the city at
@@ -348,7 +356,9 @@ If you're enjoying the port, a ⭐ on this repository helps more players find it
   across updates, with a copy in `sdmc:/config/SpiderMan2Xbox/save/` that comes back by itself if the folder is
   ever replaced.
 - **Controls mapped by position**, so the buttons the game shows are where your fingers expect them, or by letter
-  (A is A, B is B) if you prefer the Switch's layout.
+  (A is A, B is B) if you prefer the Switch's layout. Either way the game's button icons show the Switch's button to
+  press (from 0.5.1).
+- **A controls page** (from 0.5.1): on the pause screen, **−** shows every control and the port's combinations.
 - **Updates from inside the port** (from 0.4.0): the debug menu's Update downloads the newest version from GitHub and
   installs it. That is the only time the port uses the internet, and only to reach GitHub.
 
@@ -464,10 +474,10 @@ The settings are pages like the pause menu's: **L** and **R** (or **ZL** and **Z
 | Page | What's on it |
 |---|---|
 | Game file | Every copy of the game the port found, with its format (folder, ISO, XISO, CCI, CSO, split in parts): the ticked one is the one that starts. Files there that can't be used are listed with the reason. |
-| Remaster | Each of Remaster Mode's functions, **On** or **Off**: photo mode, the HUD button, achievements, HUD styles, higher resolution, 16:9 and the 4:3 sides, 16:9 in 4:3, sharp upscaling, the CRT filter, texture filtering and the voices in other languages. One turned off is as in Original Mode while the others stay: photo mode off, **−** and **L3** do nothing; the HUD button off, the HUD is always shown; achievements off, none unlock (the ones you have are kept); higher resolution off, 480p; and so on. Its own settings on the other pages are kept for when it's on again, and are shown as the Xbox has them, locked, while it's off. With photo mode and the HUD button both off, **−** goes straight to the game. |
-| Graphics | The graphics API: deko3d, or OpenGL (the previous one, kept as the backup), or the CPU for tests. Then Remaster Mode's picture: resolution, upscaling, texture filtering. And the frame-rate counter. |
+| Remaster | Each of Remaster Mode's functions, **On** or **Off**: photo mode, the HUD button, achievements, HUD styles, higher resolution, 16:9 and the 4:3 sides, 16:9 in 4:3, sharp upscaling, the CRT filter, texture filtering, the voices in other languages and the controls page. One turned off is as in Original Mode while the others stay: photo mode off, **−** and **L3** do nothing; the HUD button off, the HUD is always shown; achievements off, none unlock (the ones you have are kept); higher resolution off, 480p; and so on. Its own settings on the other pages are kept for when it's on again, and are shown as the Xbox has them, locked, while it's off. With photo mode and the HUD button both off, **−** goes straight to the game. |
+| Graphics | The graphics API: OpenGL (the default), deko3d (experimental: it closed the port at its first start on a Switch Lite) or the CPU for tests. Then Remaster Mode's picture: resolution, upscaling, texture filtering. And the frame-rate counter. |
 | Screen & HUD | Remaster Mode's screen: its shape and sides, the 16:9 picture letterboxed in a 4:3 one, the CRT filter, the HUD and its style. Beside them a preview of the Switch's screen as they show it, drawn with your copy's own art: the sides as the renderer draws them, the picture letterboxed or across the screen, the scanlines, the TV's tube; on the HUD rows the HUD's corner close up, in the chosen style. |
-| Performance | The overclock: **Off** (the console's own clocks, the default), **Recommended** (1785 MHz CPU, the GPU clock the resolution needs, 1600 MHz memory) or **Custom**, each clock on its own. It works the same with deko3d, OpenGL and the CPU renderer. And the render thread. |
+| Performance | The overclock: **Off** (the console's own clocks, the default), **Recommended** (a medium overclock: 1581 MHz CPU, 614.4 MHz GPU, 768 MHz docked, the console's memory clock) or **Custom**, each clock on its own. It works the same with deko3d, OpenGL and the CPU renderer. And the render thread. |
 | Achievements | All 54 with their icons, the day each was unlocked or how far along it is. They unlock as you play in Remaster Mode. |
 | Options | Language, the port's menus' language, voices, vibration, buttons, sound volume, start-up log, and the recommended settings back. |
 
@@ -479,8 +489,9 @@ font.
 
 ## Controls
 
-The game shows the Xbox controller's buttons. They are mapped by **position**, so the button the game
-asks for is where it is on the Xbox controller:
+The buttons are mapped by **position**, so the button the game asks for is where it is on the Xbox controller,
+and from 0.5.1 the game's button icons show the Switch's button to press (its A shows **B**, its triggers **ZL** and
+**ZR**, its Start and Back **+** and **−**):
 
 | Xbox | Switch | | Xbox | Switch |
 |---|---|---|---|---|
@@ -489,8 +500,12 @@ asks for is where it is on the Xbox controller:
 | X (left) | **Y** | | Start / Back | **+** / **−** |
 | Y (top) | **X** | | Sticks, D-pad | the same |
 
-Prefer the Switch's letters? The [debug menu](#debug-menu)'s **Buttons** setting has a **Switch layout**: the
-game's A is the Switch's A, B is B, X is X and Y is Y.
+Prefer the Switch's letters? The **Buttons** setting (the menu before the game's Options page, or the
+[debug menu](#debug-menu)) has a **Switch layout**: the game's A is the Switch's A, B is B, X is X and Y is Y, and
+the icons follow.
+
+In Remaster Mode, **−** on the pause screen opens a page with all of this: the game's controls, the port's
+combinations and photo mode's; **−**, **+** or **B** close it.
 
 Hold **−** and press **R3** (click the right stick) to hide or show the HUD; hold **−** and press **L3** for
 [photo mode](#photo-mode). A quick press of **−** alone still reaches the game.
@@ -499,10 +514,10 @@ Hold **+ and −** together for one second to quit. Hold **ZL + ZR** and press *
 [debug menu](#debug-menu).
 
 To find where a problem comes from, hold one of these while the port starts: **L** turns the sound off,
-**ZL** draws with OpenGL instead of deko3d, **R** uses the old CPU renderer (a still picture every few seconds,
+**ZL** draws with OpenGL when deko3d is chosen, **R** uses the old CPU renderer (a still picture every few seconds,
 without the graphics chip), **ZR** keeps the graphics work on the game's own thread (no render thread). They last
-for that start only. If the picture looks wrong with deko3d, start once holding **ZL** and set the debug menu's
-**Renderer** to OpenGL (and please [tell us](#help-wanted-testers)).
+for that start only. If you try deko3d and the picture looks wrong, start once holding **ZL** and set **Renderer**
+back to OpenGL (and please [tell us](#help-wanted-testers)).
 
 ## Photo mode
 
@@ -590,16 +605,16 @@ game gets no input (press **+** first if you want the game paused). Changes are 
 | Upscaling | Smooth, Sharp | How the movies and the picture are enlarged: Sharp keeps more detail (Catmull-Rom), Smooth is the softer look of a TV. |
 | CRT filter | Off, Light, Strong | The picture as on an old CRT television, with any Screen choice: scanlines, the screen's red, green and blue stripes, a soft glow on bright parts and darker edges; Strong also curves the glass. |
 | Texture filtering | Standard, Anisotropic 4x, 8x, 16x | Streets and building fronts seen at a slant stay sharp in the distance. Much more work for the graphics chip in the city: if the frame rate drops, go back to Standard. |
-| Buttons | Xbox layout, Switch layout | Xbox layout maps the buttons by position, as on the Xbox's controller (the game's A is the bottom button, the Switch's B). Switch layout maps them by letter: the game's A is the Switch's A, B is B, X is X, Y is Y. |
+| Buttons | Xbox layout, Switch layout | Xbox layout maps the buttons by position, as on the Xbox's controller (the game's A is the bottom button, the Switch's B). Switch layout maps them by letter: the game's A is the Switch's A, B is B, X is X, Y is Y. Either way the game's button icons show the Switch's button. |
 | HUD | Shown, Hidden | The game's HUD in play: health, the map, the prompts and the game's messages. **−** + **R3** changes it while you play. |
 | HUD style | Original, 2002 Game, 2002 Style, 2004 PSP, 2004 PSP Style, E3, HD, HD alternative colour | The HUD's look, at once: see [HUD styles](#hud-styles). |
 | Vibration | Off, Low, Medium, High | The game's rumble on Joy-Con or a Pro Controller (the Switch Lite has no rumble of its own). A rumble the game leaves on stops after 2 seconds, and none runs while the menu is open or in the HOME menu. |
-| CPU clock | Auto (1785 MHz), Stock (1020 MHz), 1224, 1428, 1581, 1785 MHz | The game's translated code and the graphics driver run on the CPU. Stock, the console's own, unless you choose another; Auto keeps it at 1785 MHz while the game runs. |
-| GPU clock | Auto, Stock, 307.2, 384, 460.8, 614.4, 768 MHz | The graphics chip. Auto is 460.8 MHz (the highest Nintendo uses in handheld mode) at 480p in handheld mode, 768 MHz at 720p and docked. |
-| Memory clock | Auto (1600 MHz), Stock, 1331.2, 1600 MHz | 1600 MHz is the docked memory clock; Nintendo uses it in handheld mode too. |
+| CPU clock | Auto (1581 MHz), Stock (1020 MHz), 1224, 1428, 1581, 1785 MHz | The game's translated code and the graphics driver run on the CPU. Stock, the console's own, unless you choose another; Auto, the recommended overclock, keeps it at 1581 MHz while the game runs. |
+| GPU clock | Auto, Stock, 307.2, 384, 460.8, 614.4, 768 MHz | The graphics chip. Auto is 614.4 MHz in handheld mode (460.8 MHz is the highest Nintendo uses there) and 768 MHz docked. |
+| Memory clock | Auto (the console's), Stock, 1331.2, 1600 MHz | 1600 MHz is the docked memory clock; Nintendo uses it in handheld mode too. Auto leaves the console's own. |
 | Frame-rate counter | Off, FPS, Full | In the top left corner. Full adds the time of a frame, the draw calls, the clocks and the memory. |
 | Sound volume | 100% to 25%, Off | The game's sound, before the console's own volume. |
-| Renderer | deko3d, OpenGL, CPU | deko3d is the Switch's own graphics API, with less work for the CPU than OpenGL. If a start on it stops in its first minute (a crash or a freeze), the next start uses OpenGL until you choose deko3d again. OpenGL is the renderer of 0.4.1 and before; CPU is many times slower, only to tell whether a fault in the picture comes from the GPU. From the next start. |
+| Renderer | OpenGL, deko3d, CPU | OpenGL, the default, is the renderer of 0.4.1 and before. deko3d is the Switch's own graphics API, with less work for the CPU, and experimental: on a Switch Lite its first start closed the port. If a start on it stops in its first minute (a crash or a freeze), the next start uses OpenGL until you choose deko3d again. CPU is many times slower, only to tell whether a fault in the picture comes from the GPU. From the next start. |
 | Render thread | On, Off | The graphics work on a core of their own (the sound has a third). From the next start. |
 | Start-up log | Off, On | The newest log lines on the start screen while the game loads, for a photo when it doesn't start. From the next start. |
 | State slot | 1 to 5 | The save state slot, with the day and time it was saved; its help says the story's chapter. |
@@ -614,10 +629,10 @@ The clocks only offer rates Nintendo's own performance profiles use. The console
 while the port is in the HOME menu and when it closes, and the port puts yours back after docking or sleep.
 "Restore recommended settings" puts everything back to the defaults (the console's language, Auto voices, 480p, 4:3 with
 black sides, smooth upscaling, standard filtering, medium vibration, the Xbox button layout, the HUD shown, the console's
-own clocks, no counter, full volume, deko3d on its own thread, the original HUD, no letterbox); the menus' language,
+own clocks, no counter, full volume, OpenGL on its own thread, the original HUD, no letterbox); the menus' language,
 the mode, the game file and the state slot stay. The picture settings, the clocks and the vibration change at once, while you play. The
 port doesn't overclock unless you choose it: Auto clocks (the menu before the game calls them the Recommended
-overclock) give the game more speed for more heat and battery.
+overclock, a medium one from 0.5.1: CPU 1581 MHz, GPU 614.4 MHz) give the game more speed for more heat and battery.
 
 ## Status
 
@@ -630,7 +645,8 @@ overclock) give the game more speed for more heat and battery.
 | Reading your copy: disc images and files | ✅ All formats checked byte for byte against the extracted files, on PC and ARM |
 | Playing on a Switch | ✅ Played on a Switch Lite, in handheld mode |
 | Speed | 🧪 0.1.0 played smoothly on a Switch Lite at 480p; 0.2.0 and 0.2.1 were reported slow, above all in 16:9, where their logs show the game waiting for the SD card. 0.2.2 removes 16:9's writes to the card and 0.2.3 takes every write to the card off the game's threads (Auto clocks, a lighter 16:9 and render scale came in 0.2.1); in 4:3 at 720p a tester's 0.2.1 held 30 frames a second. 0.3.0 was reported much slower: its log shows 28–30 frames a second between long pauses while shaders were built, after its shader list was thrown away; 0.3.1 keeps the list and drops a per-frame GPU measurement: to be confirmed on a console |
-| Picture | 🧪 New in 0.5.0: deko3d, the Switch's own graphics API, with OpenGL as an automatic backup. Every shader the game uses compiles for deko3d on a computer; not yet tried on a console. OpenGL (0.4.1's renderer, still in the debug menu): ✅ every frame |
+| Picture | ✅ OpenGL, the default: every frame, on a Switch Lite too. 🧪 deko3d (experimental, chosen in the menus): its first start closed the port on a Switch Lite; the next start goes back to OpenGL by itself |
+| Button icons, controls page | 🧪 New in 0.5.1: tried on a computer with the US game; not yet on a console |
 | Photo mode, HUD button, achievements | 🧪 New in 0.5.0: tried on a computer with the US game; not yet on a console |
 | HUD styles, 16:9 in 4:3, the new 4:3 sides, save states, the menus' six languages, the Remaster page's switches | 🧪 New in 0.5.0: tried on a computer with the US game (each HUD style in the city, a state saved and loaded on a rooftop, the switches turned off mid-game); not yet on a console |
 | 720p, 1080p, 16:9 | 🧪 New in 0.2.0, lighter in 0.2.1, the 16:9 map right in 0.3.0, the minimap, the cutscenes and the close view in 0.4.0; how fast they run on a console is to be measured |
@@ -666,7 +682,7 @@ Reports in English or Spanish help most, with the `logs` folder:
 
 | What | How to help |
 |---|---|
-| ⚡ **deko3d** (new in 0.5.0) | Does the picture look right, and is it faster than OpenGL (the debug menu's counter, in the same place with each **Renderer**)? If it shows nothing or looks wrong, start holding **ZL** (OpenGL) and send the `logs` folder. |
+| ⚡ **deko3d** (experimental) | Choose it on the Graphics page: does it start, does the picture look right, and is it faster than OpenGL (the debug menu's counter, in the same place with each **Renderer**)? If it closes or looks wrong, the next start goes back to OpenGL by itself: send the `logs` folder, with `logs/crash.txt` if there is one. |
 | 📸 **Photo mode, HUD, achievements** (new in 0.5.0) | Does − + L3 stop the game with the free camera, and does + bring it back? Do the achievements unlock when the game gives its awards? |
 | 📺 **Docked** | Play with the console in the dock, on a TV, and tell how it runs (the debug menu's counter shows the frame rate). |
 | 🖼️ **720p, 1080p, 16:9** | Try the new resolutions and screen shapes, the 16:9 close view too: the frame rate in a busy street, and anything that looks out of place (a HUD piece or a marker off where it should be in 16:9). |
@@ -775,8 +791,9 @@ measured yet.
 
 From 0.5.0 the port doesn't overclock unless you choose it: the console's own clocks are the default, as with any
 game. 0.4.1 and before raised them by themselves (Auto), and a `settings.ini` from them is read with the console's
-clocks too. For 0.4's speed, open **Performance** in the menu before the game and set **Overclock** to
-**Recommended** (or set the debug menu's clocks to Auto): more heat and battery use.
+clocks too. For more speed, open **Performance** in the menu before the game and set **Overclock** to
+**Recommended**, a medium overclock from 0.5.1 (CPU 1581 MHz, GPU 614.4 MHz), or **Custom** with the CPU at 1785 MHz
+as 0.4 had it: more heat and battery use.
 </details>
 
 <details>
@@ -861,10 +878,10 @@ The game is the x86 program `default.xbe`, made for the Xbox's Pentium III and i
    timers, files (the disc's or the disc image's), Direct3D 8 with its push buffers and vertex programs,
    DirectSound and the controllers, as native code.
 3. **Fits the Xbox's 4 GB address space** into the memory a Switch homebrew program can have, in 256 MB slices.
-4. **Draws** the game's Direct3D commands on the Switch's GPU with deko3d, the console's own graphics API: the
-   vertex programs and pixel combiners become GLSL shaders, compiled for the GPU on the console by
-   [libuam](https://github.com/averne/libuam), and the textures are decoded from the game's memory once. OpenGL
-   (Mesa's driver, from devkitPro) is the backup.
+4. **Draws** the game's Direct3D commands on the Switch's GPU with OpenGL (Mesa's driver, from devkitPro): the
+   vertex programs and pixel combiners become GLSL shaders, and the textures are decoded from the game's memory once.
+   deko3d, the console's own graphics API, can draw them too (experimental), the shaders compiled on the console by
+   [libuam](https://github.com/averne/libuam).
 
 More in [docs/TECHNICAL.md](docs/TECHNICAL.md): the recompiler, the Switch layer, the disc image formats, the
 development tools and the source layout.

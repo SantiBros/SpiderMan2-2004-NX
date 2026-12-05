@@ -71,6 +71,9 @@ public:
 // null when GL can't be set up (no context, missing functions, GL older than 4.3)
 std::unique_ptr<gpu::Backend> CreateBackend(Host* host);
 
+// the overlays' slots (switch/screen.h's layers)
+constexpr int kOverlaySlots = 5;
+
 // a w x h RGBA8 image (red in the low byte, top row first) over the whole bound framebuffer; for the platform's own
 // screens. upload false draws the image of the last call again. Made on first use, on the GL thread.
 void DrawImage(const uint32_t* rgba, uint32_t w, uint32_t h, uint32_t screen_w, uint32_t screen_h, bool upload = true);

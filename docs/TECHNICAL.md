@@ -166,7 +166,7 @@ Two backends take the draws:
   changes since that list's shader generator as text replaced in its programs. The list is named by the shader
   generator's version only (`sm2nx glsl list 2, shaders N`): the GLSL is the same whatever the driver, so a port
   built with another Mesa keeps it.
-- **deko3d** (from 0.5.0, the Switch's default): the GPU renderer as it is, its GL calls answered by
+- **deko3d** (from 0.5.0; experimental, chosen in the menus: OpenGL is the default): the GPU renderer as it is, its GL calls answered by
   [`gl/dk_gl.cpp`](../gl/dk_gl.cpp), the subset of OpenGL 4.6 it uses written on deko3d, the Switch's own graphics
   API, instead of going through Mesa. Buffers, textures and shader code live in a few heaps of deko3d memory
   (first fit, aligned for the GPU); commands go into command memory in batches, each fenced, with what a batch still
@@ -186,12 +186,19 @@ Two backends take the draws:
   checks on a PC, with a host build of libuam, that every program of a shader list and the renderer's own passes
   compile.
 
-  OpenGL stays as the backup: [`switch/screen.cpp`](../switch/screen.cpp) tries deko3d first and EGL with Mesa
-  when it doesn't start; the renderer's first frame falls back the same way (`GlFallBackToOpenGl`). A start on
+  OpenGL is the default (`settings=4`; a `settings.ini` of 0.5.0's first files, `settings=3`, with deko3d, its
+  default then, starts on OpenGL) and the backup: with deko3d chosen, [`switch/screen.cpp`](../switch/screen.cpp)
+  tries it first and EGL with Mesa when it doesn't start; the renderer's first frame falls back the same way (`GlFallBackToOpenGl`). A start on
   deko3d writes `cache/deko3d.check`, removed after a minute of the game's picture or at a clean quit: found at the
   next start, it means that start stopped early (a crash, a hang, closed from HOME), so the settings remember
   deko3d failed and OpenGL draws until deko3d is chosen again in the debug menu; a GPU error reported at quit does
-  the same.
+  the same. The check is written as soon as the screen opens, so a start that stops in the menu before the game
+  counts too. deko3d's release library ends the program on a GPU error at the next submit, flush, acquire or
+  present (`diagAbortWithResult`, 2359-xxxx), so `dk_gl.cpp` checks `dkQueueIsInErrorState()` first and sends
+  nothing more; in the menu before the game the screen then goes to OpenGL at once. The ends libnx, deko3d and Mesa
+  make on their own (libnx's weak `diagAbortWithResult`, replaced, and `fatalThrow`, wrapped with
+  `--wrap=fatalThrow`) write the code, the caller and the stack's return addresses to the log and `logs/crash.txt`
+  before ending as before.
 - The CPU **reference renderer** ([`sdk/harness/reference_renderer.cpp`](../sdk/harness/reference_renderer.cpp)),
   which draws into guest memory in software, register combiners and vertex programs included. It is exact enough
   to compare against and slow (seconds per city frame). The test build uses it, and the Switch falls back to it
@@ -207,12 +214,12 @@ Two backends take the draws:
 | `main.cpp` | Checks the launch mode (title takeover), loads `settings.ini`, reads the console's language, finds the game (`kernel/game_source`), shows the pre-launch menu, asks before a different release, mounts the disc image, boots the game in the mode chosen, and keeps the applet alive, running the debug menu. Until the game draws, the menu's first page says "Loading..." (or, with the start-up log on, the newest log lines show). Quitting (+ and −) takes no lock the game could hold. |
 | `launcher.cpp`, `launcher_run.cpp` | The pre-launch menu, at every start before the boot: Original or Remaster Mode, the copy to play, each Remaster function on or off, the graphics API, the clocks, the achievements and the other settings (the debug menu's, in the same `CurrentSettings()`, saved as they change). Drawn on the CPU into a 1280×720 picture (`sw::Picture`, shown in place of the text screen in every screen mode): the 4:3 page at 1.5 times the game's 640×480, its background (the panel's quads) drawn once at twice that on three cores and halved for smooth edges, the sides the front end's picture blurred; the words, icons and highlights over it at each change. A graphics API changed there re-creates the window's renderer (`sw::Reinit`) before the boot. |
 | `game_art.cpp`, `art_draw.cpp` | The game's menu art, read from the player's copy (a folder or a disc image) when the port starts, and drawn on the CPU (below). |
-| `screen.cpp` | The 1280×720 window. With deko3d (the default): `gl/dk_gl.cpp`'s context on the window, OpenGL's calls going to deko3d; with GL: an EGL window surface and an OpenGL 4.3 core context; the main thread draws the text screens (libnx's console font, as an image) until the renderer takes the context, then the renderer puts the status text over the frames until the game draws its own picture. Without: libnx's framebuffer, presented by the main thread, with the reference renderer's frames scaled to the screen's height. Four overlay layers (the frame-rate counter, the debug menu, the notices and photo mode's bar), RGBA pictures the main thread draws on the CPU, are blended over every frame: by the renderer's thread with `glr::DrawOverlay` after the frame, or into the framebuffer. |
+| `screen.cpp` | The 1280×720 window. With deko3d (chosen in the menus): `gl/dk_gl.cpp`'s context on the window, OpenGL's calls going to deko3d; with GL: an EGL window surface and an OpenGL 4.3 core context; the main thread draws the text screens (libnx's console font, as an image) until the renderer takes the context, then the renderer puts the status text over the frames until the game draws its own picture. Without: libnx's framebuffer, presented by the main thread, with the reference renderer's frames scaled to the screen's height. Four overlay layers (the frame-rate counter, the debug menu, the notices and photo mode's bar), RGBA pictures the main thread draws on the CPU, are blended over every frame: by the renderer's thread with `glr::DrawOverlay` after the frame, or into the framebuffer. |
 | `notices.cpp` | The notices at the top of the screen (an achievement unlocked, with its icon; the HUD hidden or shown; photo mode refused) one after another, waiting while the debug menu is open, and photo mode's bar with its controls and filter, in the game's text language. The HUD's choice is saved in `settings.ini` as it changes. |
 | `icons.cpp` | The achievements' 16×16 icons (`achievement_icons.h`, made by [`tools/art/achievement_icons.py`](../tools/art/achievement_icons.py)) drawn on a tile, in colour or grey. |
 | `menu.cpp` | The debug menu (ZL + ZR + −): its own pad state on the main thread, so it works whatever the game does; the game's controller reads nothing while it is open, nor the − of the combination, nor the buttons that closed it until they are let go. The touch screen picks rows and steps values. The frame-rate counter is counted from the frames presented, every half second. Its Achievements row shows the list in the panel's place. |
 | `settings.cpp` | `settings.ini` beside the `.nro`: language, voices, resolution, screen, upscaling, texture filtering, vibration, buttons, clocks, counter, volume, renderer, render thread, start-up log, the HUD, whether deko3d failed; written whole (a new file, then renamed) at every change. The buttons held at start override it for that start. The picture settings reach the renderer's thread and the game's through atomics (`state.h`) and change in play. |
-| `clocks.cpp` | CPU, GPU and memory clocks through `clkrst` (`pcv` before 8.0.0), as the NFS Most Wanted port does: only the rates of Nintendo's performance configurations, the configuration's own clocks found through `apm:sys`, put back twice a second after the system resets them (docking, sleep, performance mode changes), given back while out of focus (the focus mode notifies the port of the HOME menu) and at exit; while custom clocks are in use the exit is locked so that closing from HOME first restores them. |
+| `clocks.cpp` | CPU, GPU and memory clocks through `clkrst` (`pcv` before 8.0.0), as the NFS Most Wanted port does: only the rates of Nintendo's performance configurations, the configuration's own clocks found through `apm:sys`, put back twice a second after the system resets them (docking, sleep, performance mode changes), given back while out of focus (the focus mode notifies the port of the HOME menu) and at exit; while custom clocks are in use the exit is locked so that closing from HOME first restores them. The menus' Recommended overclock (each clock on Auto, `sw::ClocksFor`) is a medium one, as Pepperland's: 1581 MHz CPU, 614.4 MHz GPU in handheld mode (768 MHz, the console's own, docked) and the console's own memory clock. |
 | `backend.cpp` | The GPU renderer's host (the window, the context, the swap), falling back to the reference renderer when GL doesn't start; the reference renderer paced for the Switch (60 frames a second, a frame drawn when as long as the last drawing has passed, at least half a second). Held at start: R the reference renderer, ZR the GPU renderer on the game's thread (no render thread). |
 | `audio.cpp` | audout at 48 kHz, four 20 ms buffers filled by DirectSound's mixer, at the settings' volume; L at start turns it off. |
 | `input.cpp` | The Xbox controller from the Switch's, mapped by position; nothing while the debug menu has it. |
@@ -448,6 +455,28 @@ the game's code with), both on the game's thread.
   writes every style as a picture. The test builds take `XBE_HUD_STYLE=n`, or `XBE_HUD_STYLE_CYCLE=frames`, or a
   file `hud_style` holding a style's number (and the GL test build a file `sides` holding 0 to 9, as `XBE_SIDES`), for
   the README's pictures.
+- **The button icons as the Switch's** ([`src/game/button_icons.cpp`](../src/game/button_icons.cpp), from the pad
+  hook, both modes). The game draws its prompts with the font `I_BUTTON_ICONS`: a 256x64 DXT3 picture (the same in
+  the US and European releases) of 26x26 glyphs at fixed places (its `.fdf`): `!` the right trigger, `"` A, `#` X,
+  `$` Y, `%` B, `&` the left trigger, `'` white, `(` black, `-` Start, `1` Back, and the D-pad's arrows. Its blocks
+  are found in the game's memory as the HUD's texture is (a 2 MB slice a frame, 8 bytes of an A block every 16, an
+  FNV-1a hash of the 16 KB), decoded, and redrawn as the Switch button that does each with the port's controls: by
+  position (the Buttons setting's default) A shows B, B shows A, X shows Y and Y shows X; by letter each its own; the
+  triggers' pills get ZL and ZR (their letter's place filled with the pill's colour, two 6x10 letters in its colour),
+  the white and black buttons the L and R pills, Start and Back a + and a - on their round button (its middle filled
+  with its own grey). The blocks the change leaves alone keep the game's bytes; the rest are encoded again
+  (`hud_style::EncodeDxt3`) and `gpu::MarkDataDirty` uploads them. A block the icons always change is compared
+  every half second, so a reload gets them again. The layout comes from `menu::ApplyPicture()`
+  (`button_icons::SetLayout`); the pre-launch menu and the controls page make their copy of the font's picture with
+  the same `button_icons::Make()`.
+- **The controls page** (Remaster Mode; [`switch/controls_page.cpp`](../switch/controls_page.cpp), its input in
+  `features.cpp`). The pause screen is the game paused (`+0x1F2`) with its interface up (`+0x1EE`) under a frontend
+  screen (`[0x004F6AE0]+0x18` not below 0), not photo mode. While it is up a hint (- Controls) shows in the top right
+  corner, and **−** opens a page over it (overlay layer 4): the game's controls with the button icons above, the
+  port's combinations and photo mode's; **−**, **+** or the game's B close it. The pad hook gives the game nothing
+  while it is open, and nothing after it until every button is let go. The page is drawn with the game's fonts,
+  kept from the pre-launch menu's art, in the menus' language. It is a Remaster function (`remaster_controls_page`;
+  off, − is the game's on the pause screen); the test builds take 8 in `XBE_REMASTER_OFF` for it.
 - **Save states** ([`src/game/states.cpp`](../src/game/states.cpp), from the render hook, both modes). Spider-Man is
   the game's `HERO` entity (`[0x00601DEC]`, vtable `0x00467BF0`, its name at +0x10); its po, the matrix of rows right,
   up, forward and position at `[+0x0C]`, moves with him and his skeleton, the camera and the collision follow it. A

@@ -36,6 +36,7 @@
 #include "kernel/kernel.h"
 #include "switch/clocks.h"
 #include "switch/folders.h"
+#include "switch/controls_page.h"
 #include "switch/game_art.h"
 #include "switch/launcher.h"
 #include "switch/port_text.h"
@@ -310,6 +311,8 @@ int main(int argc, char** argv) {
         }
         chosen = std::min(menu.CopyIndex(), search.copies.size() - 1);
         mode = menu.Mode();
+        // the controls page on the game's pause screen draws with the game's fonts: kept as the art goes
+        if (have_art && mode == sw::GameMode::Remaster) sw::controls_page::Keep(art);
         // a graphics API changed in the menu: the screen drawn with it from now on (held ZL keeps OpenGL otherwise)
         sw::Renderer wanted = sw::CurrentSettings().renderer;
         if (wanted == sw::Renderer::Deko3d && sw::CurrentSettings().deko3d_failed) wanted = sw::Renderer::OpenGl;
@@ -423,6 +426,7 @@ int main(int argc, char** argv) {
         svcSleepThread(16'000'000);
         sw::menu::Update();
         sw::notices::Update();
+        sw::controls_page::Update();
         uint64_t now = armTicksToNs(armGetSystemTick());
         if (settings.startup_log && !sw::ShowingGame() && now - last_text > 250'000'000ull) {
             std::string recent;

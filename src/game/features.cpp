@@ -29,6 +29,7 @@
 #include "core/log.h"
 #include "cpu/x86_ops.h"
 #include "game/achievements.h"
+#include "game/button_icons.h"
 #include "game/hud_style.h"
 #include "game/states.h"
 #include "kernel/kernel.h"
@@ -84,7 +85,9 @@ std::atomic<bool> g_remaster{true};
 }();
 #endif
 // the Remaster functions here (SetFunctions)
-std::atomic<bool> g_photo_ok{true}, g_hud_ok{true}, g_achievements_ok{true};
+std::atomic<bool> g_photo_ok{true}, g_hud_ok{true}, g_achievements_ok{true}, g_controls_ok{true};
+// the pause screen up, the controls page open (the pad's, for the screen's drawing)
+std::atomic<bool> g_pause_up{false}, g_controls{false};
 std::atomic<bool> g_hud_hidden{false};
 std::atomic<bool> g_photo{false};
 std::atomic<int> g_filter{0};
@@ -182,8 +185,11 @@ void DebugDump() {
 }
 
 // the Remaster functions turned off as the settings do: XBE_REMASTER_OFF at start, or a file "functions" holding the
-// number (1 photo mode, 2 the HUD button, 4 achievements, added up), read and removed
-void SetFunctionsOff(int off) { SetFunctions(!(off & 1), !(off & 2), !(off & 4)); }
+// number (1 photo mode, 2 the HUD button, 4 achievements, 8 the controls page, added up), read and removed
+void SetFunctionsOff(int off) {
+    SetFunctions(!(off & 1), !(off & 2), !(off & 4));
+    SetControlsPage(!(off & 8));
+}
 void DebugFunctions() {
     static bool started = false;
     if (!started) {
@@ -266,6 +272,24 @@ bool CanPause() {
 }  // namespace
 
 bool InPlay() { return CanPause() && !g_photo.load(); }
+
+namespace {
+// the game's pause screen: the level paused (its interface up) under a frontend screen, not photo mode's pause
+bool PauseScreen() {
+    if (g_photo.load() || !Readable(kGameObj)) return false;
+    uint32_t game = kernel::R32(kGameObj);
+    if (!Readable(game) || !R8(game + kPaused) || !R8(game + kInterfaceOn)) return false;
+    uint32_t fe = kernel::R32(kFrontend);
+    return Readable(fe) && int32_t(kernel::R32(fe + 0x18)) >= 0;
+}
+}  // namespace
+
+void SetControlsPage(bool on) {
+    if (g_controls_ok.exchange(on) != on) LOGI("features: the controls page %s", on ? "on" : "off");
+}
+bool ControlsPageOn() { return g_controls_ok.load(std::memory_order_relaxed); }
+bool PauseScreenUp() { return g_pause_up.load(std::memory_order_relaxed); }
+bool ControlsPageShown() { return g_controls.load(std::memory_order_relaxed); }
 
 namespace {
 
@@ -398,7 +422,9 @@ void PhotoFrame(X86Context& ctx) {
 }  // namespace
 
 void Pad(int port, input::Pad& pad) {
-    // Original Mode: the game gets the pad as it is pressed, and nothing of the port's runs
+    // in both modes: the button icons as the Switch's buttons (the controls are the Switch's in both)
+    if (port == 0) button_icons::Tick();
+    // Original Mode: the game gets the pad as it is pressed, and nothing else of the port's runs
     if (port != 0 || !g_remaster.load(std::memory_order_relaxed)) return;
 #if !defined(__SWITCH__)
     DebugDump();
@@ -410,6 +436,40 @@ void Pad(int port, input::Pad& pad) {
     const uint64_t now = NowMs();
     const uint16_t b = pad.buttons, pressed = b & ~g_prev;
     g_prev = b;
+
+    // the controls page, on the game's pause screen: - opens it; -, + or the game's B close it. Nothing reaches the
+    // game while it is open, nor after it until every button is let go
+    const bool pause_up = g_controls_ok.load(std::memory_order_relaxed) && PauseScreen();
+    if (pause_up != g_pause_up.load()) {
+        g_pause_up = pause_up;
+        LOGI("features: the pause screen %s", pause_up ? "up" : "down");
+    }
+    static bool b_was = false;
+    const bool b_now = pad.analog[1] > 30, b_pressed = b_now && !b_was;
+    b_was = b_now;
+    if (g_controls.load()) {
+        if (!pause_up || (pressed & (kBack | kStart)) || b_pressed) {
+            g_controls = false;
+            g_block = true;
+            // a - that closed it, still held: not a press for the game when let go
+            g_back_down = (b & kBack) != 0;
+            g_back_used = true;
+            LOGI("features: the controls page closed");
+        }
+        input::Pad none;
+        none.connected = pad.connected;
+        pad = none;
+        return;
+    }
+    if (pause_up && (pressed & kBack)) {
+        g_controls = true;
+        g_back_down = false;
+        LOGI("features: the controls page opened");
+        input::Pad none;
+        none.connected = pad.connected;
+        pad = none;
+        return;
+    }
 
     // - held: R3 hides or shows the HUD, L3 opens or closes photo mode. A - pressed alone reaches the game when it
     // is let go (a short press), as the game gets nothing of - while it is held. With both turned off, - is the

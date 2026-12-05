@@ -7,8 +7,12 @@ played on a Switch Lite in handheld mode, smoothly and with its music, sound
 effects and voices.
 
   - The picture is drawn by the Switch's graphics chip, every frame, with
-    deko3d (the Switch's own graphics API; OpenGL takes over by itself if it
-    can't start). The debug menu's counter (ZL + ZR + -) shows the frame rate.
+    OpenGL (deko3d, the Switch's own graphics API, is an experimental choice).
+    The debug menu's counter (ZL + ZR + -) shows the frame rate.
+  - New in 0.5.1: the game's button icons show the Switch's buttons (by
+    position its A shows B, the triggers ZL and ZR, Start and Back + and -);
+    on the pause screen, - opens a page with every control; the Recommended
+    overclock is a medium one (CPU 1581 MHz, GPU 614.4 MHz).
   - New in 0.5.0: photo mode (- and L3), the HUD hidden or shown (- and R3),
     54 achievements with their own icons, and a menu before the game starts
     (drawn with the game's own art): Original Mode or Remaster Mode, your
@@ -86,8 +90,8 @@ Hold while you start it (until the blue screen appears), for that start only,
 to find where a problem comes from:
 
   L    sound off
-  ZL   OpenGL instead of deko3d (if the picture looks wrong with deko3d:
-       then set the debug menu's Renderer to OpenGL)
+  ZL   OpenGL when deko3d is chosen (if the picture looks wrong with
+       deko3d: then set Renderer back to OpenGL)
   R    the old CPU renderer: a still picture every few seconds, without the
        graphics chip
   ZR   the graphics chip fed from the game's own thread (no render thread)
@@ -147,7 +151,7 @@ lists every copy found with its format (folder, ISO, XISO, CCI, CSO);
 Remaster turns each of Remaster Mode's functions on or off (off, it is as
 in Original Mode: photo mode off, - and L3 do nothing; the HUD button off,
 the HUD is always shown; achievements off, none unlock); Graphics has the
-graphics API (deko3d, or OpenGL, kept as the backup); Screen & HUD has the
+graphics API (OpenGL, or deko3d, experimental); Screen & HUD has the
 screen, 16:9 in 4:3, the CRT filter and the HUD's style, with a preview;
 Performance has the overclock: Off (the console's own clocks, the default),
 Recommended or Custom. They are the debug menu's settings, in the same
@@ -231,13 +235,13 @@ the picture) are shown but not changed. The list scrolls when it doesn't fit.
                       looks of the HUD packs made for the game, made from
                       your copy's own HUD
   CPU / GPU / memory  stock (the default: the console's own, no overclock),
-  clock               auto (1785 MHz CPU, 1600 MHz memory, the GPU by the
-                      picture), or rates Nintendo's own profiles use (up to
+  clock               auto (1581 MHz CPU, 614.4 MHz GPU, 768 docked, the
+                      console's memory clock), or rates Nintendo's own profiles use (up to
                       1785 / 768 / 1600 MHz); the console's own clocks come
                       back in the HOME menu and when you quit
   Frame-rate counter  off, FPS, full (top left)
   Sound volume        100% to 25%, off
-  Renderer            deko3d (the default), OpenGL or CPU - from the next
+  Renderer            OpenGL (the default), deko3d or CPU - from the next
                       start; if a start on deko3d stops in its first
                       minute, the next uses OpenGL until deko3d is chosen
                       again

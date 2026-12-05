@@ -59,13 +59,23 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
 > mientras se preparaban shaders, y la 0.3.1 lo arregla.
 
 > [!TIP]
+> **Novedades de la 0.5.1: los iconos de botones son los de la Switch, una página de controles en el menú de pausa
+> y un overclock medio.** Los avisos del juego ahora muestran el botón de la Switch que hay que
+> pulsar: con la disposición por posición, la predeterminada, su A muestra **B**, los gatillos **ZL** y **ZR**, Start y
+> Back **+** y **−**. En la pantalla de pausa, **−** abre una página con todos los controles, las combinaciones del
+> port (modo foto, el HUD, el menú del port) y las del modo foto. El overclock Recomendado ahora es medio, como en
+> el port de Pepperland: CPU a 1581 MHz, GPU a 614,4 MHz y la memoria como está. OpenGL vuelve a dibujar el juego de
+> forma predeterminada: deko3d queda como opción experimental, porque su primer arranque cerró el port en una Switch
+> Lite. Cada novedad se puede desactivar en la página Remaster.
+
+> [!TIP]
 > **Novedades de la 0.5.0: modo foto, un botón para el HUD, 54 logros y el renderizador deko3d.** Mantén **−** y
 > pulsa **L3** para detener el juego y mover una cámara libre por la escena, con zoom y seis filtros (blanco y negro,
 > sepia, cómic, vintage, noir, vívido); el botón de captura de la Switch guarda la foto. Mantén **−** y pulsa **R3**
 > para ocultar o mostrar el HUD mientras juegas. Los 40 premios del juego ahora son logros, con 14 más del propio
 > port, cada uno con su ícono en pixel art: aparece un aviso cuando se desbloquea uno, y el menú de depuración los
-> lista todos. Y el port ahora dibuja con **deko3d**, la API gráfica propia de la Switch, que le exige menos a la CPU
-> que OpenGL; si no puede arrancar, el port usa OpenGL solo. **[Antes de que empiece el juego](#antes-de-que-empiece-el-juego)**,
+> lista todos. Y el port puede dibujar con **deko3d**, la API gráfica propia de la Switch, que le exige menos a la CPU
+> que OpenGL (experimental desde la 0.5.1, con OpenGL como predeterminado). **[Antes de que empiece el juego](#antes-de-que-empiece-el-juego)**,
 > un menú dibujado con el arte del propio juego te deja jugar en **Modo Original** (el juego tal como salió en Xbox) o
 > **Modo Remaster** (con todo lo anterior), y elegir el archivo del juego, la API gráfica, el overclock (desactivado
 > a menos que lo actives) y los demás ajustes, o ver tus logros.
@@ -303,11 +313,10 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
   traducen a C++ de antemano y se compilan para el procesador ARM de la Switch. El kernel de la Xbox,
   Direct3D 8, DirectSound y los controles se reconstruyen como código nativo de Switch
   ([cómo funciona](#cómo-funciona)).
-- **Lo dibuja la GPU de la Switch, con deko3d.** Lo que el juego dibuja con Direct3D 8 va al chip gráfico de la
-  Switch con deko3d, la API gráfica propia de la consola: sus programas de vértices y combinadores de píxeles se
-  traducen a shaders y se compilan en la consola, y sus texturas se decodifican una vez y se guardan, en un hilo de
-  renderizado junto al del juego. OpenGL queda de respaldo: si deko3d no puede arrancar, o un arranque con él se
-  detiene pronto, el port usa OpenGL solo.
+- **Lo dibuja la GPU de la Switch.** Lo que el juego dibuja con Direct3D 8 va al chip gráfico de la Switch con
+  OpenGL: sus programas de vértices y combinadores de píxeles se traducen a shaders, y sus texturas se decodifican una
+  vez y se guardan, en un hilo de renderizado junto al del juego. deko3d, la API gráfica propia de la consola, queda
+  para probar (experimental): si un arranque con ella se detiene pronto, el siguiente usa OpenGL solo.
 - **A 480p, 720p o 1080p.** Todas las superficies que dibuja el juego se agrandan por igual, así que toda la
   imagen es más nítida, videos incluidos, con escalado más nítido y filtrado anisotrópico si quieres.
 - **Pantalla completa sin estirar.** La cámara 16:9 oculta del propio juego: la vista amplia muestra más ciudad a
@@ -358,7 +367,10 @@ abre un [issue](../../issues) con tu carpeta `logs`: así empieza la siguiente c
   conservan entre actualizaciones, con una copia en `sdmc:/config/SpiderMan2Xbox/save/` que vuelve sola si alguna
   vez se reemplaza la carpeta.
 - **Controles asignados por posición**, para que los botones que muestra el juego estén donde tus dedos
-  los esperan, o por letra (A es A, B es B) si prefieres la disposición de la Switch.
+  los esperan, o por letra (A es A, B es B) si prefieres la disposición de la Switch. En las dos, los iconos de
+  botones del juego muestran el botón de la Switch que hay que pulsar (desde la 0.5.1).
+- **Una página de controles** (desde la 0.5.1): en la pantalla de pausa, **−** muestra todos los controles y las
+  combinaciones del port.
 - **Actualizaciones desde el port** (desde la 0.4.0): Update, en el menú de depuración, descarga la versión más
   reciente desde GitHub y la instala. Es la única vez que el port usa internet, y solo para llegar a GitHub.
 
@@ -474,10 +486,10 @@ Los ajustes son páginas como las del menú de pausa: **L** y **R** (o **ZL** y 
 | Página | Qué tiene |
 |---|---|
 | Archivo | Cada copia del juego que encontró el port, con su formato (carpeta, ISO, XISO, CCI, CSO, en partes): la marcada es la que arranca. Los archivos de ahí que no sirven aparecen con el motivo. |
-| Remaster | Cada función del Modo Remaster, **Sí** o **No**: modo foto, botón del HUD, logros, estilos del HUD, más resolución, 16:9 y los lados 4:3, 16:9 en 4:3, escalado nítido, filtro CRT, filtrado de texturas y voces en otros idiomas. Una desactivada queda como en el Modo Original y las demás siguen: sin modo foto, **−** y **L3** no hacen nada; sin el botón del HUD, el HUD siempre se ve; sin logros, no se desbloquea ninguno (los que tienes se guardan); sin más resolución, 480p; y así con las demás. Sus ajustes en las otras páginas se guardan para cuando se active de nuevo y, mientras está desactivada, se muestran bloqueados con los de Xbox. Con el modo foto y el botón del HUD desactivados, **−** va directo al juego. |
-| Gráficos | La API gráfica: deko3d, u OpenGL (la anterior, que queda de respaldo), o la CPU para pruebas. Luego la imagen del Modo Remaster: resolución, escalado, filtrado de texturas. Y el contador de FPS. |
+| Remaster | Cada función del Modo Remaster, **Sí** o **No**: modo foto, botón del HUD, logros, estilos del HUD, más resolución, 16:9 y los lados 4:3, 16:9 en 4:3, escalado nítido, filtro CRT, filtrado de texturas, voces en otros idiomas y la página de controles. Una desactivada queda como en el Modo Original y las demás siguen: sin modo foto, **−** y **L3** no hacen nada; sin el botón del HUD, el HUD siempre se ve; sin logros, no se desbloquea ninguno (los que tienes se guardan); sin más resolución, 480p; y así con las demás. Sus ajustes en las otras páginas se guardan para cuando se active de nuevo y, mientras está desactivada, se muestran bloqueados con los de Xbox. Con el modo foto y el botón del HUD desactivados, **−** va directo al juego. |
+| Gráficos | La API gráfica: OpenGL (la predeterminada), deko3d (experimental: cerró el port en su primer arranque en una Switch Lite) o la CPU para pruebas. Luego la imagen del Modo Remaster: resolución, escalado, filtrado de texturas. Y el contador de FPS. |
 | Pantalla y HUD | La pantalla del Modo Remaster: su forma y sus lados, la imagen 16:9 con bandas dentro de una 4:3, el filtro CRT, el HUD y su estilo. Al lado, una vista previa de la pantalla de la Switch tal como la dejan esos ajustes, dibujada con el arte de tu copia: los lados como los dibuja el renderizador, la imagen con bandas o a lo ancho, las líneas de barrido, el tubo del televisor; en las filas del HUD, la esquina del HUD de cerca, con el estilo elegido. |
-| Rendimiento | El overclock: **Desactivado** (los relojes de la consola, lo predeterminado), **Recomendado** (CPU a 1785 MHz, la GPU que pide la resolución, memoria a 1600 MHz) o **Personalizado**, cada reloj por su cuenta. Funciona igual con deko3d, OpenGL y el renderizador de CPU. Y el hilo de render. |
+| Rendimiento | El overclock: **Desactivado** (los relojes de la consola, lo predeterminado), **Recomendado** (un overclock medio: CPU a 1581 MHz, GPU a 614,4 MHz, 768 MHz en el dock, la memoria de la consola) o **Personalizado**, cada reloj por su cuenta. Funciona igual con deko3d, OpenGL y el renderizador de CPU. Y el hilo de render. |
 | Logros | Los 54 con sus íconos, el día en que se desbloqueó cada uno o cuánto le falta. Se desbloquean al jugar en Modo Remaster. |
 | Opciones | Idioma, idioma de los menús del port, voces, vibración, botones, volumen, registro de inicio, y volver a los ajustes recomendados. |
 
@@ -489,8 +501,9 @@ con la fuente de la consola.
 
 ## Controles
 
-El juego muestra los botones del control de la Xbox. Están asignados por **posición**, así que el botón que
-pide el juego está donde está en el control de la Xbox:
+Los botones están asignados por **posición**, así que el botón que pide el juego está donde está en el control de la
+Xbox, y desde la 0.5.1 los iconos de botones del juego muestran el botón de la Switch que hay que pulsar (su A muestra
+**B**, sus gatillos **ZL** y **ZR**, su Start y su Back **+** y **−**):
 
 | Xbox | Switch | | Xbox | Switch |
 |---|---|---|---|---|
@@ -499,8 +512,12 @@ pide el juego está donde está en el control de la Xbox:
 | X (izquierda) | **Y** | | Start / Back | **+** / **−** |
 | Y (arriba) | **X** | | Palancas, cruceta | lo mismo |
 
-¿Prefieres las letras de la Switch? El ajuste **Buttons** del [menú de depuración](#menú-de-depuración) tiene una
-**Switch layout**: la A del juego es la A de la Switch, la B es la B, la X es la X y la Y es la Y.
+¿Prefieres las letras de la Switch? El ajuste **Botones** (en la página Opciones del menú antes del juego, o en el
+[menú de depuración](#menú-de-depuración)) tiene una **Distribución Switch**: la A del juego es la A de la Switch, la
+B es la B, la X es la X y la Y es la Y, y los iconos la siguen.
+
+En el Modo Remaster, **−** en la pantalla de pausa abre una página con todo esto: los controles del juego, las
+combinaciones del port y las del modo foto; **−**, **+** o **B** la cierran.
 
 Mantén **−** y pulsa **R3** (hundir la palanca derecha) para ocultar o mostrar el HUD; mantén **−** y pulsa **L3**
 para el [modo foto](#modo-foto). Una pulsación corta de **−** sola le sigue llegando al juego.
@@ -509,10 +526,10 @@ Mantén **+ y −** a la vez durante un segundo para salir. Mantén **ZL + ZR** 
 [menú de depuración](#menú-de-depuración) del port.
 
 Para saber de dónde viene un problema, mantén uno de estos mientras arranca el port: **L** quita el sonido,
-**ZL** dibuja con OpenGL en vez de deko3d, **R** usa el renderizador antiguo por CPU (una imagen fija cada pocos
+**ZL** dibuja con OpenGL cuando está elegido deko3d, **R** usa el renderizador antiguo por CPU (una imagen fija cada pocos
 segundos, sin el chip gráfico), **ZR** deja el trabajo gráfico en el propio hilo del juego (sin hilo de
-renderizado). Valen solo para ese arranque. Si la imagen se ve mal con deko3d, arranca una vez manteniendo **ZL** y
-pon **Renderizador** en OpenGL en el menú de depuración (y por favor [cuéntanos](#se-buscan-testers)).
+renderizado). Valen solo para ese arranque. Si pruebas deko3d y la imagen se ve mal, arranca una vez manteniendo
+**ZL** y vuelve a poner **Renderizador** en OpenGL (y por favor [cuéntanos](#se-buscan-testers)).
 
 ## Modo foto
 
@@ -605,16 +622,16 @@ no cabe en la pantalla; unas flechas a la derecha avisan si hay más arriba o ab
 | Escalado | Suave, Nítido | Cómo se agrandan los videos y la imagen: Nítido conserva más detalle (Catmull-Rom), Suave es el aspecto más blando de una TV. |
 | Filtro CRT | No, Suave, Fuerte | La imagen como en un televisor CRT antiguo, con cualquier Pantalla: líneas de barrido, las franjas roja, verde y azul de la pantalla, un brillo suave en las partes claras y los bordes más oscuros; Fuerte además curva el cristal. |
 | Filtrado de texturas | Estándar, Anisotrópico 4x, 8x, 16x | Las calles y fachadas vistas de lado se ven nítidas a lo lejos. Mucho más trabajo para el chip gráfico en la ciudad: si bajan las imágenes por segundo, vuelve a Estándar. |
-| Botones | Distribución Xbox, Distribución Switch | La distribución Xbox asigna los botones por posición, como en el control de la Xbox (la A del juego es el botón de abajo, la B de la Switch). La distribución Switch los asigna por letra: la A del juego es la A de la Switch, la B es la B, la X es la X y la Y es la Y. |
+| Botones | Distribución Xbox, Distribución Switch | La distribución Xbox asigna los botones por posición, como en el control de la Xbox (la A del juego es el botón de abajo, la B de la Switch). La distribución Switch los asigna por letra: la A del juego es la A de la Switch, la B es la B, la X es la X y la Y es la Y. En las dos, los iconos de botones del juego muestran el botón de la Switch. |
 | HUD | Visible, Oculto | El HUD del juego mientras juegas: la salud, el mapa, las indicaciones y los mensajes del juego. **−** + **R3** lo cambia mientras juegas. |
 | Estilo del HUD | Original, Juego 2002, Estilo 2002, 2004 PSP, Estilo PSP 2004, E3, HD, HD color alternativo | El aspecto del HUD, al momento: ver [estilos de HUD](#estilos-de-hud). |
 | Vibración | No, Baja, Media, Alta | La vibración del juego en los Joy-Con o un Pro Controller (la Switch Lite no tiene motor propio). Si el juego deja una vibración encendida, se apaga a los 2 segundos, y no vibra con el menú abierto ni en el menú HOME. |
-| Reloj de la CPU | Auto (1785 MHz), De serie (1020 MHz), 1224, 1428, 1581, 1785 MHz | El código traducido del juego y el controlador gráfico corren en la CPU. De serie, el de la consola, a menos que elijas otro; Auto la deja en 1785 MHz mientras corre el juego. |
-| Reloj de la GPU | Auto, De serie, 307,2, 384, 460,8, 614,4, 768 MHz | El chip gráfico. Auto es 460,8 MHz (lo más alto que usa Nintendo en modo portátil) a 480p en modo portátil, y 768 MHz a 720p y en el dock. |
-| Reloj de la memoria | Auto (1600 MHz), De serie, 1331,2, 1600 MHz | 1600 MHz es el reloj de memoria en el dock; Nintendo también lo usa en modo portátil. |
+| Reloj de la CPU | Auto (1581 MHz), De serie (1020 MHz), 1224, 1428, 1581, 1785 MHz | El código traducido del juego y el controlador gráfico corren en la CPU. De serie, el de la consola, a menos que elijas otro; Auto, el overclock recomendado, la deja en 1581 MHz mientras corre el juego. |
+| Reloj de la GPU | Auto, De serie, 307,2, 384, 460,8, 614,4, 768 MHz | El chip gráfico. Auto es 614,4 MHz en modo portátil (460,8 MHz es lo más alto que usa Nintendo ahí) y 768 MHz en el dock. |
+| Reloj de la memoria | Auto (el de la consola), De serie, 1331,2, 1600 MHz | 1600 MHz es el reloj de memoria en el dock; Nintendo también lo usa en modo portátil. Auto deja el de la consola. |
 | Contador de FPS | No, FPS, Completo | Arriba a la izquierda. Completo añade el tiempo de cada imagen, las llamadas de dibujo, los relojes y la memoria. |
 | Volumen | 100% a 25%, No | El sonido del juego, antes del volumen de la consola. |
-| Renderizador | deko3d, OpenGL, CPU | deko3d es la API gráfica propia de la Switch, con menos trabajo para la CPU que OpenGL. Si un arranque con él se detiene en su primer minuto (un cierre o un congelamiento), el siguiente arranque usa OpenGL hasta que vuelvas a elegir deko3d. OpenGL es el renderizador de la 0.4.1 y anteriores; CPU es muchas veces más lento, solo para saber si un fallo de la imagen viene de la GPU. Desde el siguiente arranque. |
+| Renderizador | OpenGL, deko3d, CPU | OpenGL, el predeterminado, es el renderizador de la 0.4.1 y anteriores. deko3d es la API gráfica propia de la Switch, con menos trabajo para la CPU, y experimental: en una Switch Lite su primer arranque cerró el port. Si un arranque con él se detiene en su primer minuto (un cierre o un congelamiento), el siguiente arranque usa OpenGL hasta que vuelvas a elegir deko3d. CPU es muchas veces más lento, solo para saber si un fallo de la imagen viene de la GPU. Desde el siguiente arranque. |
 | Hilo de render | Sí, No | El trabajo gráfico en un núcleo propio (el sonido tiene un tercero). Desde el siguiente arranque. |
 | Registro de inicio | No, Sí | Las últimas líneas del registro en la pantalla de arranque mientras carga el juego, para una foto si no arranca. Desde el siguiente arranque. |
 | Ranura de estado | 1 a 5 | La ranura de los estados guardados, con el día y la hora en que se guardó; su ayuda dice el capítulo de la historia. |
@@ -627,10 +644,11 @@ Los relojes solo ofrecen velocidades que usan los perfiles de rendimiento de Nin
 vuelven mientras el port está en el menú HOME y al cerrarlo, y el port vuelve a poner los tuyos después de
 conectar al dock o del modo reposo. "Restaurar los ajustes recomendados" deja todo como al principio (el idioma de la
 consola, voces en Auto, 480p, 4:3 con lados negros, escalado suave, filtrado estándar, vibración media, la disposición de botones de la Xbox, el HUD
-visible, los relojes de la consola, sin contador, volumen completo, deko3d en su propio hilo, el HUD original, sin
+visible, los relojes de la consola, sin contador, volumen completo, OpenGL en su propio hilo, el HUD original, sin
 bandas 16:9); el idioma de los menús, el modo, el archivo del juego y la ranura de estado se quedan. Los ajustes de imagen, los relojes y la
 vibración cambian al momento, mientras juegas. El port no hace overclock a menos que lo elijas: los relojes Auto (el
-menú antes del juego los llama overclock Recomendado) le dan al juego más velocidad a cambio de más calor y batería.
+menú antes del juego los llama overclock Recomendado, medio desde la 0.5.1: CPU a 1581 MHz, GPU a 614,4 MHz) le dan al
+juego más velocidad a cambio de más calor y batería.
 
 ## Estado
 
@@ -644,7 +662,8 @@ menú antes del juego los llama overclock Recomendado) le dan al juego más velo
 | Leer tu copia: imágenes de disco y archivos | ✅ Todos los formatos comprobados byte a byte contra los archivos extraídos, en PC y en ARM |
 | Jugar en una Switch | ✅ Jugado en una Switch Lite, en modo portátil |
 | Velocidad | 🧪 La 0.1.0 iba fluida en una Switch Lite a 480p; se reportó que la 0.2.0 y la 0.2.1 iban lentas, sobre todo en 16:9, donde sus registros muestran al juego esperando a la tarjeta SD. La 0.2.2 quita las escrituras en la tarjeta del 16:9 y la 0.2.3 saca de los hilos del juego toda escritura en la tarjeta (los relojes Auto, un 16:9 y una resolución más ligeros llegaron en la 0.2.1); en 4:3 a 720p la 0.2.1 de un tester se mantuvo en 30 imágenes por segundo. Se reportó que la 0.3.0 iba mucho más lenta: su registro muestra 28–30 imágenes por segundo entre pausas largas mientras se preparaban shaders, porque su lista de shaders se había descartado; la 0.3.1 conserva la lista y quita una medición de la GPU en cada imagen: falta confirmarlo en una consola |
-| Imagen | 🧪 Nuevo en la 0.5.0: deko3d, la API gráfica propia de la Switch, con OpenGL de respaldo automático. Todos los shaders que usa el juego compilan para deko3d en un computador; aún no se ha probado en una consola. OpenGL (el renderizador de la 0.4.1, sigue en el menú de depuración): ✅ imagen por imagen |
+| Imagen | ✅ OpenGL, el predeterminado: imagen por imagen, también en una Switch Lite. 🧪 deko3d (experimental, se elige en los menús): su primer arranque cerró el port en una Switch Lite; el siguiente arranque vuelve solo a OpenGL |
+| Iconos de botones, página de controles | 🧪 Nuevo en la 0.5.1: probado en un computador con el juego de EE. UU.; aún no en una consola |
 | Modo foto, botón del HUD, logros | 🧪 Nuevo en la 0.5.0: probado en un computador con el juego de EE. UU.; aún no en una consola |
 | Estilos de HUD, 16:9 en 4:3, los lados 4:3 nuevos, estados guardados, los seis idiomas de los menús, los interruptores de la página Remaster | 🧪 Nuevo en la 0.5.0: probado en un computador con el juego de EE. UU. (cada estilo de HUD en la ciudad, un estado guardado y cargado en una azotea, los interruptores desactivados en plena partida); aún no en una consola |
 | 720p, 1080p, 16:9 | 🧪 Nuevo en la 0.2.0, más ligero en la 0.2.1, el mapa en 16:9 bien en la 0.3.0, el minimapa, las cinemáticas y la vista cercana en la 0.4.0; falta medir qué tan rápido va en una consola |
@@ -681,7 +700,7 @@ juego. Los reportes en español o en inglés ayudan mucho, con la carpeta `logs`
 
 | Qué | Cómo ayudar |
 |---|---|
-| ⚡ **deko3d** (nuevo en la 0.5.0) | ¿La imagen se ve bien, y va más rápido que con OpenGL (el contador del menú de depuración, en el mismo lugar con cada **Renderizador**)? Si no muestra nada o se ve mal, arranca manteniendo **ZL** (OpenGL) y manda la carpeta `logs`. |
+| ⚡ **deko3d** (experimental) | Elígelo en la página Gráficos: ¿arranca, la imagen se ve bien, y va más rápido que con OpenGL (el contador del menú de depuración, en el mismo lugar con cada **Renderizador**)? Si se cierra o se ve mal, el siguiente arranque vuelve solo a OpenGL: manda la carpeta `logs`, con `logs/crash.txt` si existe. |
 | 📸 **Modo foto, HUD, logros** (nuevo en la 0.5.0) | ¿− + L3 detiene el juego con la cámara libre, y + lo devuelve? ¿Los logros se desbloquean cuando el juego da sus premios? |
 | 📺 **En el dock** | Juega con la consola en el dock, en una TV, y cuenta cómo va (el contador del menú de depuración muestra las imágenes por segundo). |
 | 🖼️ **720p, 1080p, 16:9** | Prueba las nuevas resoluciones y formas de pantalla, también la vista cercana del 16:9: las imágenes por segundo en una calle concurrida, y cualquier cosa fuera de lugar (una parte del HUD o un marcador que no esté donde debe en 16:9). |
@@ -793,8 +812,9 @@ Nintendo). En el dock todavía no se ha medido.
 
 Desde la 0.5.0 el port no hace overclock a menos que lo elijas: los relojes de la consola son los predeterminados,
 como con cualquier juego. La 0.4.1 y anteriores los subían solas (Auto), y un `settings.ini` de ellas también se lee
-con los relojes de la consola. Para la velocidad de la 0.4, abre **Rendimiento** en el menú antes del juego y pon
-**Overclock** en **Recomendado** (o los relojes del menú de depuración en Auto): más calor y gasto de batería.
+con los relojes de la consola. Para más velocidad, abre **Rendimiento** en el menú antes del juego y pon **Overclock**
+en **Recomendado**, un overclock medio desde la 0.5.1 (CPU a 1581 MHz, GPU a 614,4 MHz), o en **Personalizado** con la
+CPU a 1785 MHz como en la 0.4: más calor y gasto de batería.
 </details>
 
 <details>
@@ -883,10 +903,10 @@ El juego es el programa x86 `default.xbe`, hecho para el Pentium III de la Xbox 
    y programas de vértices, DirectSound y los controles, como código nativo.
 3. **Acomoda el espacio de direcciones de 4 GB de la Xbox** en la memoria que puede tener un programa homebrew
    de Switch, en trozos de 256 MB.
-4. **Dibuja** los comandos de Direct3D del juego en la GPU de la Switch con deko3d, la API gráfica propia de la
-   consola: los programas de vértices y los combinadores de píxeles se convierten en shaders GLSL, que
-   [libuam](https://github.com/averne/libuam) compila para la GPU en la consola, y las texturas se decodifican una
-   vez desde la memoria del juego. OpenGL (el driver de Mesa, de devkitPro) es el respaldo.
+4. **Dibuja** los comandos de Direct3D del juego en la GPU de la Switch con OpenGL (el driver de Mesa, de devkitPro):
+   los programas de vértices y los combinadores de píxeles se convierten en shaders GLSL, y las texturas se
+   decodifican una vez desde la memoria del juego. deko3d, la API gráfica propia de la consola, también puede
+   dibujarlos (experimental), con los shaders compilados en la consola por [libuam](https://github.com/averne/libuam).
 
 Más en [docs/TECHNICAL.md](docs/TECHNICAL.md) (en inglés): el recompilador, la capa de Switch, los formatos de
 imagen de disco, las herramientas de desarrollo y la organización del código.
