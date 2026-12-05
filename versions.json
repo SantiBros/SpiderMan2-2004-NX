@@ -14,6 +14,26 @@
  ],
  "versions": [
   {
+   "version": "0.5.1",
+   "date": "2026-12-05",
+   "en": "The Switch's button icons, a controls page, a medium overclock, OpenGL by default",
+   "es": "Los iconos de botones de la Switch, una página de controles, un overclock medio, OpenGL predeterminado",
+   "changes_en": [
+    "The game's button icons show the Switch's buttons: by position its A shows B, the triggers ZL and ZR, Start and Back + and −",
+    "On the pause screen, − opens a page with every control and the port's combinations (Remaster Mode)",
+    "The Recommended overclock is a medium one: CPU 1581 MHz, GPU 614.4 MHz, the console's memory clock",
+    "OpenGL draws the game by default; deko3d is experimental"
+   ],
+   "changes_es": [
+    "Los iconos de botones del juego muestran los botones de la Switch: por posición su A muestra B, los gatillos ZL y ZR, Start y Back + y −",
+    "En la pantalla de pausa, − abre una página con todos los controles y las combinaciones del port (Modo Remaster)",
+    "El overclock Recomendado es medio: CPU a 1581 MHz, GPU a 614,4 MHz, la memoria de la consola",
+    "OpenGL dibuja el juego de forma predeterminada; deko3d es experimental"
+   ],
+   "path": "0.5.1/",
+   "lock": 2
+  },
+  {
    "version": "0.5.0",
    "date": "2026-12-03",
    "en": "Photo mode, the HUD button, achievements, deko3d and Original or Remaster",
